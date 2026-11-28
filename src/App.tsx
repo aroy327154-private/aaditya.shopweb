@@ -63,8 +63,13 @@ const AppContent: React.FC = () => {
 
   if (booting) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="w-7 h-7 rounded-full border-2 border-slate-200 border-t-slate-900 animate-spin" />
+      <div className="min-h-screen bg-[#eef7f4] flex items-center justify-center px-6">
+        <div className="glass-card rounded-3xl px-8 py-7 flex flex-col items-center gap-3.5 text-center">
+          <div className="w-10 h-10 rounded-full border-[2.5px] border-emerald-200 border-t-emerald-600 animate-spin" />
+          <div className="font-display text-base font-bold tracking-tight text-slate-900">
+            AadityaTg<span className="text-emerald-600">.Store</span>
+          </div>
+        </div>
       </div>
     );
   }

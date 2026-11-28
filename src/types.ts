@@ -238,6 +238,28 @@ export interface ImapSettingsView {
   autoApproveOnSubmit: boolean;
   requireInvoiceMatch?: boolean;
   pollIntervalSec: number;
+  lastSyncAt?: string | null;
+  lastSyncStatus?: 'idle' | 'ok' | 'error';
+  lastSyncMessage?: string;
+}
+
+export interface ImapInspectEmailRow {
+  uid: number;
+  mailbox: string;
+  subject: string;
+  from: string;
+  date: string;
+  detectedAmounts: number[];
+  detectedIds: string[];
+  matchStatus?: 'matched' | 'unmatched';
+  matchReason?: string;
+}
+
+export interface ImapInspectReport {
+  totalScanned: number;
+  emails: ImapInspectEmailRow[];
+  matchedAny: boolean;
+  summary: string;
 }
 
 export interface GithubBackupSettingsView {

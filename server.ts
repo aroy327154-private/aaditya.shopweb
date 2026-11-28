@@ -64,9 +64,11 @@ import {
   validateGithubBackupConfig,
 } from './server/githubBackup.ts';
 import {
+  cleanSubmittedUtr,
   doesEmailMatchPayment,
   extractPaymentIdentifiers,
   fetchRecentPaymentEmails,
+  inspectImapInbox,
   testImapConnection,
   verifySingleDepositViaImap,
 } from './server/imapVerifier.ts';
@@ -622,6 +624,7 @@ function creditDepositOnce(
   verifiedBy: 'imap' | 'bharatpe' | 'admin',
   opts?: {
     matchedEmailUid?: number;
+    matchedEmailMessageId?: string;
     matchedBharatpeTxId?: string;
     extraUtrs?: string[];
   },
@@ -634,6 +637,7 @@ function creditDepositOnce(
 
   if (!Array.isArray(db.usedUtrs)) db.usedUtrs = [];
   if (!Array.isArray(db.usedEmailUids)) db.usedEmailUids = [];
+  if (!Array.isArray(db.usedEmailMessageIds)) db.usedEmailMessageIds = [];
   if (!Array.isArray(db.usedInvoiceIds)) db.usedInvoiceIds = [];
   if (!Array.isArray(db.usedBharatpeTxIds)) db.usedBharatpeTxIds = [];
 
@@ -641,6 +645,12 @@ function creditDepositOnce(
     return false;
   }
   if (typeof opts?.matchedEmailUid === 'number' && db.usedEmailUids.includes(opts.matchedEmailUid)) {
+    return false;
+  }
+  const normMsgId = opts?.matchedEmailMessageId
+    ? String(opts.matchedEmailMessageId).trim().toLowerCase()
+    : '';
+  if (normMsgId && db.usedEmailMessageIds.includes(normMsgId)) {
     return false;
   }
   const normBpTx = opts?.matchedBharatpeTxId ? normalizeUtr(opts.matchedBharatpeTxId) : '';
@@ -657,6 +667,10 @@ function creditDepositOnce(
   if (typeof opts?.matchedEmailUid === 'number') {
     dep.matchedEmailUid = opts.matchedEmailUid;
     db.usedEmailUids.push(opts.matchedEmailUid);
+  }
+  if (normMsgId) {
+    dep.matchedEmailMessageId = normMsgId;
+    db.usedEmailMessageIds.push(normMsgId);
   }
   if (normBpTx) {
     dep.matchedBharatpeTxId = normBpTx;
@@ -1531,7 +1545,7 @@ app.post('/api/deposits', async (req, res) => {
     invoiceId?: string;
   };
   const numAmount = Number(amount);
-  const cleanUtr = String(utr || '').trim();
+  const cleanUtr = cleanSubmittedUtr(String(utr || ''));
   const canonUtr = normalizeUtr(cleanUtr);
   const cleanMethod = String(method || 'UPI Manual').trim();
 
@@ -1632,21 +1646,41 @@ app.post('/api/deposits', async (req, res) => {
     inFlightUtrLocks.add(canonUtr);
     try {
       const excludeUids = new Set<number>(Array.isArray(db.usedEmailUids) ? db.usedEmailUids : []);
+      const excludeMsgIds = new Set<string>(
+        Array.isArray(db.usedEmailMessageIds) ? db.usedEmailMessageIds : [],
+      );
       const check = await verifySingleDepositViaImap(
         db.imap,
         cleanUtr,
         numAmount,
         excludeUids,
         deposit.invoiceId,
+        excludeMsgIds,
       );
+      db.imap.lastSyncAt = nowTimestamp();
+      db.imap.lastSyncStatus = 'ok';
       if (check.matched && deposit.status === 'pending') {
         autoVerified = creditDepositOnce(deposit, 'imap', {
           matchedEmailUid: check.matchedUid,
+          matchedEmailMessageId: check.matchedMessageId,
           extraUtrs: check.extractedIds,
         });
+        db.imap.lastSyncMessage = `Auto-verified FamPay ₹${numAmount} (${cleanUtr})`;
+        saveDb();
+      } else {
+        db.imap.lastSyncMessage = check.reason || 'Awaiting FamPay receipt email in Gmail';
+        saveDb();
+        // Gmail often delivers FamPay alerts 3–6 seconds after payment; schedule an automatic follow-up check
+        setTimeout(() => {
+          void syncPendingDepositsViaImap().catch(() => {});
+        }, 5500);
       }
-    } catch {
-      // Leave pending for repeated background polling or admin review
+    } catch (err) {
+      db.imap.lastSyncAt = nowTimestamp();
+      db.imap.lastSyncStatus = 'error';
+      db.imap.lastSyncMessage =
+        err instanceof Error ? err.message.slice(0, 180) : 'IMAP check failed';
+      saveDb();
     } finally {
       inFlightDepositLocks.delete(deposit.id);
       inFlightUtrLocks.delete(canonUtr);
@@ -1757,24 +1791,35 @@ async function handleVerifyDepositRequest(req: express.Request, res: express.Res
   try {
     if (isFampay) {
       const excludeUids = new Set<number>(Array.isArray(db.usedEmailUids) ? db.usedEmailUids : []);
+      const excludeMsgIds = new Set<string>(
+        Array.isArray(db.usedEmailMessageIds) ? db.usedEmailMessageIds : [],
+      );
       const check = await verifySingleDepositViaImap(
         db.imap,
         dep.utr,
         dep.amount,
         excludeUids,
         dep.invoiceId,
+        excludeMsgIds,
       );
+      db.imap.lastSyncAt = nowTimestamp();
+      db.imap.lastSyncStatus = 'ok';
       if (check.matched && dep.status === 'pending') {
         const credited = creditDepositOnce(dep, 'imap', {
           matchedEmailUid: check.matchedUid,
+          matchedEmailMessageId: check.matchedMessageId,
           extraUtrs: check.extractedIds,
         });
+        db.imap.lastSyncMessage = `Verified FamPay ₹${dep.amount} (${dep.utr})`;
+        saveDb();
         return res.json({
           verified: credited,
           deposit: sanitizeDepositForUser(dep),
           state: getPublicUserPayload(user),
         });
       }
+      db.imap.lastSyncMessage = check.reason || 'Awaiting FamPay receipt email in Gmail';
+      saveDb();
     } else if (isBharatpe) {
       const excludeTxIds = new Set<string>(
         Array.isArray(db.usedBharatpeTxIds) ? db.usedBharatpeTxIds : [],
@@ -2466,9 +2511,13 @@ async function syncPendingDepositsViaImap(): Promise<{ checked: number; approved
 
   imapSyncRunning = true;
   try {
-    const emails = await fetchRecentPaymentEmails(db.imap, 70);
+    const pendingUtrs = pending.map((d) => d.utr).filter(Boolean);
+    const emails = await fetchRecentPaymentEmails(db.imap, 45, pendingUtrs);
     let approved = 0;
     const usedUids = new Set<number>(Array.isArray(db.usedEmailUids) ? db.usedEmailUids : []);
+    const usedMsgIds = new Set<string>(
+      Array.isArray(db.usedEmailMessageIds) ? db.usedEmailMessageIds : [],
+    );
     const requireInvoice = Boolean(db.imap.requireInvoiceMatch);
 
     for (const dep of pending) {
@@ -2481,6 +2530,7 @@ async function syncPendingDepositsViaImap(): Promise<{ checked: number; approved
       const matchedEmail = emails.find(
         (e) =>
           !usedUids.has(e.uid) &&
+          !usedMsgIds.has(e.messageId) &&
           doesEmailMatchPayment(
             e,
             dep.utr,
@@ -2495,8 +2545,15 @@ async function syncPendingDepositsViaImap(): Promise<{ checked: number; approved
         inFlightUtrLocks.add(canonUtr);
         try {
           const extraUtrs = extractPaymentIdentifiers(matchedEmail.bodyText);
-          if (creditDepositOnce(dep, 'imap', { matchedEmailUid: matchedEmail.uid, extraUtrs })) {
+          if (
+            creditDepositOnce(dep, 'imap', {
+              matchedEmailUid: matchedEmail.uid,
+              matchedEmailMessageId: matchedEmail.messageId,
+              extraUtrs,
+            })
+          ) {
             usedUids.add(matchedEmail.uid);
+            usedMsgIds.add(matchedEmail.messageId);
             approved += 1;
           }
         } finally {
@@ -2505,7 +2562,22 @@ async function syncPendingDepositsViaImap(): Promise<{ checked: number; approved
         }
       }
     }
+
+    db.imap.lastSyncAt = nowTimestamp();
+    db.imap.lastSyncStatus = 'ok';
+    db.imap.lastSyncMessage =
+      approved > 0
+        ? `Auto-approved ${approved} of ${pending.length} pending FamPay deposit(s) (scanned ${emails.length} emails)`
+        : `Checked ${pending.length} pending FamPay deposit(s) across ${emails.length} emails · no new match yet`;
+    saveDb();
     return { checked: pending.length, approved };
+  } catch (err) {
+    db.imap.lastSyncAt = nowTimestamp();
+    db.imap.lastSyncStatus = 'error';
+    db.imap.lastSyncMessage =
+      err instanceof Error ? err.message.slice(0, 180) : 'Gmail IMAP sync error';
+    saveDb();
+    throw err;
   } finally {
     imapSyncRunning = false;
   }
@@ -2668,7 +2740,7 @@ app.put('/api/admin/imap', (req, res) => {
     db.imap.requireInvoiceMatch = body.requireInvoiceMatch;
   }
   if (typeof body.pollIntervalSec === 'number' && !Number.isNaN(body.pollIntervalSec)) {
-    db.imap.pollIntervalSec = Math.min(300, Math.max(15, Math.round(body.pollIntervalSec)));
+    db.imap.pollIntervalSec = Math.min(300, Math.max(10, Math.round(body.pollIntervalSec)));
   }
 
   saveDb();
@@ -2715,6 +2787,50 @@ app.post('/api/admin/imap/sync', async (req, res) => {
   } catch (err) {
     return res.status(502).json({
       error: err instanceof Error ? err.message : 'IMAP sync failed',
+    });
+  }
+});
+
+app.post('/api/admin/imap/inspect', async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const db = getDb();
+  const body = (req.body || {}) as {
+    host?: string;
+    port?: number;
+    email?: string;
+    appPassword?: string;
+    senderFilter?: string;
+    requireInvoiceMatch?: boolean;
+    testUtr?: string;
+    testAmount?: number;
+  };
+  const cfg = {
+    ...db.imap,
+    ...(body.host?.trim() ? { host: body.host.trim().toLowerCase() } : {}),
+    ...(body.port ? { port: Number(body.port) || 993 } : {}),
+    ...(body.email?.trim() ? { email: body.email.trim().toLowerCase() } : {}),
+    ...(body.appPassword?.trim() ? { appPassword: body.appPassword.replace(/\s+/g, '').trim() } : {}),
+    ...(body.senderFilter !== undefined ? { senderFilter: String(body.senderFilter).trim().slice(0, 200) } : {}),
+    ...(typeof body.requireInvoiceMatch === 'boolean'
+      ? { requireInvoiceMatch: body.requireInvoiceMatch }
+      : {}),
+  };
+
+  if (cfg.host) {
+    const hostCheck = validateExternalApiUrl(`https://${cfg.host}`);
+    if (!hostCheck.ok) return res.status(400).json({ error: 'Invalid IMAP host' });
+  }
+
+  try {
+    const report = await inspectImapInbox(cfg, {
+      testUtr: typeof body.testUtr === 'string' ? body.testUtr.trim() : undefined,
+      testAmount: body.testAmount !== undefined ? Number(body.testAmount) : undefined,
+      limit: 8,
+    });
+    return res.json(report);
+  } catch (err) {
+    return res.status(502).json({
+      error: err instanceof Error ? err.message : 'Failed to inspect Gmail inbox',
     });
   }
 });
@@ -3699,7 +3815,7 @@ async function startServer() {
   setInterval(() => {
     const db = getDb();
     if (db.imap.enabled && db.imap.email && db.imap.appPassword) {
-      const intervalMs = Math.max(15, Number(db.imap.pollIntervalSec) || 20) * 1000;
+      const intervalMs = Math.max(10, Number(db.imap.pollIntervalSec) || 15) * 1000;
       if (Date.now() - lastImapRun >= intervalMs) {
         lastImapRun = Date.now();
         void syncPendingDepositsViaImap().catch(() => {});
@@ -3713,7 +3829,7 @@ async function startServer() {
     ) {
       void syncPendingDepositsViaBharatpe().catch(() => {});
     }
-  }, 15_000);
+  }, 10_000);
 
   // Automatic scheduled GitHub Full DB Backup (default every 2 hours = 120 mins)
   // Removes the previous backup file and uploads the latest snapshot

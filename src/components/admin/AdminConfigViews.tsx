@@ -15,6 +15,7 @@ import {
   Plus,
   QrCode,
   RefreshCw,
+  Search,
   Send,
   ShieldAlert,
   Trash2,
@@ -24,7 +25,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../store/StoreContext';
 import { formatMoneyCompact } from '../../lib/format';
-import { AdminPermissionKey, SmmService } from '../../types';
+import { AdminPermissionKey, ImapInspectReport, SmmService } from '../../types';
 
 const PERM_LIST: { key: AdminPermissionKey; label: string }[] = [
   { key: 'p_add_stock', label: 'Add Stock' },
@@ -181,6 +182,7 @@ export const AdminPaymentsView: React.FC = () => {
     saveImapSettings,
     testImapSettings,
     syncImapDeposits,
+    inspectImapInbox,
   } = useStore();
   const [p, setP] = useState(adminData!.payments);
   const [bpToken, setBpToken] = useState('');
@@ -200,9 +202,13 @@ export const AdminPaymentsView: React.FC = () => {
   const [imapRequireInvoice, setImapRequireInvoice] = useState(
     Boolean(adminData!.imap?.requireInvoiceMatch),
   );
-  const [imapInterval, setImapInterval] = useState(String(adminData!.imap?.pollIntervalSec || 20));
+  const [imapInterval, setImapInterval] = useState(String(adminData!.imap?.pollIntervalSec || 15));
   const [testingImap, setTestingImap] = useState(false);
   const [syncingImap, setSyncingImap] = useState(false);
+  const [inspectingImap, setInspectingImap] = useState(false);
+  const [imapTestUtr, setImapTestUtr] = useState('');
+  const [imapTestAmount, setImapTestAmount] = useState('');
+  const [imapReport, setImapReport] = useState<ImapInspectReport | null>(null);
 
   useEffect(() => {
     if (adminData?.payments) setP(adminData.payments);
@@ -217,7 +223,7 @@ export const AdminPaymentsView: React.FC = () => {
       setImapEnabled(Boolean(adminData.imap.enabled));
       setImapAutoOnSubmit(adminData.imap.autoApproveOnSubmit !== false);
       setImapRequireInvoice(Boolean(adminData.imap.requireInvoiceMatch));
-      setImapInterval(String(adminData.imap.pollIntervalSec || 20));
+      setImapInterval(String(adminData.imap.pollIntervalSec || 15));
     }
   }, [adminData?.imap]);
 
@@ -757,7 +763,7 @@ export const AdminPaymentsView: React.FC = () => {
             <label className="text-xs text-slate-500">Background Check Interval (sec)</label>
             <input
               type="number"
-              min={15}
+              min={10}
               max={300}
               value={imapInterval}
               onChange={(e) => setImapInterval(e.target.value)}
@@ -773,7 +779,7 @@ export const AdminPaymentsView: React.FC = () => {
               checked={imapAutoOnSubmit}
               onChange={(e) => setImapAutoOnSubmit(e.target.checked)}
             />
-            Verify FamPay UTR / Payment ID immediately on submit (and keep checking every {Math.max(15, parseInt(imapInterval, 10) || 20)}s in background)
+            Verify FamPay UTR / Payment ID immediately on submit (auto re-checks in 5s + every {Math.max(10, parseInt(imapInterval, 10) || 15)}s across Inbox &amp; All Mail)
           </label>
           <label className="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
             <input
@@ -785,9 +791,28 @@ export const AdminPaymentsView: React.FC = () => {
           </label>
         </div>
 
+        {adminData.imap?.lastSyncMessage && (
+          <div
+            className={`rounded-xl px-3.5 py-2.5 text-xs border flex items-start justify-between gap-3 ${
+              adminData.imap.lastSyncStatus === 'error'
+                ? 'bg-red-50 border-red-200 text-red-700'
+                : 'bg-emerald-50/75 border-emerald-200/80 text-emerald-800'
+            }`}
+          >
+            <div className="min-w-0">
+              <div className="font-semibold">
+                {adminData.imap.lastSyncStatus === 'error' ? 'Last IMAP Sync Error' : 'Last IMAP Check'}
+                {adminData.imap.lastSyncAt ? ` · ${adminData.imap.lastSyncAt}` : ''}
+              </div>
+              <div className="mt-0.5 break-words">{adminData.imap.lastSyncMessage}</div>
+            </div>
+          </div>
+        )}
+
         <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs text-slate-600 leading-relaxed">
-          Setup: Enable <strong>2-Step Verification</strong> on your Gmail account, create a 16-character{' '}
+          Setup: Enable <strong>2-Step Verification</strong> on Gmail, create a 16-character{' '}
           <strong>Google App Password</strong> (myaccount.google.com/apppasswords), and enable IMAP in Gmail settings.
+          Default filter <code className="font-mono">fampay,famapp</code> automatically covers FamPay, FamApp, FamX, Trio &amp; IDFC alerts (leave blank if forwarding SMS alerts to Gmail).
         </div>
 
         <div className="flex flex-wrap gap-2.5">
@@ -803,11 +828,11 @@ export const AdminPaymentsView: React.FC = () => {
                 senderFilter: imapFilter.trim(),
                 autoApproveOnSubmit: imapAutoOnSubmit,
                 requireInvoiceMatch: imapRequireInvoice,
-                pollIntervalSec: Math.max(15, parseInt(imapInterval, 10) || 20),
+                pollIntervalSec: Math.max(10, parseInt(imapInterval, 10) || 15),
               });
               setImapPass('');
             }}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
           >
             Save IMAP Settings
           </button>
@@ -824,7 +849,7 @@ export const AdminPaymentsView: React.FC = () => {
               });
               setTestingImap(false);
             }}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 disabled:opacity-60 text-emerald-700 text-xs font-semibold"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 disabled:opacity-60 text-emerald-700 text-xs font-semibold cursor-pointer"
           >
             {testingImap ? 'Testing IMAP…' : 'Test Gmail Connection'}
           </button>
@@ -836,11 +861,118 @@ export const AdminPaymentsView: React.FC = () => {
               await syncImapDeposits();
               setSyncingImap(false);
             }}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-60 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-60 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncingImap ? 'animate-spin' : ''}`} />
             {syncingImap ? 'Checking Inbox…' : 'Sync Pending Deposits'}
           </button>
+        </div>
+
+        {/* Live Gmail Inbox Inspector & UTR Match Tester */}
+        <div className="pt-4 border-t border-slate-200/80 space-y-3">
+          <div>
+            <div className="text-xs font-bold text-slate-900">
+              Live Gmail Inbox Inspector &amp; UTR Match Tester
+            </div>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              See the latest emails Gmail received and test any FamPay UTR/Payment ID + ₹ Amount to see why it matches or doesn&apos;t match.
+            </p>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-2.5">
+            <input
+              value={imapTestUtr}
+              onChange={(e) => setImapTestUtr(e.target.value)}
+              placeholder="Optional: Test UTR / FamPay ID"
+              className="min-h-[38px] px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono"
+            />
+            <input
+              type="number"
+              step="any"
+              value={imapTestAmount}
+              onChange={(e) => setImapTestAmount(e.target.value)}
+              placeholder="Optional: Amount (₹)"
+              className="min-h-[38px] px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono"
+            />
+            <button
+              type="button"
+              disabled={inspectingImap}
+              onClick={async () => {
+                setInspectingImap(true);
+                const rep = await inspectImapInbox({
+                  host: imapHost.trim() || 'imap.gmail.com',
+                  port: parseInt(imapPort, 10) || 993,
+                  email: imapEmail.trim(),
+                  ...(imapPass.trim() ? { appPassword: imapPass.trim() } : {}),
+                  senderFilter: imapFilter.trim(),
+                  requireInvoiceMatch: imapRequireInvoice,
+                  ...(imapTestUtr.trim() ? { testUtr: imapTestUtr.trim() } : {}),
+                  ...(imapTestAmount ? { testAmount: Number(imapTestAmount) } : {}),
+                });
+                if (rep) setImapReport(rep);
+                setInspectingImap(false);
+              }}
+              className="min-h-[38px] px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 disabled:opacity-60 text-indigo-700 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Search className="w-3.5 h-3.5" />
+              {inspectingImap
+                ? 'Scanning Gmail…'
+                : imapTestUtr.trim()
+                  ? 'Test UTR Match'
+                  : 'Inspect Recent Emails'}
+            </button>
+          </div>
+
+          {imapReport && (
+            <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-2.5">
+              <div className="text-xs font-semibold text-slate-800">{imapReport.summary}</div>
+              {imapReport.emails.length === 0 ? (
+                <div className="text-xs text-slate-500">No recent emails found in Gmail INBOX or All Mail.</div>
+              ) : (
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {imapReport.emails.map((em) => (
+                    <div
+                      key={`${em.mailbox}-${em.uid}`}
+                      className={`rounded-lg p-2.5 border text-[11px] bg-white space-y-1 ${
+                        em.matchStatus === 'matched'
+                          ? 'border-emerald-300 bg-emerald-50/40'
+                          : 'border-slate-200/80'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="font-semibold text-slate-900 truncate">{em.subject}</div>
+                        <span className="font-mono text-[10px] text-slate-400 shrink-0">
+                          {em.mailbox}
+                        </span>
+                      </div>
+                      <div className="text-slate-500 truncate">From: {em.from}</div>
+                      <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-slate-600">
+                        <span>
+                          Amounts:{' '}
+                          {em.detectedAmounts.length > 0
+                            ? em.detectedAmounts.map((a) => `₹${a}`).join(', ')
+                            : 'none'}
+                        </span>
+                        <span>
+                          IDs/UTRs:{' '}
+                          {em.detectedIds.length > 0 ? em.detectedIds.slice(0, 4).join(', ') : 'none'}
+                        </span>
+                      </div>
+                      {em.matchReason && (
+                        <div
+                          className={`text-[11px] font-medium ${
+                            em.matchStatus === 'matched' ? 'text-emerald-700' : 'text-amber-700'
+                          }`}
+                        >
+                          {em.matchStatus === 'matched' ? '✓ ' : '• '}
+                          {em.matchReason}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

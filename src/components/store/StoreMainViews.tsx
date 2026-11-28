@@ -70,8 +70,8 @@ export const HomeView: React.FC = () => {
   return (
     <div className="space-y-6">
       {latestBroadcast && (
-        <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 flex items-start gap-3">
-          <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+        <div className="rounded-2xl glass-card border-emerald-200/80 px-4 py-3 flex items-start gap-3">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm shadow-emerald-600/20">
             <Send className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -101,7 +101,7 @@ export const HomeView: React.FC = () => {
       </div>
 
       <div className="grid lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-5 relative overflow-hidden rounded-3xl text-white p-6 sm:p-7 flex flex-col justify-between shadow-[0_22px_48px_-16px_rgba(4,20,16,0.55)] border border-white/15">
+        <div className="lg:col-span-5 glass-hero-shell rounded-3xl text-white p-6 sm:p-7 flex flex-col justify-between">
           <LiveAmbientBackdrop variant="hero" className="absolute inset-0 w-full h-full" />
           <div className="relative z-10">
             <div className="flex items-center justify-between text-emerald-100/90 text-sm">
@@ -128,7 +128,7 @@ export const HomeView: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateStore('store')}
-              className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-white/14 hover:bg-white/24 backdrop-blur-md border border-white/20 text-white font-semibold text-sm transition-all active:scale-[0.98] cursor-pointer"
+              className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-white/16 hover:bg-white/26 backdrop-blur-md border border-white/25 text-white font-semibold text-sm transition-all active:scale-[0.98] cursor-pointer"
             >
               Browse Store
             </button>
@@ -142,13 +142,13 @@ export const HomeView: React.FC = () => {
             className="group glass-card glass-card-interactive rounded-2xl p-4 sm:p-5 text-left active:scale-[0.98] flex flex-col justify-between cursor-pointer"
           >
             <div className="flex items-start justify-between gap-2 mb-3">
-              <div className="w-11 h-11 rounded-xl bg-emerald-50/90 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center transition-colors duration-200">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25 group-hover:scale-[1.06] flex items-center justify-center transition-transform duration-200">
                 <Send className="w-5 h-5" />
               </div>
               <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
             </div>
             <div>
-              <div className="text-xs text-emerald-700 font-medium">Server 1 · Accounts</div>
+              <div className="text-xs text-emerald-700 font-semibold">Server 1 · Accounts</div>
               <div className="font-display font-bold text-base text-slate-900 mt-0.5">TG Accounts</div>
               <div className="text-xs text-slate-500 mt-1">Ready-made accounts</div>
             </div>
@@ -160,13 +160,13 @@ export const HomeView: React.FC = () => {
             className="group glass-card glass-card-interactive rounded-2xl p-4 sm:p-5 text-left active:scale-[0.98] flex flex-col justify-between cursor-pointer"
           >
             <div className="flex items-start justify-between gap-2 mb-3">
-              <div className="w-11 h-11 rounded-xl bg-teal-50/90 text-teal-700 group-hover:bg-teal-600 group-hover:text-white flex items-center justify-center transition-colors duration-200">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-md shadow-cyan-600/25 group-hover:scale-[1.06] flex items-center justify-center transition-transform duration-200">
                 <MessageSquare className="w-5 h-5" />
               </div>
-              <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-teal-600 group-hover:translate-x-0.5 transition-all" />
+              <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-cyan-600 group-hover:translate-x-0.5 transition-all" />
             </div>
             <div>
-              <div className="text-xs text-teal-700 font-medium">Server 2 · Fresh</div>
+              <div className="text-xs text-cyan-700 font-semibold">Server 2 · Fresh</div>
               <div className="font-display font-bold text-base text-slate-900 mt-0.5">WhatsApp</div>
               <div className="text-xs text-slate-500 mt-1">Instant OTP numbers</div>
             </div>
@@ -178,13 +178,13 @@ export const HomeView: React.FC = () => {
             className="group glass-card glass-card-interactive rounded-2xl p-4 sm:p-5 text-left active:scale-[0.98] flex flex-col justify-between cursor-pointer"
           >
             <div className="flex items-start justify-between gap-2 mb-3">
-              <div className="w-11 h-11 rounded-xl bg-indigo-50/90 text-indigo-700 group-hover:bg-indigo-600 group-hover:text-white flex items-center justify-center transition-colors duration-200">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-md shadow-indigo-600/25 group-hover:scale-[1.06] flex items-center justify-center transition-transform duration-200">
                 <ShieldCheck className="w-5 h-5" />
               </div>
-              <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
+              <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-violet-600 group-hover:translate-x-0.5 transition-all" />
             </div>
             <div>
-              <div className="text-xs text-indigo-700 font-medium">Server 3 · 100+ apps</div>
+              <div className="text-xs text-violet-700 font-semibold">Server 3 · 100+ apps</div>
               <div className="font-display font-bold text-base text-slate-900 mt-0.5">App OTP</div>
               <div className="text-xs text-slate-500 mt-1">Global app verification</div>
             </div>
@@ -196,13 +196,13 @@ export const HomeView: React.FC = () => {
             className="group glass-card glass-card-interactive rounded-2xl p-4 sm:p-5 text-left active:scale-[0.98] flex flex-col justify-between cursor-pointer"
           >
             <div className="flex items-start justify-between gap-2 mb-3">
-              <div className="w-11 h-11 rounded-xl bg-amber-50/90 text-amber-700 group-hover:bg-amber-600 group-hover:text-white flex items-center justify-center transition-colors duration-200">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25 group-hover:scale-[1.06] flex items-center justify-center transition-transform duration-200">
                 <ShoppingBag className="w-5 h-5" />
               </div>
               <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all" />
             </div>
             <div>
-              <div className="text-xs text-amber-700 font-medium">Instant delivery</div>
+              <div className="text-xs text-amber-700 font-semibold">Instant delivery</div>
               <div className="font-display font-bold text-base text-slate-900 mt-0.5">Digital Shop</div>
               <div className="text-xs text-slate-500 mt-1">Tools, plans &amp; files</div>
             </div>
@@ -216,7 +216,7 @@ export const HomeView: React.FC = () => {
           onClick={() => navigateStore('smm')}
           className="min-h-[60px] glass-card glass-card-interactive rounded-2xl px-4 py-3.5 flex items-center justify-center sm:justify-start gap-3 active:scale-[0.98] cursor-pointer"
         >
-          <span className="w-9 h-9 rounded-xl bg-emerald-50/90 text-emerald-700 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-fuchsia-500 to-rose-500 text-white shadow-sm shadow-rose-500/25 flex items-center justify-center shrink-0">
             <TrendingUp className="w-4 h-4" />
           </span>
           <div className="text-left">
@@ -230,7 +230,7 @@ export const HomeView: React.FC = () => {
           onClick={() => navigateStore('redeem')}
           className="min-h-[60px] glass-card glass-card-interactive rounded-2xl px-4 py-3.5 flex items-center justify-center sm:justify-start gap-3 active:scale-[0.98] cursor-pointer"
         >
-          <span className="w-9 h-9 rounded-xl bg-emerald-50/90 text-emerald-700 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-sm shadow-violet-500/25 flex items-center justify-center shrink-0">
             <Gift className="w-4 h-4" />
           </span>
           <div className="text-left">
@@ -244,7 +244,7 @@ export const HomeView: React.FC = () => {
           onClick={() => navigateStore('orders')}
           className="min-h-[60px] glass-card glass-card-interactive rounded-2xl px-4 py-3.5 flex items-center justify-center sm:justify-start gap-3 active:scale-[0.98] cursor-pointer"
         >
-          <span className="w-9 h-9 rounded-xl bg-emerald-50/90 text-emerald-700 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-sm shadow-cyan-500/25 flex items-center justify-center shrink-0">
             <Package className="w-4 h-4" />
           </span>
           <div className="text-left">
@@ -287,7 +287,7 @@ export const HomeView: React.FC = () => {
                   setSelectedOrderId(o.id);
                   navigateStore('order-result');
                 }}
-                className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-slate-50 text-left transition-colors"
+                className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-white/75 text-left transition-colors cursor-pointer"
               >
                 <div className="min-w-0">
                   <div className="font-semibold text-sm text-slate-900 truncate">
@@ -341,7 +341,7 @@ export const StoreView: React.FC = () => {
       desc: 'Ready-made Telegram accounts across multiple regions with instant delivery.',
       meta: statusFor(1)?.configured ? 'Instant delivery ready' : 'Stock updating soon',
       icon: Send,
-      tone: 'bg-emerald-50 text-emerald-700',
+      tone: 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25',
       onClick: () => openServer(1),
     },
     {
@@ -349,7 +349,7 @@ export const StoreView: React.FC = () => {
       desc: 'Fresh phone numbers dedicated for WhatsApp activation and OTP polling.',
       meta: statusFor(2)?.configured ? 'Instant OTP ready' : 'Currently updating',
       icon: MessageSquare,
-      tone: 'bg-teal-50 text-teal-700',
+      tone: 'bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-md shadow-cyan-600/25',
       onClick: () => openServer(2),
     },
     {
@@ -357,7 +357,7 @@ export const StoreView: React.FC = () => {
       desc: 'Single-use verification numbers supporting Instagram, Gmail, Facebook & 100+ apps.',
       meta: statusFor(3)?.configured ? '100+ apps ready' : 'Currently updating',
       icon: ShieldCheck,
-      tone: 'bg-indigo-50 text-indigo-700',
+      tone: 'bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-md shadow-indigo-600/25',
       onClick: () => openServer(3),
     },
     {
@@ -365,7 +365,7 @@ export const StoreView: React.FC = () => {
       desc: 'Premium subscriptions, creative tools, and digital credentials delivered instantly.',
       meta: `${activeDigital} active products`,
       icon: ShoppingBag,
-      tone: 'bg-amber-50 text-amber-700',
+      tone: 'bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25',
       onClick: () => navigateStore('digital'),
     },
     {
@@ -373,16 +373,34 @@ export const StoreView: React.FC = () => {
       desc: 'Boost Telegram channels, Instagram profiles, and YouTube videos at wholesale rates.',
       meta: `${smmCount} services across ${smmCatsCount} categories`,
       icon: TrendingUp,
-      tone: 'bg-emerald-50 text-emerald-700',
+      tone: 'bg-gradient-to-br from-fuchsia-500 to-rose-600 text-white shadow-md shadow-rose-500/25',
       onClick: () => navigateStore('smm'),
     },
   ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">Store</h1>
-        <p className="text-sm text-slate-500 mt-1">Select a server or digital catalog to continue.</p>
+      <div className="glass-hero-shell rounded-3xl text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <LiveAmbientBackdrop variant="prism" className="absolute inset-0 w-full h-full" />
+        <div className="relative z-10">
+          <div className="text-xs font-medium text-cyan-200/90">
+            AadityaTg.Store · Global Marketplace
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-1">
+            Live Accounts, OTP &amp; Digital Catalog
+          </h1>
+          <p className="text-xs sm:text-sm text-indigo-100/85 mt-1.5 max-w-xl">
+            Instant server routing across Telegram, WhatsApp, 100+ OTP apps, digital plans, and SMM packages.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => openServer(1)}
+          className="relative z-10 min-h-[44px] px-5 py-2.5 rounded-xl bg-white/95 hover:bg-white text-slate-900 font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          Browse TG Accounts
+          <ArrowRight className="w-4 h-4" />
+        </button>
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -396,7 +414,7 @@ export const StoreView: React.FC = () => {
               className="group glass-card glass-card-interactive rounded-2xl p-6 text-left flex flex-col justify-between active:scale-[0.98] cursor-pointer"
             >
               <div>
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${s.tone}`}>
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:scale-[1.06] transition-transform duration-200 ${s.tone}`}>
                   <Icon className="w-6 h-6" />
                 </div>
                 <h2 className="font-display font-bold text-lg text-slate-900">{s.title}</h2>
@@ -404,7 +422,7 @@ export const StoreView: React.FC = () => {
               </div>
               <div className="mt-5 pt-4 border-t border-slate-200/60 flex items-center justify-between text-xs font-medium text-slate-500">
                 <span>{s.meta}</span>
-                <ArrowRight className="w-4 h-4 text-emerald-600 group-hover:translate-x-0.5 transition-transform" />
+                <ArrowRight className="w-4 h-4 text-teal-600 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </button>
           );

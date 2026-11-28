@@ -6,6 +6,7 @@ import {
   AppMode,
   AppOtpServiceOption,
   CountryOption,
+  ImapInspectReport,
   OrderRecord,
   PaymentSettings,
   PublicGoogleAuthConfig,
@@ -215,6 +216,16 @@ interface StoreContextValue {
   }) => Promise<void>;
   testImapSettings: (draft?: { host?: string; port?: number; email?: string; appPassword?: string }) => Promise<void>;
   syncImapDeposits: () => Promise<void>;
+  inspectImapInbox: (draft?: {
+    host?: string;
+    port?: number;
+    email?: string;
+    appPassword?: string;
+    senderFilter?: string;
+    requireInvoiceMatch?: boolean;
+    testUtr?: string;
+    testAmount?: number;
+  }) => Promise<ImapInspectReport | null>;
   sendBroadcast: (message: string) => Promise<void>;
   deleteBroadcast: (id: number) => Promise<void>;
   replyAdminTicket: (id: number, patch: { status?: 'open' | 'closed'; adminReply?: string }) => Promise<void>;
@@ -1811,6 +1822,33 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     showToast(`Checked ${res.data.checked} pending deposit(s) · ${res.data.approved} auto-approved`);
   }, [adminToken, showToast]);
 
+  const inspectImapInbox = useCallback(
+    async (draft?: {
+      host?: string;
+      port?: number;
+      email?: string;
+      appPassword?: string;
+      senderFilter?: string;
+      requireInvoiceMatch?: boolean;
+      testUtr?: string;
+      testAmount?: number;
+    }): Promise<ImapInspectReport | null> => {
+      if (!adminToken) return null;
+      const res = await apiRequest<ImapInspectReport>(
+        '/api/admin/imap/inspect',
+        { method: 'POST', body: JSON.stringify(draft || {}) },
+        adminToken,
+      );
+      if (!res.ok) {
+        showToast(res.data.error || 'Failed to inspect Gmail inbox', 'err');
+        return null;
+      }
+      showToast(res.data.summary, res.data.matchedAny || !draft?.testUtr ? 'ok' : 'err');
+      return res.data;
+    },
+    [adminToken, showToast],
+  );
+
   const sendBroadcast = useCallback(
     async (message: string) => {
       await adminMutate('/api/admin/broadcast', 'POST', { message }, 'Broadcast queued');
@@ -2310,6 +2348,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     saveImapSettings,
     testImapSettings,
     syncImapDeposits,
+    inspectImapInbox,
     sendBroadcast,
     deleteBroadcast,
     replyAdminTicket,

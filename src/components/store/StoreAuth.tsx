@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowLeft, ArrowRight, Lock, Mail, MessageSquare, Send, ShieldCheck, ShoppingBag, User } from 'lucide-react';
 import { useStore } from '../../store/StoreContext';
 import { LiveAmbientBackdrop } from './LiveAmbientBackdrop';
+import { SnowfallOverlay } from './SnowfallOverlay';
 
 const SERVICE_HIGHLIGHTS = [
   {
@@ -10,24 +11,28 @@ const SERVICE_HIGHLIGHTS = [
     title: 'TG Accounts',
     subtitle: 'Server 1 · Ready-made',
     detail: 'Verified Telegram accounts across regions with instant credential delivery.',
+    tone: 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25',
   },
   {
     icon: MessageSquare,
     title: 'WhatsApp Numbers',
     subtitle: 'Server 2 · Fresh OTP',
     detail: 'Clean numbers ready for immediate WhatsApp activation and live OTP polling.',
+    tone: 'bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-md shadow-cyan-600/25',
   },
   {
     icon: ShieldCheck,
     title: 'All App OTP',
     subtitle: 'Server 3 · 100+ apps',
     detail: 'Fast verification numbers for Instagram, Gmail, Facebook, and global platforms.',
+    tone: 'bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-md shadow-indigo-600/25',
   },
   {
     icon: ShoppingBag,
     title: 'Digital & SMM Shop',
     subtitle: 'Instant fulfillment',
     detail: 'Subscriptions, creative tools, and social media growth services from one wallet.',
+    tone: 'bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25',
   },
 ];
 
@@ -101,6 +106,7 @@ export const StoreAuth: React.FC = () => {
   return (
     <div className="relative min-h-screen text-slate-900 flex flex-col">
       <LiveAmbientBackdrop variant="ambient" className="fixed inset-0 -z-10" />
+      <SnowfallOverlay tone="light" className="fixed inset-0 z-20" />
 
       <header className="sticky top-0 z-30 glass-header">
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-8">
@@ -109,11 +115,11 @@ export const StoreAuth: React.FC = () => {
             onClick={() => navigateStore('landing')}
             className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer group"
           >
-            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-sm shadow-emerald-600/25 group-hover:scale-[1.04] transition-transform">
+            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 text-white flex items-center justify-center shadow-md shadow-teal-600/30 group-hover:scale-[1.04] transition-transform">
               <Send className="w-4 h-4 -translate-x-[0.5px] translate-y-[0.5px]" />
             </span>
             <span>
-              AadityaTg<span className="text-emerald-600">.Store</span>
+              AadityaTg<span className="text-brand-gradient">.Store</span>
             </span>
           </button>
 
@@ -138,7 +144,7 @@ export const StoreAuth: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateStore(storePage === 'register' ? 'login' : 'register')}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm shadow-emerald-600/20 transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-xl btn-premium text-white text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               {storePage === 'register' ? 'Sign In' : 'Get Started'}
             </button>
@@ -159,11 +165,11 @@ export const StoreAuth: React.FC = () => {
             >
               <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
                 <div className="lg:col-span-6 flex flex-col justify-center">
-                  <div className="text-xs font-medium text-emerald-700 tracking-wide mb-3">
+                  <div className="text-xs font-semibold text-teal-700 tracking-wide mb-3">
                     Instant OTP · Telegram accounts · Digital &amp; SMM services
                   </div>
                   <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.1] [text-wrap:balance]">
-                    Accounts, OTP verification, and digital services in one place.
+                    Accounts, <span className="text-brand-gradient">OTP verification</span>, and digital services in one place.
                   </h1>
                   <p className="text-slate-600 text-base sm:text-lg mt-5 leading-relaxed max-w-xl">
                     Purchase ready-made Telegram accounts, fresh WhatsApp numbers, multi-app OTP activations,
@@ -174,7 +180,7 @@ export const StoreAuth: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigateStore('register')}
-                      className="min-h-[48px] px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm inline-flex items-center gap-2 transition-all active:scale-[0.98] shadow-sm"
+                      className="min-h-[48px] px-6 py-3 rounded-xl btn-premium text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
                     >
                       Create Account
                       <ArrowRight className="w-4 h-4" />
@@ -205,28 +211,37 @@ export const StoreAuth: React.FC = () => {
                 </div>
 
                 <div className="lg:col-span-6 space-y-4">
-                  <div className="relative overflow-hidden rounded-3xl p-6 text-white shadow-[0_20px_44px_-16px_rgba(4,20,16,0.5)] border border-white/15">
+                  <div className="glass-hero-shell rounded-3xl p-6 sm:p-7 text-white">
                     <LiveAmbientBackdrop variant="hero" className="absolute inset-0 w-full h-full" />
-                    <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div>
-                        <div className="text-xs font-medium text-emerald-200/90">
-                          AadityaTg.Store · Live Marketplace Feed
+                    <div className="relative z-10 flex flex-col gap-5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                          <div className="text-xs font-medium text-emerald-200/90">
+                            AadityaTg.Store · Live Marketplace Feed
+                          </div>
+                          <div className="font-display text-xl sm:text-2xl font-bold tracking-tight mt-1">
+                            Instant global inventory &amp; OTP delivery
+                          </div>
+                          <p className="text-xs sm:text-sm text-emerald-100/80 mt-1.5">
+                            Real-time stock across Pushing, Premium &amp; Autoreg TG accounts plus 100+ app OTP routes.
+                          </p>
                         </div>
-                        <div className="font-display text-xl sm:text-2xl font-bold tracking-tight mt-1">
-                          Instant global inventory &amp; OTP delivery
-                        </div>
-                        <p className="text-xs sm:text-sm text-emerald-100/80 mt-1.5">
-                          Real-time stock across Pushing, Premium &amp; Autoreg TG accounts plus 100+ app OTP routes.
-                        </p>
+                        <button
+                          type="button"
+                          onClick={() => navigateStore('register')}
+                          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/95 hover:bg-white text-emerald-900 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          Start Now
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => navigateStore('register')}
-                        className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/95 hover:bg-white text-emerald-900 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        Start Now
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
+                      <div className="pt-4 border-t border-white/15 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-emerald-100/85">
+                        <span>Instant OTP</span>
+                        <span className="text-emerald-300/60" aria-hidden="true">·</span>
+                        <span>Auto UPI Deposit</span>
+                        <span className="text-emerald-300/60" aria-hidden="true">·</span>
+                        <span>24/7 Live Stock</span>
+                      </div>
                     </div>
                   </div>
 
@@ -239,7 +254,7 @@ export const StoreAuth: React.FC = () => {
                           className="group glass-card glass-card-interactive rounded-2xl p-6 flex flex-col justify-between"
                         >
                           <div>
-                            <div className="w-11 h-11 rounded-xl bg-emerald-50/90 text-emerald-700 flex items-center justify-center mb-4 group-hover:bg-emerald-600 group-hover:text-white transition-colors duration-200">
+                            <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-4 group-hover:scale-[1.06] transition-transform duration-200 ${item.tone}`}>
                               <Icon className="w-5 h-5" />
                             </div>
                             <div className="text-xs font-medium text-slate-500 mb-1">{item.subtitle}</div>
@@ -328,7 +343,7 @@ export const StoreAuth: React.FC = () => {
                         onChange={(e) => setLoginEmail(e.target.value)}
                         placeholder="you@gmail.com"
                         autoComplete="email"
-                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none transition-colors"
+                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm focus:outline-none transition-colors"
                       />
                     </div>
                   </div>
@@ -347,7 +362,7 @@ export const StoreAuth: React.FC = () => {
                         onChange={(e) => setLoginPass(e.target.value)}
                         placeholder="••••••••"
                         autoComplete="current-password"
-                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none transition-colors"
+                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm focus:outline-none transition-colors"
                       />
                     </div>
                   </div>
@@ -355,7 +370,7 @@ export const StoreAuth: React.FC = () => {
                   <button
                     type="submit"
                     disabled={loginLoading}
-                    className="w-full min-h-[48px] py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold text-sm transition-all active:scale-[0.98]"
+                    className="w-full min-h-[48px] py-3 rounded-xl btn-premium disabled:opacity-60 text-white font-semibold text-sm cursor-pointer"
                   >
                     {loginLoading ? 'Signing in…' : 'Sign In'}
                   </button>
@@ -443,7 +458,7 @@ export const StoreAuth: React.FC = () => {
                         value={regName}
                         onChange={(e) => setRegName(e.target.value)}
                         placeholder="Your name"
-                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none transition-colors"
+                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm focus:outline-none transition-colors"
                       />
                     </div>
                   </div>
@@ -461,7 +476,7 @@ export const StoreAuth: React.FC = () => {
                         value={regEmail}
                         onChange={(e) => setRegEmail(e.target.value)}
                         placeholder="you@gmail.com"
-                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none transition-colors"
+                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm focus:outline-none transition-colors"
                       />
                     </div>
                   </div>
@@ -480,7 +495,7 @@ export const StoreAuth: React.FC = () => {
                         value={regPass}
                         onChange={(e) => setRegPass(e.target.value)}
                         placeholder="Minimum 6 characters"
-                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none transition-colors"
+                        className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl glass-input text-sm focus:outline-none transition-colors"
                       />
                     </div>
                   </div>
@@ -488,7 +503,7 @@ export const StoreAuth: React.FC = () => {
                   <button
                     type="submit"
                     disabled={regLoading}
-                    className="w-full min-h-[48px] py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold text-sm transition-all active:scale-[0.98]"
+                    className="w-full min-h-[48px] py-3 rounded-xl btn-premium disabled:opacity-60 text-white font-semibold text-sm cursor-pointer"
                   >
                     {regLoading ? 'Creating account…' : 'Register'}
                   </button>

@@ -705,7 +705,7 @@ export const WalletView: React.FC = () => {
     };
     const timer = window.setInterval(() => {
       void runCheck();
-    }, 15_000);
+    }, 8_000);
     return () => {
       active = false;
       window.clearInterval(timer);
@@ -771,8 +771,8 @@ export const WalletView: React.FC = () => {
         <p className="text-sm text-slate-500 mt-0.5">Balance and complete transaction ledger</p>
       </div>
 
-      <div className="relative overflow-hidden rounded-3xl text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-[0_22px_48px_-16px_rgba(4,20,16,0.52)] border border-white/15">
-        <LiveAmbientBackdrop variant="hero" className="absolute inset-0 w-full h-full" />
+      <div className="glass-hero-shell rounded-3xl text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <LiveAmbientBackdrop variant="prism" className="absolute inset-0 w-full h-full" />
         <div className="relative z-10">
           <div className="text-emerald-100/90 text-sm font-medium">Available Balance</div>
           <div className="font-display text-3xl sm:text-4xl font-extrabold mt-1.5 tabular-nums tracking-tight">

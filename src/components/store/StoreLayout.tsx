@@ -5,6 +5,7 @@ import { useStore } from '../../store/StoreContext';
 import { StorePage } from '../../types';
 import { formatMoney } from '../../lib/format';
 import { LiveAmbientBackdrop } from './LiveAmbientBackdrop';
+import { SnowfallOverlay } from './SnowfallOverlay';
 
 interface StoreLayoutProps {
   children: React.ReactNode;
@@ -50,6 +51,7 @@ export const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
   return (
     <div className="relative min-h-screen text-slate-900 pb-28 md:pb-12 flex flex-col">
       <LiveAmbientBackdrop variant="ambient" className="fixed inset-0 -z-10" />
+      <SnowfallOverlay tone="light" className="fixed inset-0 z-20" />
 
       {isViewAs && currentUser && (
         <div className="bg-slate-900/95 backdrop-blur-md text-white text-xs py-2 px-4">
@@ -76,11 +78,11 @@ export const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
             onClick={() => navigateStore('home')}
             className="inline-flex items-center gap-2.5 font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer group"
           >
-            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-sm shadow-emerald-600/25 group-hover:scale-[1.04] transition-transform">
+            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 text-white flex items-center justify-center shadow-md shadow-teal-600/30 group-hover:scale-[1.04] transition-transform">
               <Send className="w-4 h-4 -translate-x-[0.5px] translate-y-[0.5px]" />
             </span>
             <span>
-              AadityaTg<span className="text-emerald-600">.Store</span>
+              AadityaTg<span className="text-brand-gradient">.Store</span>
             </span>
           </button>
 
@@ -103,7 +105,7 @@ export const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
                     <motion.span
                       layoutId="desktop-nav-underline"
                       transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                      className="absolute left-0 right-0 -bottom-[1px] h-[2.5px] rounded-full bg-emerald-600"
+                      className="absolute left-0 right-0 -bottom-[1px] h-[2.5px] rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500"
                     />
                   )}
                 </button>
@@ -122,7 +124,7 @@ export const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
             <button
               type="button"
               onClick={() => navigateStore('deposit')}
-              className="hidden md:inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm shadow-emerald-600/25 transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden md:inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl btn-premium text-white text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Add Funds
@@ -156,7 +158,7 @@ export const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
                   <motion.span
                     layoutId="mobile-dock-active-pill"
                     transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                    className="absolute inset-0 rounded-[20px] bg-emerald-500/12 ring-1 ring-emerald-500/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+                    className="absolute inset-0 rounded-[20px] bg-gradient-to-br from-emerald-500/15 via-teal-500/12 to-cyan-500/15 ring-1 ring-teal-500/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]"
                   />
                 )}
                 <Icon

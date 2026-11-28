@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Clock, ExternalLink, RefreshCw, Send, Shield, Wrench } from 'lucide-react';
 import { useStore } from '../../store/StoreContext';
 import { LiveAmbientBackdrop } from './LiveAmbientBackdrop';
+import { SnowfallOverlay } from './SnowfallOverlay';
 
 export const MaintenanceView: React.FC = () => {
   const { maintenance, refreshMaintenance, setMode } = useStore();
@@ -17,6 +18,7 @@ export const MaintenanceView: React.FC = () => {
   return (
     <div className="relative min-h-screen bg-[#04110e] text-white flex flex-col justify-between overflow-hidden">
       <LiveAmbientBackdrop variant="hero" className="fixed inset-0 w-full h-full z-0" />
+      <SnowfallOverlay tone="dark" className="fixed inset-0 z-[5]" />
 
       <header className="relative z-10 px-5 sm:px-8 h-16 flex items-center justify-between max-w-6xl w-full mx-auto">
         <div className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-white">

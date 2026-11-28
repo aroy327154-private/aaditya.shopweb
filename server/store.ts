@@ -50,6 +50,7 @@ export interface ServerDeposit {
   verifiedBy?: 'admin' | 'imap' | 'bharatpe';
   screenshot?: string;
   matchedEmailUid?: number;
+  matchedEmailMessageId?: string;
   matchedBharatpeTxId?: string;
 }
 
@@ -170,6 +171,9 @@ export interface ServerImapSettings {
   autoApproveOnSubmit: boolean;
   requireInvoiceMatch: boolean;
   pollIntervalSec: number;
+  lastSyncAt?: string | null;
+  lastSyncStatus?: 'idle' | 'ok' | 'error';
+  lastSyncMessage?: string;
 }
 
 export interface ServerGithubBackupSettings {
@@ -261,6 +265,7 @@ export interface PersistedDb {
   broadcasts: ServerBroadcast[];
   usedUtrs: string[];
   usedEmailUids: number[];
+  usedEmailMessageIds: string[];
   usedInvoiceIds: string[];
   usedBharatpeTxIds: string[];
 }
@@ -423,7 +428,10 @@ const INITIAL_DB: PersistedDb = {
     senderFilter: 'fampay,famapp',
     autoApproveOnSubmit: true,
     requireInvoiceMatch: false,
-    pollIntervalSec: 20,
+    pollIntervalSec: 15,
+    lastSyncAt: null,
+    lastSyncStatus: 'idle',
+    lastSyncMessage: '',
   },
   githubBackup: {
     enabled: false,
@@ -452,6 +460,7 @@ const INITIAL_DB: PersistedDb = {
   broadcasts: [],
   usedUtrs: [],
   usedEmailUids: [],
+  usedEmailMessageIds: [],
   usedInvoiceIds: [],
   usedBharatpeTxIds: [],
 };
@@ -464,6 +473,11 @@ function hydrateIntegrityLists(target: PersistedDb): PersistedDb {
     (Array.isArray(target.usedEmailUids) ? target.usedEmailUids : [])
       .map((n) => Number(n))
       .filter((n) => Number.isInteger(n) && n > 0),
+  );
+  const msgIdSet = new Set<string>(
+    (Array.isArray(target.usedEmailMessageIds) ? target.usedEmailMessageIds : [])
+      .map((v) => String(v || '').trim().toLowerCase())
+      .filter(Boolean),
   );
   const invoiceSet = new Set<string>(
     (Array.isArray(target.usedInvoiceIds) ? target.usedInvoiceIds : [])
@@ -487,6 +501,10 @@ function hydrateIntegrityLists(target: PersistedDb): PersistedDb {
     if (typeof dep.matchedEmailUid === 'number' && dep.matchedEmailUid > 0) {
       uidSet.add(dep.matchedEmailUid);
     }
+    if (dep.matchedEmailMessageId) {
+      const mid = String(dep.matchedEmailMessageId).trim().toLowerCase();
+      if (mid) msgIdSet.add(mid);
+    }
     if (dep.matchedBharatpeTxId) {
       const btx = normalizeUtr(dep.matchedBharatpeTxId);
       if (btx) bpTxSet.add(btx);
@@ -499,6 +517,7 @@ function hydrateIntegrityLists(target: PersistedDb): PersistedDb {
   }
   target.usedUtrs = Array.from(utrSet);
   target.usedEmailUids = Array.from(uidSet);
+  target.usedEmailMessageIds = Array.from(msgIdSet);
   target.usedInvoiceIds = Array.from(invoiceSet);
   target.usedBharatpeTxIds = Array.from(bpTxSet);
   return target;
@@ -520,6 +539,7 @@ function loadDbFromDisk(): PersistedDb {
       settings: { ...INITIAL_DB.settings, ...(parsed.settings || {}) },
       usedUtrs: Array.isArray(parsed.usedUtrs) ? parsed.usedUtrs : [],
       usedEmailUids: Array.isArray(parsed.usedEmailUids) ? parsed.usedEmailUids : [],
+      usedEmailMessageIds: Array.isArray(parsed.usedEmailMessageIds) ? parsed.usedEmailMessageIds : [],
       usedInvoiceIds: Array.isArray(parsed.usedInvoiceIds) ? parsed.usedInvoiceIds : [],
       usedBharatpeTxIds: Array.isArray(parsed.usedBharatpeTxIds) ? parsed.usedBharatpeTxIds : [],
     };
@@ -569,7 +589,12 @@ export function sanitizeOrderForUser(o: ServerOrder) {
 }
 
 export function sanitizeDepositForUser(d: ServerDeposit) {
-  const { matchedEmailUid: _u, matchedBharatpeTxId: _b, ...rest } = d;
+  const {
+    matchedEmailUid: _u,
+    matchedEmailMessageId: _m,
+    matchedBharatpeTxId: _b,
+    ...rest
+  } = d;
   return rest;
 }
 
@@ -721,6 +746,9 @@ export function getAdminPayload() {
       autoApproveOnSubmit: db.imap.autoApproveOnSubmit,
       requireInvoiceMatch: Boolean(db.imap.requireInvoiceMatch),
       pollIntervalSec: db.imap.pollIntervalSec,
+      lastSyncAt: db.imap.lastSyncAt || null,
+      lastSyncStatus: db.imap.lastSyncStatus || 'idle',
+      lastSyncMessage: db.imap.lastSyncMessage || '',
     },
     githubBackup: {
       enabled: db.githubBackup.enabled,
