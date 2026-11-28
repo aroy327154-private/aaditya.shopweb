@@ -145,6 +145,8 @@ export interface ServerPaymentSettings {
   bharatpeUpi: string;
   bharatpeMid: string;
   bharatpeToken: string;
+  bharatpeCookie: string;
+  bharatpeProxyUrl: string;
   bharatpeAutoVerify: boolean;
   bharatpeEnabled: boolean;
   bharatpeQr: string;
@@ -398,6 +400,8 @@ const INITIAL_DB: PersistedDb = {
     bharatpeUpi: '',
     bharatpeMid: '',
     bharatpeToken: '',
+    bharatpeCookie: '',
+    bharatpeProxyUrl: '',
     bharatpeAutoVerify: false,
     bharatpeEnabled: false,
     bharatpeQr: '',
@@ -418,7 +422,7 @@ const INITIAL_DB: PersistedDb = {
     appPassword: '',
     senderFilter: 'fampay,famapp',
     autoApproveOnSubmit: true,
-    requireInvoiceMatch: true,
+    requireInvoiceMatch: false,
     pollIntervalSec: 20,
   },
   githubBackup: {
@@ -570,16 +574,18 @@ export function sanitizeDepositForUser(d: ServerDeposit) {
 }
 
 function sanitizePaymentsForUser(p: ServerPaymentSettings) {
-  const { bharatpeToken: _t, ...rest } = p;
+  const { bharatpeToken: _t, bharatpeCookie: _c, bharatpeProxyUrl: _u, ...rest } = p;
   return rest;
 }
 
 function sanitizePaymentsForAdmin(p: ServerPaymentSettings) {
-  const { bharatpeToken, ...rest } = p;
+  const { bharatpeToken, bharatpeCookie, ...rest } = p;
   return {
     ...rest,
     bharatpeTokenConfigured: Boolean(bharatpeToken),
     bharatpeTokenMask: maskSecret(bharatpeToken || ''),
+    bharatpeCookieConfigured: Boolean(bharatpeCookie),
+    bharatpeCookieMask: maskSecret(bharatpeCookie || ''),
   };
 }
 
@@ -713,7 +719,7 @@ export function getAdminPayload() {
       passMask: maskSecret(db.imap.appPassword),
       senderFilter: db.imap.senderFilter,
       autoApproveOnSubmit: db.imap.autoApproveOnSubmit,
-      requireInvoiceMatch: db.imap.requireInvoiceMatch !== false,
+      requireInvoiceMatch: Boolean(db.imap.requireInvoiceMatch),
       pollIntervalSec: db.imap.pollIntervalSec,
     },
     githubBackup: {
@@ -918,6 +924,10 @@ export function restoreDbFromBackup(
           typeof rawPayments.bharatpeToken === 'string' && rawPayments.bharatpeToken.trim()
             ? rawPayments.bharatpeToken.trim()
             : db.payments.bharatpeToken,
+        bharatpeCookie:
+          typeof rawPayments.bharatpeCookie === 'string' && rawPayments.bharatpeCookie.trim()
+            ? rawPayments.bharatpeCookie.trim()
+            : db.payments.bharatpeCookie,
       },
       imap: { ...defaults.imap, ...rawImap },
       githubBackup: {

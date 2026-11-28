@@ -184,6 +184,7 @@ export const AdminPaymentsView: React.FC = () => {
   } = useStore();
   const [p, setP] = useState(adminData!.payments);
   const [bpToken, setBpToken] = useState('');
+  const [bpCookie, setBpCookie] = useState('');
   const [testingBp, setTestingBp] = useState(false);
   const [syncingBp, setSyncingBp] = useState(false);
 
@@ -197,7 +198,7 @@ export const AdminPaymentsView: React.FC = () => {
     adminData!.imap?.autoApproveOnSubmit !== false,
   );
   const [imapRequireInvoice, setImapRequireInvoice] = useState(
-    adminData!.imap?.requireInvoiceMatch !== false,
+    Boolean(adminData!.imap?.requireInvoiceMatch),
   );
   const [imapInterval, setImapInterval] = useState(String(adminData!.imap?.pollIntervalSec || 20));
   const [testingImap, setTestingImap] = useState(false);
@@ -215,7 +216,7 @@ export const AdminPaymentsView: React.FC = () => {
       setImapFilter(adminData.imap.senderFilter ?? 'fampay,famapp');
       setImapEnabled(Boolean(adminData.imap.enabled));
       setImapAutoOnSubmit(adminData.imap.autoApproveOnSubmit !== false);
-      setImapRequireInvoice(adminData.imap.requireInvoiceMatch !== false);
+      setImapRequireInvoice(Boolean(adminData.imap.requireInvoiceMatch));
       setImapInterval(String(adminData.imap.pollIntervalSec || 20));
     }
   }, [adminData?.imap]);
@@ -460,6 +461,34 @@ export const AdminPaymentsView: React.FC = () => {
               className="mt-1 w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono focus:border-emerald-600 focus:outline-none"
             />
           </div>
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs text-slate-500">Session Cookie (Optional)</label>
+              <span className="text-[11px] font-mono text-slate-400">
+                {p.bharatpeCookieConfigured ? `Saved: ${p.bharatpeCookieMask}` : 'Optional'}
+              </span>
+            </div>
+            <input
+              type="password"
+              value={bpCookie}
+              onChange={(e) => setBpCookie(e.target.value)}
+              placeholder={
+                p.bharatpeCookieConfigured
+                  ? 'Leave blank to keep saved cookie, or paste new cookie'
+                  : 'Optional dashboard Cookie header if required'
+              }
+              className="mt-1 w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-mono focus:border-emerald-600 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-slate-500">India Proxy / Relay URL (Optional — needed on non-India servers)</label>
+            <input
+              value={p.bharatpeProxyUrl || ''}
+              onChange={(e) => setP({ ...p, bharatpeProxyUrl: e.target.value })}
+              placeholder="Leave blank for direct BharatPe API (India server)"
+              className="mt-1 w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono focus:border-emerald-600 focus:outline-none"
+            />
+          </div>
           <div className="grid grid-cols-2 gap-2.5">
             <div>
               <label className="text-xs text-slate-500">Min Deposit (₹)</label>
@@ -495,16 +524,19 @@ export const AdminPaymentsView: React.FC = () => {
                   {
                     bharatpeUpi: p.bharatpeUpi,
                     bharatpeMid: p.bharatpeMid,
+                    bharatpeProxyUrl: (p.bharatpeProxyUrl || '').trim(),
                     bharatpeAutoVerify: Boolean(p.bharatpeAutoVerify),
                     bharatpeEnabled: p.bharatpeEnabled,
                     bharatpeQr: p.bharatpeQr || '',
                     bharatpeMin: Number(p.bharatpeMin) || 10,
                     bharatpeMax: Number(p.bharatpeMax) || 50000,
                     ...(bpToken.trim() ? { bharatpeToken: bpToken.trim() } : {}),
+                    ...(bpCookie.trim() ? { bharatpeCookie: bpCookie.trim() } : {}),
                   },
                   'BharatPe',
                 );
                 setBpToken('');
+                setBpCookie('');
               }}
               className="flex-1 min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
             >
@@ -517,7 +549,9 @@ export const AdminPaymentsView: React.FC = () => {
                 setTestingBp(true);
                 await testBharatpeSettings({
                   merchantId: p.bharatpeMid.trim(),
+                  proxyUrl: (p.bharatpeProxyUrl || '').trim(),
                   ...(bpToken.trim() ? { token: bpToken.trim() } : {}),
+                  ...(bpCookie.trim() ? { cookie: bpCookie.trim() } : {}),
                 });
                 setTestingBp(false);
               }}
@@ -545,6 +579,15 @@ export const AdminPaymentsView: React.FC = () => {
                 className="min-h-[40px] px-3 py-2 rounded-xl border border-red-200 hover:bg-red-50 text-red-700 text-xs font-semibold"
               >
                 Clear Token
+              </button>
+            )}
+            {p.bharatpeCookieConfigured && (
+              <button
+                type="button"
+                onClick={() => void savePaymentSettings({ clearBharatpeCookie: true }, 'BharatPe Cookie')}
+                className="min-h-[40px] px-3 py-2 rounded-xl border border-red-200 hover:bg-red-50 text-red-700 text-xs font-semibold"
+              >
+                Clear Cookie
               </button>
             )}
           </div>
@@ -738,7 +781,7 @@ export const AdminPaymentsView: React.FC = () => {
               checked={imapRequireInvoice}
               onChange={(e) => setImapRequireInvoice(e.target.checked)}
             />
-            Require generated Invoice ID in FamPay email Note/Remark (recommended — stops duplicate/old UTR reuse)
+            Strict Invoice Note Match (enable ONLY if your FamPay receipt emails print the UPI payment note — leave OFF for automatic 1-time UTR/Payment ID verification)
           </label>
         </div>
 

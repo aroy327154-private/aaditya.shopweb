@@ -15,7 +15,13 @@ function stripHtml(html: string): string {
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
+    .replace(/&#8377;|&#x20b9;/gi, '₹')
     .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -68,7 +74,7 @@ export async function testImapConnection(
 
 export async function fetchRecentPaymentEmails(
   cfg: ServerImapSettings,
-  maxMessages = 55,
+  maxMessages = 70,
 ): Promise<ParsedPaymentEmail[]> {
   if (!cfg.email || !cfg.appPassword) {
     return [];
@@ -81,7 +87,7 @@ export async function fetchRecentPaymentEmails(
     await client.connect();
     const lock = await client.getMailboxLock('INBOX');
     try {
-      const since = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000);
+      const since = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000);
       const uidsResult = await client.search({ since }, { uid: true });
       if (!Array.isArray(uidsResult) || uidsResult.length === 0) {
         return [];
@@ -162,6 +168,13 @@ function matchStandaloneToken(bodyText: string, rawToken: string): boolean {
   const exactRegex = new RegExp(`(^|[^a-z0-9])${escapeRegExp(clean)}([^a-z0-9]|$)`, 'i');
   if (exactRegex.test(bodyText)) return true;
 
+  // For pure numeric 12-digit UTRs, allow matching even if prefixed by letters like "UTR432112345678"
+  // while still blocking longer numeric substrings
+  if (/^\d{10,16}$/.test(canonical)) {
+    const digitBoundaryRegex = new RegExp(`(^|[^0-9])${escapeRegExp(canonical)}([^0-9]|$)`);
+    if (digitBoundaryRegex.test(bodyText)) return true;
+  }
+
   // Allow formatted tokens with spaces, dashes, or underscores (e.g. "FMP-1234 5678") without substring spoofing
   const flexiblePattern = canonical
     .split('')
@@ -206,7 +219,7 @@ export function doesEmailMatchPayment(
       if (requireInvoiceMatch) {
         return false;
       }
-      // Even when soft-mode is enabled, reject if the email explicitly carries a DIFFERENT ATG invoice ID
+      // Even in smart mode, reject if the email explicitly carries a DIFFERENT ATG invoice ID
       const otherInvoiceMatch = email.bodyText.match(/(?:^|[^A-Z0-9])(ATG[A-Z0-9]{5,14})(?:[^A-Z0-9]|$)/i);
       if (otherInvoiceMatch && normalizeUtr(otherInvoiceMatch[1]) !== cleanInv) {
         return false;
@@ -217,6 +230,7 @@ export function doesEmailMatchPayment(
   // Exact INR / payment amount match near currency symbol or payment keywords
   const amountPatterns = [
     /(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/gi,
+    /([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:₹|rs\.?|inr)(?:[^a-z]|$)/gi,
     /(?:amount|amt|credited|received|paid|deposited|payment of|sum of)\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/gi,
   ];
 

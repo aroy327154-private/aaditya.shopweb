@@ -113,8 +113,52 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: '10mb' }));
 
 // ============================================================
-// AUTH HELPERS
+// AUTH, SECURE COOKIE & CSRF HELPERS
 // ============================================================
+const USER_SESSION_COOKIE = 'ats_user_session';
+const ADMIN_SESSION_COOKIE = 'ats_admin_session';
+const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 7;
+
+function parseCookies(cookieHeader: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!cookieHeader) return out;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(val);
+    } catch {
+      out[key] = val;
+    }
+  }
+  return out;
+}
+
+function isHttpsRequest(req: express.Request): boolean {
+  if (req.secure) return true;
+  const proto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
+  return proto.split(',').some((p) => p.trim() === 'https');
+}
+
+function setSessionCookie(req: express.Request, res: express.Response, name: string, token: string): void {
+  const https = isHttpsRequest(req);
+  const flags = https
+    ? 'Path=/; HttpOnly; Secure; SameSite=None; Partitioned'
+    : 'Path=/; HttpOnly; SameSite=Lax';
+  res.append('Set-Cookie', `${name}=${encodeURIComponent(token)}; Max-Age=${SESSION_MAX_AGE_SEC}; ${flags}`);
+}
+
+function clearSessionCookie(req: express.Request, res: express.Response, name: string): void {
+  const https = isHttpsRequest(req);
+  const flags = https
+    ? 'Path=/; HttpOnly; Secure; SameSite=None; Partitioned'
+    : 'Path=/; HttpOnly; SameSite=Lax';
+  res.append('Set-Cookie', `${name}=; Max-Age=0; ${flags}`);
+}
+
 function extractBearerToken(req: express.Request): string | null {
   const auth = req.headers.authorization;
   if (auth && auth.startsWith('Bearer ')) {
@@ -123,8 +167,93 @@ function extractBearerToken(req: express.Request): string | null {
   return null;
 }
 
+function extractUserToken(req: express.Request): string | null {
+  const bearer = extractBearerToken(req);
+  if (bearer) {
+    const p = verifySessionToken(bearer);
+    if (p && p.role === 'user') return bearer;
+  }
+  const cookies = parseCookies(req.headers.cookie);
+  return cookies[USER_SESSION_COOKIE] || null;
+}
+
+function extractAdminToken(req: express.Request): string | null {
+  const bearer = extractBearerToken(req);
+  if (bearer) {
+    const p = verifySessionToken(bearer);
+    if (p && p.role === 'admin') return bearer;
+  }
+  const cookies = parseCookies(req.headers.cookie);
+  return cookies[ADMIN_SESSION_COOKIE] || null;
+}
+
+// CSRF protection for cookie-authenticated state-changing routes
+app.use('/api', (req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+    return next();
+  }
+  if (extractBearerToken(req)) return next();
+  const xrw = String(req.headers['x-requested-with'] || '').trim();
+  if (xrw === 'XMLHttpRequest') return next();
+
+  const origin = String(req.headers.origin || '').trim();
+  const expectedHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (origin && expectedHost) {
+    try {
+      const originHost = new URL(origin).host.toLowerCase();
+      if (originHost === expectedHost) return next();
+    } catch {
+      // Fall through to cookie check
+    }
+  }
+
+  const cookies = parseCookies(req.headers.cookie);
+  if (cookies[USER_SESSION_COOKIE] || cookies[ADMIN_SESSION_COOKIE]) {
+    return res.status(403).json({ error: 'Cross-site request rejected' });
+  }
+  return next();
+});
+
+// Automatic live WebSocket sync after any successful API mutation
+app.use('/api', (req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+    return next();
+  }
+  const pathUrl = req.path || '';
+  if (
+    pathUrl === '/auth/login' ||
+    pathUrl === '/auth/google' ||
+    pathUrl === '/auth/logout' ||
+    pathUrl === '/admin/login' ||
+    pathUrl === '/admin/logout' ||
+    pathUrl === '/admin/claim' ||
+    pathUrl.endsWith('/test') ||
+    pathUrl.startsWith('/admin/view-as/')
+  ) {
+    return next();
+  }
+
+  res.on('finish', () => {
+    if (res.statusCode < 200 || res.statusCode >= 300) return;
+    if (pathUrl.startsWith('/admin/')) {
+      broadcastAdminUpdate();
+      broadcastGlobalStoreUpdate();
+    } else {
+      const u = getRequestUser(req);
+      if (u) {
+        broadcastUserState(u.id);
+      }
+      broadcastAdminUpdate();
+    }
+  });
+  next();
+});
+
 function getRequestUser(req: express.Request): ServerUser | null {
-  const token = extractBearerToken(req);
+  const token = extractUserToken(req);
   const payload = verifySessionToken(token);
   if (!payload) return null;
   const db = getDb();
@@ -135,7 +264,7 @@ function getRequestUser(req: express.Request): ServerUser | null {
 }
 
 function getRequestAdmin(req: express.Request): string | null {
-  const token = extractBearerToken(req);
+  const token = extractAdminToken(req);
   const payload = verifySessionToken(token);
   if (!payload || payload.role !== 'admin' || !payload.adminUsername) return null;
   return payload.adminUsername;
@@ -200,13 +329,28 @@ function rejectIfMaintenance(req: express.Request, res: express.Response): boole
 app.get('/api/bootstrap', (req, res) => {
   const user = getRequestUser(req);
   const adminUsername = getRequestAdmin(req);
+  const activeUserToken = user && !user.banned ? extractUserToken(req) : null;
+  const activeAdminToken = adminUsername ? extractAdminToken(req) : null;
   res.json({
     adminSetupRequired: isAdminSetupRequired(),
     maintenance: getPublicMaintenancePayload(),
     googleAuth: getPublicGoogleAuthConfig(),
+    userToken: activeUserToken,
     userState: user && !user.banned ? getPublicUserPayload(user) : null,
-    adminState: adminUsername ? { adminUsername, data: getAdminPayload() } : null,
+    adminState: adminUsername
+      ? { adminUsername, token: activeAdminToken, data: getAdminPayload() }
+      : null,
   });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  clearSessionCookie(req, res, USER_SESSION_COOKIE);
+  res.json({ ok: true });
+});
+
+app.post('/api/admin/logout', (req, res) => {
+  clearSessionCookie(req, res, ADMIN_SESSION_COOKIE);
+  res.json({ ok: true });
 });
 
 app.get('/api/public/maintenance', (_req, res) => {
@@ -252,6 +396,7 @@ app.post('/api/auth/register', (req, res) => {
   saveDb();
 
   const token = signSessionToken({ role: 'user', userId: newUser.id });
+  setSessionCookie(req, res, USER_SESSION_COOKIE, token);
   return res.status(201).json({ token, state: getPublicUserPayload(newUser) });
 });
 
@@ -270,6 +415,7 @@ app.post('/api/auth/login', (req, res) => {
   }
 
   const token = signSessionToken({ role: 'user', userId: user.id });
+  setSessionCookie(req, res, USER_SESSION_COOKIE, token);
   return res.json({ token, state: getPublicUserPayload(user) });
 });
 
@@ -332,6 +478,7 @@ app.post('/api/auth/google', async (req, res) => {
     }
 
     const token = signSessionToken({ role: 'user', userId: user.id });
+    setSessionCookie(req, res, USER_SESSION_COOKIE, token);
     return res.status(isNewUser ? 201 : 200).json({
       token,
       isNewUser,
@@ -534,6 +681,8 @@ function creditDepositOnce(
     u.deposited = Number((u.deposited + dep.amount).toFixed(2));
   }
   saveDb();
+  broadcastUserState(dep.userId);
+  broadcastAdminUpdate();
   return true;
 }
 
@@ -1510,7 +1659,12 @@ app.post('/api/deposits', async (req, res) => {
         Array.isArray(db.usedBharatpeTxIds) ? db.usedBharatpeTxIds : [],
       );
       const check = await verifySingleDepositViaBharatpe(
-        { merchantId: db.payments.bharatpeMid, token: db.payments.bharatpeToken },
+        {
+          merchantId: db.payments.bharatpeMid,
+          token: db.payments.bharatpeToken,
+          cookie: db.payments.bharatpeCookie,
+          proxyUrl: db.payments.bharatpeProxyUrl,
+        },
         cleanUtr,
         numAmount,
         excludeTxIds,
@@ -1626,7 +1780,12 @@ async function handleVerifyDepositRequest(req: express.Request, res: express.Res
         Array.isArray(db.usedBharatpeTxIds) ? db.usedBharatpeTxIds : [],
       );
       const check = await verifySingleDepositViaBharatpe(
-        { merchantId: db.payments.bharatpeMid, token: db.payments.bharatpeToken },
+        {
+          merchantId: db.payments.bharatpeMid,
+          token: db.payments.bharatpeToken,
+          cookie: db.payments.bharatpeCookie,
+          proxyUrl: db.payments.bharatpeProxyUrl,
+        },
         dep.utr,
         dep.amount,
         excludeTxIds,
@@ -1831,6 +1990,7 @@ app.post('/api/admin/claim', (req, res) => {
   saveDb();
 
   const token = signSessionToken({ role: 'admin', adminUsername: cleanUser });
+  setSessionCookie(req, res, ADMIN_SESSION_COOKIE, token);
   return res.status(201).json({ token, adminUsername: cleanUser, data: getAdminPayload() });
 });
 
@@ -1864,6 +2024,7 @@ app.post('/api/admin/login', (req, res) => {
   }
 
   const token = signSessionToken({ role: 'admin', adminUsername: authorizedUser });
+  setSessionCookie(req, res, ADMIN_SESSION_COOKIE, token);
   return res.json({ token, adminUsername: authorizedUser, data: getAdminPayload() });
 });
 
@@ -2239,6 +2400,23 @@ app.put('/api/admin/payments', (req, res) => {
   } else if (typeof body.bharatpeToken === 'string' && body.bharatpeToken.trim()) {
     db.payments.bharatpeToken = body.bharatpeToken.trim().slice(0, 2000);
   }
+  if (body.clearBharatpeCookie === true) {
+    db.payments.bharatpeCookie = '';
+  } else if (typeof body.bharatpeCookie === 'string' && body.bharatpeCookie.trim()) {
+    db.payments.bharatpeCookie = body.bharatpeCookie.trim().slice(0, 4000);
+  }
+  if (typeof body.bharatpeProxyUrl === 'string') {
+    const cleanProxy = body.bharatpeProxyUrl.trim().slice(0, 500);
+    if (cleanProxy) {
+      const check = validateExternalApiUrl(cleanProxy);
+      if (!check.ok) {
+        return res.status(400).json({ error: `Invalid BharatPe Proxy URL: ${check.error}` });
+      }
+      db.payments.bharatpeProxyUrl = check.url.toString();
+    } else {
+      db.payments.bharatpeProxyUrl = '';
+    }
+  }
   for (const k of boolFields) {
     if (typeof body[k] === 'boolean') {
       db.payments[k] = body[k];
@@ -2288,10 +2466,10 @@ async function syncPendingDepositsViaImap(): Promise<{ checked: number; approved
 
   imapSyncRunning = true;
   try {
-    const emails = await fetchRecentPaymentEmails(db.imap, 55);
+    const emails = await fetchRecentPaymentEmails(db.imap, 70);
     let approved = 0;
     const usedUids = new Set<number>(Array.isArray(db.usedEmailUids) ? db.usedEmailUids : []);
-    const requireInvoice = db.imap.requireInvoiceMatch !== false;
+    const requireInvoice = Boolean(db.imap.requireInvoiceMatch);
 
     for (const dep of pending) {
       if (dep.status !== 'pending') continue;
@@ -2349,7 +2527,15 @@ async function syncPendingDepositsViaBharatpe(): Promise<{ checked: number; appr
 
   bharatpeSyncRunning = true;
   try {
-    const txs = await fetchBharatpeTransactions({ merchantId: mid, token }, 3);
+    const txs = await fetchBharatpeTransactions(
+      {
+        merchantId: mid,
+        token,
+        cookie: db.payments.bharatpeCookie,
+        proxyUrl: db.payments.bharatpeProxyUrl,
+      },
+      3,
+    );
     let approved = 0;
     const usedTxIds = new Set<string>(
       Array.isArray(db.usedBharatpeTxIds) ? db.usedBharatpeTxIds : [],
@@ -2397,14 +2583,22 @@ async function syncPendingDepositsViaBharatpe(): Promise<{ checked: number; appr
 app.post('/api/admin/bharatpe/test', async (req, res) => {
   if (!requireAdmin(req, res)) return;
   const db = getDb();
-  const draft = (req.body || {}) as { merchantId?: string; token?: string };
+  const draft = (req.body || {}) as {
+    merchantId?: string;
+    token?: string;
+    cookie?: string;
+    proxyUrl?: string;
+  };
   const merchantId = (draft.merchantId?.trim() || db.payments.bharatpeMid || '').trim();
   const token = (draft.token?.trim() || db.payments.bharatpeToken || '').trim();
+  const cookie = (draft.cookie?.trim() || db.payments.bharatpeCookie || '').trim();
+  const proxyUrl =
+    draft.proxyUrl !== undefined ? draft.proxyUrl.trim() : (db.payments.bharatpeProxyUrl || '').trim();
   if (!merchantId || !token) {
     return res.status(400).json({ error: 'BharatPe Merchant ID and API Token are required' });
   }
   try {
-    const result = await testBharatpeConnection({ merchantId, token });
+    const result = await testBharatpeConnection({ merchantId, token, cookie, proxyUrl });
     return res.json(result);
   } catch (err) {
     return res.status(502).json({
@@ -3173,6 +3367,60 @@ function broadcastTicketEvent(
   }
 }
 
+let adminBroadcastTimer: ReturnType<typeof setTimeout> | null = null;
+let globalBroadcastTimer: ReturnType<typeof setTimeout> | null = null;
+
+function broadcastUserState(userId: number): void {
+  const db = getDb();
+  const user = db.users.find((u) => u.id === userId);
+  if (!user) return;
+  const payload = {
+    type: 'user:state',
+    state: getPublicUserPayload(user),
+  };
+  for (const client of supportWsClients) {
+    if (client.ws.readyState !== WebSocket.OPEN) continue;
+    if (client.role === 'user' && client.userId === userId) {
+      safeWsSend(client.ws, payload);
+    }
+  }
+}
+
+function broadcastAdminUpdate(): void {
+  if (adminBroadcastTimer) return;
+  adminBroadcastTimer = setTimeout(() => {
+    adminBroadcastTimer = null;
+    for (const client of supportWsClients) {
+      if (client.ws.readyState !== WebSocket.OPEN) continue;
+      if (client.role === 'admin') {
+        safeWsSend(client.ws, { type: 'admin:refresh' });
+      }
+    }
+  }, 180);
+}
+
+function broadcastGlobalStoreUpdate(): void {
+  if (globalBroadcastTimer) return;
+  globalBroadcastTimer = setTimeout(() => {
+    globalBroadcastTimer = null;
+    const maintenance = getPublicMaintenancePayload();
+    const googleAuth = getPublicGoogleAuthConfig();
+    const db = getDb();
+    for (const client of supportWsClients) {
+      if (client.ws.readyState !== WebSocket.OPEN) continue;
+      if (client.role === 'user' && client.userId) {
+        const u = db.users.find((x) => x.id === client.userId);
+        safeWsSend(client.ws, {
+          type: 'store:refresh',
+          maintenance,
+          googleAuth,
+          ...(u && !u.banned ? { state: getPublicUserPayload(u) } : {}),
+        });
+      }
+    }
+  }, 180);
+}
+
 function appendTicketMessage(params: {
   ticketId: number;
   sender: 'user' | 'admin';
@@ -3254,7 +3502,14 @@ function attachSupportWebSocketServer(httpServer: http.Server): void {
 
   wss.on('connection', (ws, req) => {
     const reqUrl = new URL(req.url || '/ws/support', `http://${req.headers.host || 'localhost'}`);
-    const token = reqUrl.searchParams.get('token');
+    const queryToken = reqUrl.searchParams.get('token');
+    const requestedRole = reqUrl.searchParams.get('role');
+    const cookies = parseCookies(req.headers.cookie);
+    const cookieToken =
+      requestedRole === 'admin'
+        ? cookies[ADMIN_SESSION_COOKIE]
+        : cookies[USER_SESSION_COOKIE] || cookies[ADMIN_SESSION_COOKIE];
+    const token = queryToken || cookieToken || null;
     const session = verifySessionToken(token);
 
     if (!session) {

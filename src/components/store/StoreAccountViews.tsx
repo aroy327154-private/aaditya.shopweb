@@ -91,7 +91,7 @@ export const DepositView: React.FC = () => {
         // Always prefer auto-generated dynamic QR when FamPay UPI ID is set so Invoice ID note is pre-filled automatically
         customQr: p?.fampayUpi ? '' : p?.fampayQr || '',
         qrPayload: p?.fampayUpi
-          ? `upi://pay?pa=${encodeURIComponent(p.fampayUpi)}&pn=${encodeURIComponent(p.fampayName || 'AadityaTg.Store')}&am=${encodeURIComponent(String(parsedAmt))}&cu=INR&tn=${encodeURIComponent(fampayInvoiceId)}&tr=${encodeURIComponent(fampayInvoiceId)}`
+          ? `upi://pay?pa=${encodeURIComponent(p.fampayUpi)}&pn=${encodeURIComponent(p.fampayName || 'AadityaTg.Store')}&am=${encodeURIComponent(String(parsedAmt))}&cu=INR&tn=${encodeURIComponent(fampayInvoiceId)}`
           : '',
       },
       {

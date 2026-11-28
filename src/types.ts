@@ -212,6 +212,9 @@ export interface PaymentSettings {
   bharatpeAutoVerify?: boolean;
   bharatpeTokenConfigured?: boolean;
   bharatpeTokenMask?: string;
+  bharatpeCookieConfigured?: boolean;
+  bharatpeCookieMask?: string;
+  bharatpeProxyUrl?: string;
   bharatpeEnabled: boolean;
   bharatpeQr?: string;
   bharatpeMin: number;

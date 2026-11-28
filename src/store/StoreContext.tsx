@@ -186,10 +186,21 @@ interface StoreContextValue {
   toggleRedeemCode: (code: string) => Promise<void>;
   removeRedeemCode: (code: string) => Promise<void>;
   savePaymentSettings: (
-    patch: Partial<PaymentSettings> & { bharatpeToken?: string; clearBharatpeToken?: boolean },
+    patch: Partial<PaymentSettings> & {
+      bharatpeToken?: string;
+      clearBharatpeToken?: boolean;
+      bharatpeCookie?: string;
+      clearBharatpeCookie?: boolean;
+      bharatpeProxyUrl?: string;
+    },
     label: string,
   ) => Promise<void>;
-  testBharatpeSettings: (draft?: { merchantId?: string; token?: string }) => Promise<void>;
+  testBharatpeSettings: (draft?: {
+    merchantId?: string;
+    token?: string;
+    cookie?: string;
+    proxyUrl?: string;
+  }) => Promise<void>;
   syncBharatpeDeposits: () => Promise<void>;
   saveImapSettings: (patch: {
     enabled?: boolean;
@@ -262,12 +273,13 @@ async function apiRequest<T>(
 ): Promise<{ ok: boolean; status: number; data: T & { error?: string } }> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
     ...(options.headers as Record<string, string> | undefined),
   };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(url, { ...options, credentials: 'include', headers });
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   return { ok: res.ok, status: res.status, data };
 }
@@ -462,7 +474,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
-  // Bootstrap initial configuration check
+  // Bootstrap initial configuration & restore persistent HttpOnly session across refresh
   useEffect(() => {
     let active = true;
     (async () => {
@@ -470,6 +482,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         adminSetupRequired: boolean;
         maintenance?: PublicMaintenanceStatus;
         googleAuth?: PublicGoogleAuthConfig;
+        userToken?: string | null;
+        userState?: PublicStoreState | null;
+        adminState?: { adminUsername: string; token?: string | null; data: AdminStoreData } | null;
       }>('/api/bootstrap');
       if (active && res.ok) {
         setAdminSetupRequired(Boolean(res.data.adminSetupRequired));
@@ -478,6 +493,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
         if (res.data.googleAuth) {
           setGoogleAuthConfig(res.data.googleAuth);
+        }
+        if (res.data.userState) {
+          setUserState(res.data.userState);
+          if (res.data.userToken) setUserToken(res.data.userToken);
+          setStorePage((prev) => (prev === 'landing' || prev === 'login' || prev === 'register' ? 'home' : prev));
+        }
+        if (res.data.adminState) {
+          setAdminSession(res.data.adminState.adminUsername);
+          setAdminData(res.data.adminState.data);
+          if (res.data.adminState.token) setAdminToken(res.data.adminState.token);
         }
       }
       if (active) setBooting(false);
@@ -577,7 +602,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const connect = () => {
       if (cancelled) return;
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${proto}//${window.location.host}/ws/support?token=${encodeURIComponent(activeToken)}`;
+      const roleParam = mode === 'admin' ? 'admin' : 'user';
+      const wsUrl = `${proto}//${window.location.host}/ws/support?role=${roleParam}&token=${encodeURIComponent(activeToken)}`;
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
@@ -610,11 +636,32 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           sender?: 'user' | 'admin';
           senderName?: string;
           isTyping?: boolean;
+          state?: PublicStoreState;
+          maintenance?: PublicMaintenanceStatus;
+          googleAuth?: PublicGoogleAuthConfig;
           error?: string;
         };
         try {
           payload = JSON.parse(String(event.data));
         } catch {
+          return;
+        }
+
+        if (payload.type === 'user:state' && payload.state) {
+          setUserState(payload.state);
+          return;
+        }
+
+        if (payload.type === 'admin:refresh') {
+          void refreshAdminState();
+          return;
+        }
+
+        if (payload.type === 'store:refresh') {
+          if (payload.maintenance) setMaintenance(payload.maintenance);
+          if (payload.googleAuth) setGoogleAuthConfig(payload.googleAuth);
+          if (payload.state) setUserState(payload.state);
+          else if (userToken) void refreshUserState();
           return;
         }
 
@@ -719,6 +766,43 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, [mode, userToken, adminToken, viewAsState, refreshUserState, refreshAdminState]);
 
+  // Keep storefront & admin live when switching back to the tab or if WebSocket temporarily drops
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    let lastSync = 0;
+    const triggerSync = () => {
+      const now = Date.now();
+      if (now - lastSync < 2000) return;
+      lastSync = now;
+      if (mode === 'admin' && adminToken) {
+        void refreshAdminState();
+      } else if (userToken && !viewAsState) {
+        void refreshUserState();
+      } else {
+        void refreshMaintenance();
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') triggerSync();
+    };
+    window.addEventListener('focus', triggerSync);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    const fallbackInterval = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      if (!liveWsConnected) {
+        triggerSync();
+      }
+    }, 10_000);
+
+    return () => {
+      window.removeEventListener('focus', triggerSync);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.clearInterval(fallbackInterval);
+    };
+  }, [mode, userToken, adminToken, viewAsState, liveWsConnected, refreshUserState, refreshAdminState, refreshMaintenance]);
+
   // Storefront Auth
   const loginUser = useCallback(
     async (email: string, password: string) => {
@@ -788,6 +872,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setUserToken(null);
     setUserState(null);
     setStorePage('landing');
+    void apiRequest('/api/auth/logout', { method: 'POST' }).catch(() => {});
     void firebaseSignOut().catch(() => {});
     showToast('Signed out');
   }, [showToast]);
@@ -1408,6 +1493,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setAdminSession(null);
     setAdminData(null);
     setViewAsState(null);
+    void apiRequest('/api/admin/logout', { method: 'POST' }).catch(() => {});
     showToast('Signed out of Admin Console');
   }, [showToast]);
 
@@ -1630,7 +1716,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const savePaymentSettings = useCallback(
     async (
-      patch: Partial<PaymentSettings> & { bharatpeToken?: string; clearBharatpeToken?: boolean },
+      patch: Partial<PaymentSettings> & {
+        bharatpeToken?: string;
+        clearBharatpeToken?: boolean;
+        bharatpeCookie?: string;
+        clearBharatpeCookie?: boolean;
+        bharatpeProxyUrl?: string;
+      },
       label: string,
     ) => {
       await adminMutate('/api/admin/payments', 'PUT', patch, `${label} settings saved`);
@@ -1639,7 +1731,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const testBharatpeSettings = useCallback(
-    async (draft?: { merchantId?: string; token?: string }) => {
+    async (draft?: { merchantId?: string; token?: string; cookie?: string; proxyUrl?: string }) => {
       if (!adminToken) return;
       const res = await apiRequest<{ ok: boolean; detail: string }>(
         '/api/admin/bharatpe/test',
