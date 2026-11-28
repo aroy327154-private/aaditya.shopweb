@@ -199,9 +199,6 @@ export const AdminPaymentsView: React.FC = () => {
   const [imapAutoOnSubmit, setImapAutoOnSubmit] = useState(
     adminData!.imap?.autoApproveOnSubmit !== false,
   );
-  const [imapRequireInvoice, setImapRequireInvoice] = useState(
-    Boolean(adminData!.imap?.requireInvoiceMatch),
-  );
   const [imapInterval, setImapInterval] = useState(String(adminData!.imap?.pollIntervalSec || 15));
   const [testingImap, setTestingImap] = useState(false);
   const [syncingImap, setSyncingImap] = useState(false);
@@ -222,7 +219,6 @@ export const AdminPaymentsView: React.FC = () => {
       setImapFilter(adminData.imap.senderFilter ?? 'fampay,famapp');
       setImapEnabled(Boolean(adminData.imap.enabled));
       setImapAutoOnSubmit(adminData.imap.autoApproveOnSubmit !== false);
-      setImapRequireInvoice(Boolean(adminData.imap.requireInvoiceMatch));
       setImapInterval(String(adminData.imap.pollIntervalSec || 15));
     }
   }, [adminData?.imap]);
@@ -234,7 +230,7 @@ export const AdminPaymentsView: React.FC = () => {
       <div>
         <h1 className="font-display text-2xl font-bold text-slate-900">Payment Methods</h1>
         <p className="text-sm text-slate-500 mt-0.5">
-          Configure UPI Manual (admin-only), FamPay auto-verify with Invoice Note, BharatPe auto UTR verification, and USDT.
+          Configure UPI Manual (admin-only), FamPay instant auto UTR verification, BharatPe auto UTR verification, and USDT.
         </p>
       </div>
 
@@ -690,7 +686,7 @@ export const AdminPaymentsView: React.FC = () => {
                 FamPay Automatic Gmail IMAP Verification (FamPay Only)
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Verifies <strong>FamPay UPI</strong> deposits only (UPI Manual stays 100% admin-approved). Matches FamPay Payment ID or 12-digit UTR + ₹ amount + generated Invoice ID note, once per payment.
+                Verifies <strong>FamPay UPI</strong> deposits automatically via Gmail (UPI Manual stays 100% admin-approved). Matches FamPay Payment ID or 12-digit UTR + exact ₹ amount, once per payment.
               </p>
             </div>
           </div>
@@ -779,15 +775,7 @@ export const AdminPaymentsView: React.FC = () => {
               checked={imapAutoOnSubmit}
               onChange={(e) => setImapAutoOnSubmit(e.target.checked)}
             />
-            Verify FamPay UTR / Payment ID immediately on submit (auto re-checks in 5s + every {Math.max(10, parseInt(imapInterval, 10) || 15)}s across Inbox &amp; All Mail)
-          </label>
-          <label className="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={imapRequireInvoice}
-              onChange={(e) => setImapRequireInvoice(e.target.checked)}
-            />
-            Strict Invoice Note Match (enable ONLY if your FamPay receipt emails print the UPI payment note — leave OFF for automatic 1-time UTR/Payment ID verification)
+            Verify FamPay UTR / Payment ID immediately on submit (auto re-checks at 4s, 10s, 18s + every {Math.max(10, parseInt(imapInterval, 10) || 15)}s across Inbox &amp; All Mail)
           </label>
         </div>
 
@@ -827,7 +815,6 @@ export const AdminPaymentsView: React.FC = () => {
                 ...(imapPass.trim() ? { appPassword: imapPass.trim() } : {}),
                 senderFilter: imapFilter.trim(),
                 autoApproveOnSubmit: imapAutoOnSubmit,
-                requireInvoiceMatch: imapRequireInvoice,
                 pollIntervalSec: Math.max(10, parseInt(imapInterval, 10) || 15),
               });
               setImapPass('');
@@ -904,7 +891,6 @@ export const AdminPaymentsView: React.FC = () => {
                   email: imapEmail.trim(),
                   ...(imapPass.trim() ? { appPassword: imapPass.trim() } : {}),
                   senderFilter: imapFilter.trim(),
-                  requireInvoiceMatch: imapRequireInvoice,
                   ...(imapTestUtr.trim() ? { testUtr: imapTestUtr.trim() } : {}),
                   ...(imapTestAmount ? { testAmount: Number(imapTestAmount) } : {}),
                 });

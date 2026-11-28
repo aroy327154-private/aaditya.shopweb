@@ -133,6 +133,7 @@ export interface DigitalProduct {
   desc: string;
   price: number;
   active: boolean;
+  images?: string[];
 }
 
 export interface RedeemCode {

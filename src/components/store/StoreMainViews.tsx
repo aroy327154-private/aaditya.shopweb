@@ -6,11 +6,14 @@ import {
   ArrowUpDown,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   Crown,
   Gift,
   Globe,
   Headphones,
+  Images,
   KeyRound,
   Layers,
   Loader2,
@@ -26,8 +29,10 @@ import {
   SlidersHorizontal,
   Square,
   TrendingUp,
+  Wallet as WalletIcon,
   X,
   Zap,
+  ZoomIn,
 } from 'lucide-react';
 import { useStore } from '../../store/StoreContext';
 import { formatMoney, formatMoneyCompact } from '../../lib/format';
@@ -2964,68 +2969,399 @@ export const OrderResultView: React.FC = () => {
 };
 
 export const DigitalShopView: React.FC = () => {
-  const { userState, navigateStore, buyDigitalProduct, confirmAction } = useStore();
+  const { userState, currentUser, navigateStore, buyDigitalProduct, confirmAction } = useStore();
   const activeProducts = userState?.digital || [];
+  const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => navigateStore('store')}
-          className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center shrink-0"
-          aria-label="Back to store"
-        >
-          <ArrowLeft className="w-5 h-5 text-slate-700" />
-        </button>
-        <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">Digital Shop</h1>
-          <p className="text-sm text-slate-500">Instant digital delivery products</p>
+  const selectedProduct = useMemo(
+    () => (selectedProductId !== null ? activeProducts.find((p) => p.id === selectedProductId) || null : null),
+    [activeProducts, selectedProductId],
+  );
+
+  const selectedPhotos = useMemo(
+    () => (selectedProduct && Array.isArray(selectedProduct.images) ? selectedProduct.images.filter(Boolean) : []),
+    [selectedProduct],
+  );
+
+  useEffect(() => {
+    setActivePhotoIdx(0);
+    setLightboxOpen(false);
+  }, [selectedProductId]);
+
+  useEffect(() => {
+    if (activePhotoIdx >= selectedPhotos.length && selectedPhotos.length > 0) {
+      setActivePhotoIdx(0);
+    }
+  }, [activePhotoIdx, selectedPhotos.length]);
+
+  const handleOpenProduct = (id: number) => {
+    setSelectedProductId(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBuySelected = () => {
+    if (!selectedProduct) return;
+    confirmAction({
+      title: `Purchase ${selectedProduct.name}?`,
+      message: `${formatMoneyCompact(selectedProduct.price)} will be deducted from your wallet for instant delivery.`,
+      confirmLabel: 'Buy Now',
+      onConfirm: async () => {
+        const ok = await buyDigitalProduct(selectedProduct.id);
+        if (ok) navigateStore('order-result');
+      },
+    });
+  };
+
+  // Dedicated Product Detail View
+  if (selectedProduct) {
+    const balance = Number(currentUser?.balance || 0);
+    const hasEnoughBalance = balance >= selectedProduct.price;
+    const currentPhoto = selectedPhotos[activePhotoIdx] || null;
+    const totalPhotos = selectedPhotos.length;
+
+    const showPrevPhoto = () => {
+      if (totalPhotos <= 1) return;
+      setActivePhotoIdx((prev) => (prev - 1 + totalPhotos) % totalPhotos);
+    };
+
+    const showNextPhoto = () => {
+      if (totalPhotos <= 1) return;
+      setActivePhotoIdx((prev) => (prev + 1) % totalPhotos);
+    };
+
+    return (
+      <div className="space-y-6">
+        {/* Top Back Navigation */}
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setSelectedProductId(null)}
+            className="min-h-[42px] px-4 py-2 rounded-xl glass-card glass-card-interactive text-slate-800 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Digital Shop
+          </button>
+          <span className="text-xs font-mono text-slate-500">Product #{selectedProduct.id}</span>
         </div>
+
+        <div className="grid lg:grid-cols-12 gap-6 items-start">
+          {/* Left Column: High-Quality Multi-Photo Gallery */}
+          <div className="lg:col-span-7 space-y-3.5">
+            <div className="glass-card rounded-3xl overflow-hidden p-2.5 sm:p-3">
+              <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-950/[0.04] flex items-center justify-center">
+                {currentPhoto ? (
+                  <>
+                    <img
+                      src={currentPhoto}
+                      alt={`${selectedProduct.name} photo ${activePhotoIdx + 1}`}
+                      onClick={() => setLightboxOpen(true)}
+                      className="w-full h-full object-contain bg-slate-950/[0.03] cursor-zoom-in transition-transform duration-300"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setLightboxOpen(true)}
+                      className="absolute top-3 right-3 px-2.5 py-1.5 rounded-xl bg-slate-950/65 hover:bg-slate-950/85 text-white text-xs font-semibold inline-flex items-center gap-1.5 backdrop-blur-md cursor-pointer"
+                      aria-label="Zoom photo"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5" />
+                      HD View
+                    </button>
+                    {totalPhotos > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={showPrevPhoto}
+                          aria-label="Previous photo"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-md flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                        >
+                          <ChevronLeft className="w-5 h-5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={showNextPhoto}
+                          aria-label="Next photo"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-md flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                        >
+                          <ChevronRight className="w-5 h-5" />
+                        </button>
+                        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-950/70 text-white text-xs font-mono font-semibold backdrop-blur-md tabular-nums">
+                          {activePhotoIdx + 1} / {totalPhotos}
+                        </div>
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-emerald-50 via-teal-50/70 to-sky-50 flex flex-col items-center justify-center gap-3 text-emerald-700/80 p-6">
+                    <div className="w-16 h-16 rounded-2xl bg-white/90 border border-emerald-200/80 shadow-xs flex items-center justify-center">
+                      <ShoppingBag className="w-8 h-8 text-emerald-600" />
+                    </div>
+                    <span className="text-xs font-semibold text-slate-500">Digital Product</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Thumbnail Strip when multiple photos uploaded */}
+              {totalPhotos > 1 && (
+                <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pt-3 pb-0.5 px-0.5">
+                  {selectedPhotos.map((src, idx) => (
+                    <button
+                      key={`${idx}-${src.slice(0, 24)}`}
+                      type="button"
+                      onClick={() => setActivePhotoIdx(idx)}
+                      className={`relative w-20 h-14 sm:w-24 sm:h-16 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
+                        idx === activePhotoIdx
+                          ? 'border-emerald-600 ring-2 ring-emerald-500/25 opacity-100'
+                          : 'border-transparent opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      <img
+                        src={src}
+                        alt={`Thumbnail ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Product Name, Price, Admin-set Details & Buy Now */}
+          <div className="lg:col-span-5 glass-card rounded-3xl p-6 sm:p-7 space-y-5">
+            <div className="space-y-2">
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                {selectedProduct.name}
+              </h1>
+              <div className="flex items-baseline justify-between gap-3 pt-1">
+                <span className="font-mono text-3xl font-extrabold text-emerald-700 tabular-nums">
+                  {formatMoneyCompact(selectedProduct.price)}
+                </span>
+                <span className="text-xs font-semibold text-emerald-700 inline-flex items-center gap-1">
+                  <Zap className="w-3.5 h-3.5" />
+                  Instant Delivery
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-200/75 space-y-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Product Details
+              </h2>
+              <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">
+                {selectedProduct.desc || 'Instant digital delivery upon purchase.'}
+              </p>
+            </div>
+
+            <div className="pt-4 border-t border-slate-200/75 space-y-3">
+              <div className="flex items-center justify-between text-xs text-slate-600">
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <WalletIcon className="w-3.5 h-3.5 text-emerald-600" />
+                  Available Wallet
+                </span>
+                <span className={`font-mono font-bold tabular-nums ${hasEnoughBalance ? 'text-slate-900' : 'text-amber-700'}`}>
+                  {formatMoney(balance)}
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedProductId(null)}
+                  className="min-h-[48px] px-5 py-3 rounded-xl bg-white/90 hover:bg-white border border-slate-200 text-slate-700 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBuySelected}
+                  className="flex-1 min-h-[48px] px-6 py-3 rounded-xl btn-premium text-white font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  Buy Now · {formatMoneyCompact(selectedProduct.price)}
+                </button>
+              </div>
+
+              {!hasEnoughBalance && (
+                <div className="rounded-xl bg-amber-50/90 border border-amber-200/80 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs text-amber-900">
+                  <span>
+                    Need {formatMoneyCompact(Math.max(0, selectedProduct.price - balance))} more to buy.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigateStore('deposit')}
+                    className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0 cursor-pointer"
+                  >
+                    Add Funds
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Fullscreen HD Lightbox */}
+        <AnimatePresence>
+          {lightboxOpen && currentPhoto && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setLightboxOpen(false)}
+              className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4"
+            >
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(false)}
+                aria-label="Close fullscreen view"
+                className="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              {totalPhotos > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      showPrevPhoto();
+                    }}
+                    aria-label="Previous photo"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <ChevronLeft className="w-6 h-6" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      showNextPhoto();
+                    }}
+                    aria-label="Next photo"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <ChevronRight className="w-6 h-6" />
+                  </button>
+                </>
+              )}
+              <motion.img
+                key={currentPhoto.slice(0, 48)}
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                src={currentPhoto}
+                alt={selectedProduct.name}
+                onClick={(e) => e.stopPropagation()}
+                className="max-w-full max-h-[85vh] rounded-2xl object-contain shadow-2xl"
+              />
+              {totalPhotos > 1 && (
+                <div className="absolute bottom-5 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-white/15 text-white text-xs font-mono font-semibold backdrop-blur-md tabular-nums">
+                  {activePhotoIdx + 1} / {totalPhotos}
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  }
+
+  // High-Quality Digital Shop Catalog Grid
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigateStore('store')}
+            className="w-11 h-11 rounded-xl glass-card glass-card-interactive flex items-center justify-center shrink-0 cursor-pointer"
+            aria-label="Back to store"
+          >
+            <ArrowLeft className="w-5 h-5 text-slate-700" />
+          </button>
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Digital Shop
+            </h1>
+            <p className="text-sm text-slate-500">
+              Tap any product to view photos, complete details, and buy instantly
+            </p>
+          </div>
+        </div>
+        {activeProducts.length > 0 && (
+          <span className="text-xs font-mono font-semibold text-slate-500 shrink-0 tabular-nums">
+            {activeProducts.length} item{activeProducts.length === 1 ? '' : 's'}
+          </span>
+        )}
       </div>
 
       {activeProducts.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 py-14 text-center text-sm text-slate-500">
-          No digital products are currently active.
+        <div className="glass-card rounded-3xl py-16 text-center space-y-2">
+          <ShoppingBag className="w-8 h-8 text-slate-300 mx-auto" />
+          <div className="text-sm font-medium text-slate-500">No digital products are currently active.</div>
         </div>
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {activeProducts.map((p) => (
-            <div
-              key={p.id}
-              className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between"
-            >
-              <div>
-                <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center mb-4">
-                  <ShoppingBag className="w-5 h-5" />
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {activeProducts.map((p) => {
+            const photos = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
+            const cover = photos[0] || null;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => handleOpenProduct(p.id)}
+                className="group text-left glass-card glass-card-interactive rounded-3xl overflow-hidden flex flex-col cursor-pointer"
+              >
+                {/* Full-Bleed High-Quality Product Cover */}
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-950/[0.04]">
+                  {cover ? (
+                    <img
+                      src={cover}
+                      alt={p.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-emerald-50 via-teal-50/75 to-sky-50 flex items-center justify-center">
+                      <div className="w-14 h-14 rounded-2xl bg-white/90 border border-emerald-200/80 shadow-xs flex items-center justify-center text-emerald-700 group-hover:scale-105 transition-transform">
+                        <ShoppingBag className="w-6 h-6" />
+                      </div>
+                    </div>
+                  )}
+                  {photos.length > 1 && (
+                    <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-slate-950/70 backdrop-blur-md text-white text-[11px] font-mono font-semibold inline-flex items-center gap-1">
+                      <Images className="w-3 h-3" />
+                      {photos.length}
+                    </span>
+                  )}
                 </div>
-                <h2 className="font-display font-bold text-base text-slate-900">{p.name}</h2>
-                <p className="text-sm text-slate-500 mt-1">{p.desc}</p>
-              </div>
-              <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-                <span className="font-mono font-bold text-lg text-emerald-700 tabular-nums">
-                  {formatMoneyCompact(p.price)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    confirmAction({
-                      title: `Purchase ${p.name}?`,
-                      message: `${formatMoneyCompact(p.price)} will be deducted from your wallet for instant delivery.`,
-                      confirmLabel: 'Buy Now',
-                      onConfirm: async () => {
-                        const ok = await buyDigitalProduct(p.id);
-                        if (ok) navigateStore('order-result');
-                      },
-                    })
-                  }
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-all active:scale-[0.98]"
-                >
-                  Buy Now
-                </button>
-              </div>
-            </div>
-          ))}
+
+                {/* High-Quality Product Name, Preview & Price */}
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <h2 className="font-display font-bold text-lg text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug line-clamp-2">
+                      {p.name}
+                    </h2>
+                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                      {p.desc || 'Tap to view full product details and instant delivery info.'}
+                    </p>
+                  </div>
+
+                  <div className="pt-3.5 border-t border-slate-200/65 flex items-center justify-between gap-3">
+                    <span className="font-mono font-extrabold text-xl text-emerald-700 tabular-nums">
+                      {formatMoneyCompact(p.price)}
+                    </span>
+                    <span className="text-xs font-semibold text-slate-700 group-hover:text-emerald-700 inline-flex items-center gap-1 transition-colors">
+                      View Details
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

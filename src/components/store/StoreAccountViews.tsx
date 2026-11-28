@@ -13,7 +13,6 @@ import {
   LogOut,
   MessageSquare,
   Plus,
-  RefreshCw,
   Send,
   Smartphone,
   Trash2,
@@ -26,21 +25,11 @@ import { formatMoney, formatMoneyCompact } from '../../lib/format';
 import { SupportTicket, TicketMessage } from '../../types';
 import { LiveAmbientBackdrop } from './LiveAmbientBackdrop';
 
-function generateFampayInvoiceId(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let suffix = '';
-  for (let i = 0; i < 7; i += 1) {
-    suffix += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return `ATG${suffix}`;
-}
-
 export const DepositView: React.FC = () => {
   const { userState, navigateStore, submitDeposit, showToast } = useStore();
   const [method, setMethod] = useState<'upi' | 'fampay' | 'bharatpe' | 'usdt'>('upi');
   const [amount, setAmount] = useState<string>('500');
   const [utr, setUtr] = useState<string>('');
-  const [fampayInvoiceId, setFampayInvoiceId] = useState<string>(() => generateFampayInvoiceId());
   const [screenshot, setScreenshot] = useState<string>('');
   const [screenshotName, setScreenshotName] = useState<string>('');
   const [compressingShot, setCompressingShot] = useState(false);
@@ -83,15 +72,14 @@ export const DepositView: React.FC = () => {
       {
         id: 'fampay' as const,
         title: 'Fampay UPI',
-        sub: isFampayAuto ? 'Instant Auto Verify · Invoice Note' : 'Submit UTR / Payment ID',
+        sub: isFampayAuto ? 'Instant Auto UTR Verification' : 'Submit UTR / Payment ID',
         min: fampayRange.min,
         max: fampayRange.max,
         icon: Zap,
         enabled: Boolean(p?.fampayEnabled),
-        // Always prefer auto-generated dynamic QR when FamPay UPI ID is set so Invoice ID note is pre-filled automatically
-        customQr: p?.fampayUpi ? '' : p?.fampayQr || '',
+        customQr: p?.fampayQr || '',
         qrPayload: p?.fampayUpi
-          ? `upi://pay?pa=${encodeURIComponent(p.fampayUpi)}&pn=${encodeURIComponent(p.fampayName || 'AadityaTg.Store')}&am=${encodeURIComponent(String(parsedAmt))}&cu=INR&tn=${encodeURIComponent(fampayInvoiceId)}`
+          ? `upi://pay?pa=${encodeURIComponent(p.fampayUpi)}&pn=${encodeURIComponent(p.fampayName || 'AadityaTg.Store')}&am=${encodeURIComponent(String(parsedAmt))}&cu=INR`
           : '',
       },
       {
@@ -120,7 +108,7 @@ export const DepositView: React.FC = () => {
       },
     ];
     return all.filter((m) => m.enabled);
-  }, [p, usdtRate, amount, fampayInvoiceId, isFampayAuto, isBharatpeAuto]);
+  }, [p, usdtRate, amount, isFampayAuto, isBharatpeAuto]);
 
   useEffect(() => {
     if (enabledMethods.length > 0 && !enabledMethods.some((m) => m.id === method)) {
@@ -282,13 +270,9 @@ export const DepositView: React.FC = () => {
       num,
       utr,
       screenshot || undefined,
-      activeMethod.id === 'fampay' ? fampayInvoiceId : undefined,
     );
     setSubmitting(false);
     if (ok) {
-      if (activeMethod.id === 'fampay') {
-        setFampayInvoiceId(generateFampayInvoiceId());
-      }
       navigateStore('wallet');
     }
   };
@@ -422,11 +406,9 @@ export const DepositView: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between w-full gap-2 text-xs text-slate-500">
                   <span>
-                    {activeMethod?.id === 'fampay' && !activeMethod.customQr
-                      ? `QR auto-fills ₹${parseFloat(amount) || 0} & Invoice Note (${fampayInvoiceId})`
-                      : activeMethod?.customQr
-                        ? 'Scan QR code to pay'
-                        : 'Auto-generated QR for selected amount'}
+                    {activeMethod?.customQr
+                      ? 'Scan QR code to pay'
+                      : 'Auto-generated QR for selected amount'}
                   </span>
                   <button
                     type="button"
@@ -477,35 +459,6 @@ export const DepositView: React.FC = () => {
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500">Display Name</span>
                     <span className="font-medium text-slate-900">{p?.fampayName || '—'}</span>
-                  </div>
-                  <div className="mt-2 pt-2.5 border-t border-emerald-200/70 rounded-xl bg-emerald-50/75 px-3 py-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-emerald-900">
-                        Invoice ID (Payment Note)
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => copyDetail(fampayInvoiceId, 'Invoice ID')}
-                          className="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 hover:bg-emerald-100/70 font-mono text-xs font-bold text-emerald-800 inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          {fampayInvoiceId}
-                          <Copy className="w-3 h-3 text-emerald-600" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFampayInvoiceId(generateFampayInvoiceId())}
-                          className="p-1.5 rounded-lg bg-white border border-emerald-200 hover:bg-emerald-100/70 text-emerald-700 cursor-pointer"
-                          title="Generate new Invoice ID"
-                          aria-label="Generate new Invoice ID"
-                        >
-                          <RefreshCw className="w-3 h-3" />
-                        </button>
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-emerald-900/80 leading-relaxed">
-                      Scanning the QR above auto-fills this Invoice ID in Note. If paying manually via UPI ID, paste this exact Invoice ID in the <strong>Payment Note / Remark</strong>.
-                    </p>
                   </div>
                 </>
               )}
@@ -640,8 +593,7 @@ export const DepositView: React.FC = () => {
 
             {activeMethod?.id === 'fampay' && isFampayAuto ? (
               <div className="rounded-xl bg-emerald-50/85 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-800">
-                FamPay Instant Auto-Verification is active — make sure Invoice ID{' '}
-                <strong className="font-mono">{fampayInvoiceId}</strong> is in your payment note (auto-filled in QR), then submit your FamPay UTR or Payment ID. Each payment verifies once only.
+                FamPay Instant Auto-Verification is active — pay the exact amount and enter your 12-digit UTR or FamPay Payment ID. Your wallet will credit automatically once verified (one-time per payment).
               </div>
             ) : activeMethod?.id === 'bharatpe' && isBharatpeAuto ? (
               <div className="rounded-xl bg-emerald-50/85 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-800">
@@ -676,7 +628,6 @@ export const DepositView: React.FC = () => {
 export const WalletView: React.FC = () => {
   const { currentUser, userState, navigateStore, verifyDepositViaImap } = useStore();
   const [filter, setFilter] = useState<'all' | 'recharge' | 'purchase' | 'redeem'>('all');
-  const [checkingDepId, setCheckingDepId] = useState<number | null>(null);
 
   const isMethodAutoVerifiable = (methodName: string): boolean => {
     const m = methodName.toLowerCase();
@@ -693,7 +644,7 @@ export const WalletView: React.FC = () => {
     [userState?.deposits, userState?.imapAutoVerifyEnabled, userState?.bharatpeAutoVerifyEnabled],
   );
 
-  // Repeatedly re-check ONLY pending FamPay / BharatPe auto-verify deposits every 15s (NEVER UPI Manual or USDT)
+  // Silent automatic re-verification every 6s for pending FamPay / BharatPe deposits (no manual button needed)
   useEffect(() => {
     if (pendingAutoDeposits.length === 0) return;
     let active = true;
@@ -705,7 +656,7 @@ export const WalletView: React.FC = () => {
     };
     const timer = window.setInterval(() => {
       void runCheck();
-    }, 8_000);
+    }, 6_000);
     return () => {
       active = false;
       window.clearInterval(timer);
@@ -718,7 +669,6 @@ export const WalletView: React.FC = () => {
       depositId?: number;
       isRedeem?: boolean;
       canAutoVerify?: boolean;
-      invoiceId?: string;
       hasScreenshot?: boolean;
       kind: 'recharge' | 'purchase' | 'redeem';
       label: string;
@@ -733,7 +683,6 @@ export const WalletView: React.FC = () => {
         depositId: d.id,
         isRedeem: d.isRedeem,
         canAutoVerify: !d.isRedeem && isMethodAutoVerifiable(d.method),
-        invoiceId: d.invoiceId,
         hasScreenshot: Boolean(d.screenshot),
         kind: d.isRedeem ? 'redeem' : 'recharge',
         label: d.method,
@@ -827,37 +776,15 @@ export const WalletView: React.FC = () => {
                   <div className="font-semibold text-sm text-slate-900 truncate">{item.label}</div>
                   <div className="text-xs text-slate-500 mt-0.5 font-mono">
                     {item.date} · {item.status}
-                    {item.invoiceId ? ` · Note: ${item.invoiceId}` : ''}
                     {item.hasScreenshot ? ' · Proof attached' : ''}
                     {item.kind === 'recharge' && !item.isRedeem && item.status === 'pending'
                       ? item.canAutoVerify
-                        ? ' · Auto-checking…'
+                        ? ' · Auto-verifying…'
                         : ' · Under admin review'
                       : ''}
                   </div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  {item.canAutoVerify &&
-                    item.kind === 'recharge' &&
-                    !item.isRedeem &&
-                    item.status === 'pending' &&
-                    item.depositId && (
-                      <button
-                        type="button"
-                        disabled={checkingDepId === item.depositId}
-                        onClick={async () => {
-                          setCheckingDepId(item.depositId!);
-                          await verifyDepositViaImap(item.depositId!, false);
-                          setCheckingDepId(null);
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 disabled:opacity-60 text-emerald-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <RefreshCw
-                          className={`w-3 h-3 ${checkingDepId === item.depositId ? 'animate-spin' : ''}`}
-                        />
-                        {checkingDepId === item.depositId ? 'Checking…' : 'Verify Now'}
-                      </button>
-                    )}
                   <div
                     className={`font-mono font-bold text-sm tabular-nums ${
                       item.amount > 0 ? 'text-emerald-700' : 'text-slate-900'

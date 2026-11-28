@@ -6,10 +6,13 @@ import {
   CloudUpload,
   Edit3,
   Eye,
+  ImagePlus,
+  Images,
   MessageSquare,
   Plus,
   Search,
   Send,
+  Star,
   Trash2,
   Upload,
   Wrench,
@@ -2024,13 +2027,56 @@ export const AdminStockView: React.FC = () => {
   );
 };
 
+async function compressProductPhotoFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image file'));
+    reader.onload = () => {
+      const rawUrl = String(reader.result || '');
+      const img = new Image();
+      img.onerror = () => reject(new Error('Unsupported or corrupted image file'));
+      img.onload = () => {
+        const maxSide = 1200;
+        let { width, height } = img;
+        if (width > maxSide || height > maxSide) {
+          if (width >= height) {
+            height = Math.max(1, Math.round((height * maxSide) / width));
+            width = maxSide;
+          } else {
+            width = Math.max(1, Math.round((width * maxSide) / height));
+            height = maxSide;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawUrl);
+          return;
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.84));
+      };
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export const AdminDigitalView: React.FC = () => {
-  const { adminData, addDigitalProduct, updateDigitalProduct, toggleDigitalProduct, removeDigitalProduct } = useStore();
+  const { adminData, addDigitalProduct, updateDigitalProduct, toggleDigitalProduct, removeDigitalProduct, showToast } = useStore();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<DigitalProduct | null>(null);
   const [name, setName] = useState('');
   const [desc, setDesc] = useState('');
   const [price, setPrice] = useState('');
+  const [images, setImages] = useState<string[]>([]);
+  const [processingPhotos, setProcessingPhotos] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   if (!adminData) return null;
 
@@ -2039,6 +2085,7 @@ export const AdminDigitalView: React.FC = () => {
     setName('');
     setDesc('');
     setPrice('');
+    setImages([]);
     setOpen(true);
   };
 
@@ -2047,25 +2094,87 @@ export const AdminDigitalView: React.FC = () => {
     setName(p.name);
     setDesc(p.desc);
     setPrice(String(p.price));
+    setImages(Array.isArray(p.images) ? [...p.images] : []);
     setOpen(true);
+  };
+
+  const handlePhotoFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const fileList = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (fileList.length === 0) return;
+
+    const remaining = 10 - images.length;
+    if (remaining <= 0) {
+      showToast('Maximum 10 photos allowed per product', 'err');
+      return;
+    }
+
+    const toProcess = fileList.slice(0, remaining);
+    if (fileList.length > remaining) {
+      showToast(`Only ${remaining} more photo(s) can be added (max 10)`, 'err');
+    }
+
+    setProcessingPhotos(true);
+    const added: string[] = [];
+    for (const file of toProcess) {
+      if (!/^image\/(png|jpeg|jpg|webp)$/i.test(file.type)) {
+        showToast(`${file.name}: Only PNG, JPG, or WebP photos allowed`, 'err');
+        continue;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showToast(`${file.name}: Photo must be under 10 MB`, 'err');
+        continue;
+      }
+      try {
+        const compressed = await compressProductPhotoFile(file);
+        added.push(compressed);
+      } catch {
+        showToast(`Could not process ${file.name}`, 'err');
+      }
+    }
+    setProcessingPhotos(false);
+    if (added.length > 0) {
+      setImages((prev) => [...prev, ...added].slice(0, 10));
+    }
+  };
+
+  const setAsCoverPhoto = (idx: number) => {
+    if (idx <= 0 || idx >= images.length) return;
+    setImages((prev) => {
+      const next = [...prev];
+      const [picked] = next.splice(idx, 1);
+      next.unshift(picked);
+      return next;
+    });
+  };
+
+  const removePhotoAt = (idx: number) => {
+    setImages((prev) => prev.filter((_, i) => i !== idx));
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    if (editing) {
-      await updateDigitalProduct(editing.id, {
-        name: name.trim(),
-        desc: desc.trim(),
-        price: parseFloat(price) || 0,
-      });
-    } else {
-      await addDigitalProduct(name.trim(), desc.trim(), parseFloat(price) || 0);
+    if (!name.trim() || processingPhotos || saving) return;
+    setSaving(true);
+    try {
+      if (editing) {
+        await updateDigitalProduct(editing.id, {
+          name: name.trim(),
+          desc: desc.trim(),
+          price: parseFloat(price) || 0,
+          images,
+        });
+      } else {
+        await addDigitalProduct(name.trim(), desc.trim(), parseFloat(price) || 0, images);
+      }
+      setName('');
+      setDesc('');
+      setPrice('');
+      setImages([]);
+      setOpen(false);
+    } finally {
+      setSaving(false);
     }
-    setName('');
-    setDesc('');
-    setPrice('');
-    setOpen(false);
   };
 
   return (
@@ -2073,12 +2182,14 @@ export const AdminDigitalView: React.FC = () => {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900">Digital Shop</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Products automatically sync to Storefront Digital Shop</p>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Add products with multiple high-quality photos, full details, and pricing — syncs live to Storefront.
+          </p>
         </div>
         <button
           type="button"
           onClick={openAdd}
-          className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center gap-1.5 shrink-0"
+          className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Add Product
@@ -2104,48 +2215,74 @@ export const AdminDigitalView: React.FC = () => {
                 </td>
               </tr>
             ) : (
-              adminData.digital.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50/70">
-                  <td className="py-3 px-4 font-mono text-xs text-slate-500">#{p.id}</td>
-                  <td className="py-3 px-4">
-                    <div className="font-semibold text-slate-900">{p.name}</div>
-                    <div className="text-xs text-slate-500">{p.desc}</div>
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums">
-                    {formatMoneyCompact(p.price)}
-                  </td>
-                  <td className="py-3 px-4">
-                    <span className={`text-xs font-semibold ${p.active ? 'text-emerald-700' : 'text-slate-400'}`}>
-                      {p.active ? 'Active' : 'Hidden'}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <div className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(p)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-medium"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void toggleDigitalProduct(p.id)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium"
-                      >
-                        {p.active ? 'Disable' : 'Enable'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void removeDigitalProduct(p.id)}
-                        className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-medium"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
+              adminData.digital.map((p) => {
+                const photos = Array.isArray(p.images) ? p.images : [];
+                return (
+                  <tr key={p.id} className="hover:bg-slate-50/70">
+                    <td className="py-3 px-4 font-mono text-xs text-slate-500">#{p.id}</td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-3">
+                        {photos.length > 0 ? (
+                          <div className="relative w-14 h-11 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                            <img src={photos[0]} alt={p.name} className="w-full h-full object-cover" />
+                            {photos.length > 1 && (
+                              <span className="absolute bottom-0.5 right-0.5 px-1 py-0.2 rounded bg-slate-950/75 text-white text-[9px] font-mono font-bold">
+                                +{photos.length - 1}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="w-14 h-11 rounded-xl border border-dashed border-slate-200 bg-slate-50 text-slate-400 flex items-center justify-center shrink-0">
+                            <Images className="w-4 h-4" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 truncate">{p.name}</div>
+                          <div className="text-xs text-slate-500 line-clamp-1 max-w-md">{p.desc}</div>
+                          <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+                            {photos.length > 0
+                              ? `${photos.length} photo${photos.length === 1 ? '' : 's'} attached`
+                              : 'No photos yet'}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums">
+                      {formatMoneyCompact(p.price)}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`text-xs font-semibold ${p.active ? 'text-emerald-700' : 'text-slate-400'}`}>
+                        {p.active ? 'Active' : 'Hidden'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(p)}
+                          className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void toggleDigitalProduct(p.id)}
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium cursor-pointer"
+                        >
+                          {p.active ? 'Disable' : 'Enable'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void removeDigitalProduct(p.id)}
+                          className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-medium cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
@@ -2157,7 +2294,7 @@ export const AdminDigitalView: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
             onClick={() => setOpen(false)}
           >
             <motion.form
@@ -2166,42 +2303,163 @@ export const AdminDigitalView: React.FC = () => {
               exit={{ opacity: 0, scale: 0.96 }}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleSave}
-              className="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-6 space-y-3.5"
+              className="bg-white rounded-2xl border border-slate-200 w-full max-w-lg p-6 space-y-4 my-auto max-h-[90vh] overflow-y-auto"
             >
-              <h2 className="font-display text-lg font-bold text-slate-900">
-                {editing ? `Edit Product #${editing.id}` : 'Add Digital Product'}
-              </h2>
-              <input
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Product Name"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
-              />
-              <input
-                value={desc}
-                onChange={(e) => setDesc(e.target.value)}
-                placeholder="Short description"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
-              />
-              <input
-                required
-                type="number"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="Price (₹)"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono"
-              />
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-lg font-bold text-slate-900">
+                    {editing ? `Edit Product #${editing.id}` : 'Add Digital Product'}
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Upload multiple photos — first photo shows as the cover card on Digital Shop.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer"
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs font-semibold text-slate-600">Product Name</label>
+                  <input
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Telegram Premium 1 Month / Canva Pro Account"
+                    className="mt-1 w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-slate-600">
+                    Product Details &amp; Description
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={desc}
+                    onChange={(e) => setDesc(e.target.value)}
+                    placeholder="Write complete details, features, validity, and delivery instructions shown to buyers…"
+                    className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm leading-relaxed focus:border-emerald-600 focus:outline-none resize-y"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-slate-600">Price (₹)</label>
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    placeholder="Price (₹)"
+                    className="mt-1 w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono focus:border-emerald-600 focus:outline-none"
+                  />
+                </div>
+
+                {/* Multi-Photo Upload Section */}
+                <div className="space-y-2.5 pt-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-semibold text-slate-600">
+                      Product Photos ({images.length} / 10)
+                    </label>
+                    {images.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setImages([])}
+                        className="text-[11px] font-semibold text-red-600 hover:text-red-700 cursor-pointer"
+                      >
+                        Clear All
+                      </button>
+                    )}
+                  </div>
+
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    multiple
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handlePhotoFiles}
+                    className="hidden"
+                  />
+
+                  <button
+                    type="button"
+                    disabled={processingPhotos || images.length >= 10}
+                    onClick={() => photoInputRef.current?.click()}
+                    className="w-full min-h-[54px] px-4 py-3 rounded-xl border border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50/70 hover:bg-emerald-50/40 disabled:opacity-55 text-slate-700 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <ImagePlus className="w-4 h-4 text-emerald-600" />
+                    <span>
+                      {processingPhotos
+                        ? 'Optimizing HD photos…'
+                        : images.length >= 10
+                          ? 'Maximum 10 photos reached'
+                          : 'Add Product Photos (select multiple PNG/JPG/WebP)'}
+                    </span>
+                  </button>
+
+                  {images.length > 0 && (
+                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 pt-1">
+                      {images.map((src, idx) => (
+                        <div
+                          key={`${idx}-${src.slice(0, 28)}`}
+                          className={`group relative aspect-[4/3] rounded-xl overflow-hidden border ${
+                            idx === 0 ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-slate-200'
+                          } bg-slate-100`}
+                        >
+                          <img src={src} alt={`Product photo ${idx + 1}`} className="w-full h-full object-cover" />
+                          {idx === 0 ? (
+                            <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold uppercase tracking-wider">
+                              Cover
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setAsCoverPhoto(idx)}
+                              title="Set as main cover photo"
+                              className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-slate-900/75 hover:bg-emerald-600 text-white text-[9px] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
+                            >
+                              <Star className="w-2.5 h-2.5" />
+                              Cover
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => removePhotoAt(idx)}
+                            title="Remove photo"
+                            aria-label="Remove photo"
+                            className="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600/90 hover:bg-red-700 text-white flex items-center justify-center cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="flex-1 min-h-[42px] rounded-xl border border-slate-200 text-sm font-semibold text-slate-700"
+                  className="flex-1 min-h-[42px] rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-semibold text-slate-700 cursor-pointer"
                 >
                   Cancel
                 </button>
-                <button type="submit" className="flex-1 min-h-[42px] rounded-xl bg-slate-900 text-white text-sm font-semibold">
-                  {editing ? 'Save Changes' : 'Create Product'}
+                <button
+                  type="submit"
+                  disabled={processingPhotos || saving}
+                  className="flex-1 min-h-[42px] rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold cursor-pointer"
+                >
+                  {saving ? 'Saving…' : editing ? 'Save Changes' : 'Create Product'}
                 </button>
               </div>
             </motion.form>

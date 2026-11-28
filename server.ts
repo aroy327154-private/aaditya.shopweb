@@ -112,7 +112,7 @@ function getFirebaseAdminVerifier() {
 }
 
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '15mb' }));
 
 // ============================================================
 // AUTH, SECURE COOKIE & CSRF HELPERS
@@ -714,6 +714,35 @@ function sanitizeScreenshotDataUrl(val: unknown): { ok: true; value?: string } |
     return { ok: false, error: 'Payment screenshot must be a valid PNG, JPG, or WebP image' };
   }
   return { ok: true, value: s };
+}
+
+function sanitizeProductImages(raw: unknown): { ok: true; value: string[] } | { ok: false; error: string } {
+  if (raw === undefined || raw === null) return { ok: true, value: [] };
+  if (!Array.isArray(raw)) {
+    return { ok: false, error: 'Product photos must be an array of images' };
+  }
+  if (raw.length > 10) {
+    return { ok: false, error: 'Maximum 10 photos allowed per product' };
+  }
+  const cleaned: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') {
+      return { ok: false, error: 'Invalid product photo format' };
+    }
+    const s = item.trim();
+    if (!s) continue;
+    if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(s)) {
+      if (s.length > 600_000) {
+        return { ok: false, error: 'One of the product photos is too large. Please use smaller images.' };
+      }
+      cleaned.push(s);
+    } else if (/^https:\/\/[^\s"'<>]+$/i.test(s) && s.length <= 1024) {
+      cleaned.push(s);
+    } else {
+      return { ok: false, error: 'Each product photo must be a PNG, JPG, WebP image or HTTPS URL' };
+    }
+  }
+  return { ok: true, value: cleaned };
 }
 
 app.get('/api/providers/apps', async (req, res) => {
@@ -1537,12 +1566,11 @@ app.post('/api/deposits', async (req, res) => {
   const user = requireUser(req, res);
   if (!user) return;
 
-  const { method, amount, utr, screenshot, invoiceId } = req.body as {
+  const { method, amount, utr, screenshot } = req.body as {
     method?: string;
     amount?: number;
     utr?: string;
     screenshot?: string;
-    invoiceId?: string;
   };
   const numAmount = Number(amount);
   const cleanUtr = cleanSubmittedUtr(String(utr || ''));
@@ -1577,14 +1605,6 @@ app.post('/api/deposits', async (req, res) => {
     return res.status(400).json({ error: 'Valid UTR / Payment ID (min 6 chars) is required' });
   }
 
-  let cleanInvoiceId = '';
-  if (methodCfg.key === 'fampay' && typeof invoiceId === 'string' && invoiceId.trim()) {
-    const normalizedInv = invoiceId.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 32);
-    if (normalizedInv.length >= 6) {
-      cleanInvoiceId = normalizedInv;
-    }
-  }
-
   const shotCheck = sanitizeScreenshotDataUrl(screenshot);
   if (!shotCheck.ok) {
     return res.status(400).json({ error: shotCheck.error });
@@ -1602,18 +1622,6 @@ app.post('/api/deposits', async (req, res) => {
     return res.status(409).json({ error: 'This UTR / Payment ID has already been used or submitted' });
   }
 
-  if (cleanInvoiceId) {
-    const normInv = normalizeUtr(cleanInvoiceId);
-    const invUsed =
-      (Array.isArray(db.usedInvoiceIds) && db.usedInvoiceIds.includes(normInv)) ||
-      db.deposits.some(
-        (d) => !d.isRedeem && d.status !== 'rejected' && d.invoiceId && normalizeUtr(d.invoiceId) === normInv,
-      );
-    if (invUsed) {
-      return res.status(409).json({ error: 'This FamPay Invoice ID has already been used. Please generate a new one.' });
-    }
-  }
-
   const nextId = db.deposits.reduce((m, d) => Math.max(m, d.id), 0) + 1;
   const deposit: ServerDeposit = {
     id: nextId,
@@ -1621,7 +1629,6 @@ app.post('/api/deposits', async (req, res) => {
     amount: numAmount,
     method: methodCfg.label,
     utr: cleanUtr,
-    ...(cleanInvoiceId ? { invoiceId: cleanInvoiceId } : {}),
     status: 'pending',
     date: nowTimestamp(),
     ...(shotCheck.value ? { screenshot: shotCheck.value } : {}),
@@ -1638,7 +1645,7 @@ app.post('/api/deposits', async (req, res) => {
     Boolean(db.payments.bharatpeAutoVerify && db.payments.bharatpeMid.trim() && db.payments.bharatpeToken.trim());
 
   // STRICT ROUTING:
-  // - Fampay UPI -> Gmail IMAP auto-verify ONLY
+  // - Fampay UPI -> Gmail IMAP auto-verify ONLY (pure 1-time UTR / FamPay ID + exact ₹ amount)
   // - BharatPe UPI -> BharatPe Merchant API auto-verify ONLY
   // - UPI Manual & USDT -> 100% Admin manual review ONLY (NEVER auto-verified)
   if (isFampayAutoReady && db.imap.autoApproveOnSubmit) {
@@ -1654,7 +1661,6 @@ app.post('/api/deposits', async (req, res) => {
         cleanUtr,
         numAmount,
         excludeUids,
-        deposit.invoiceId,
         excludeMsgIds,
       );
       db.imap.lastSyncAt = nowTimestamp();
@@ -1670,10 +1676,14 @@ app.post('/api/deposits', async (req, res) => {
       } else {
         db.imap.lastSyncMessage = check.reason || 'Awaiting FamPay receipt email in Gmail';
         saveDb();
-        // Gmail often delivers FamPay alerts 3–6 seconds after payment; schedule an automatic follow-up check
-        setTimeout(() => {
-          void syncPendingDepositsViaImap().catch(() => {});
-        }, 5500);
+        // Rapid automatic follow-up checks so wallet credits automatically as soon as Gmail receives the receipt
+        for (const delayMs of [4000, 10000, 18000]) {
+          setTimeout(() => {
+            if (deposit.status === 'pending') {
+              void syncPendingDepositsViaImap().catch(() => {});
+            }
+          }, delayMs);
+        }
       }
     } catch (err) {
       db.imap.lastSyncAt = nowTimestamp();
@@ -1799,7 +1809,6 @@ async function handleVerifyDepositRequest(req: express.Request, res: express.Res
         dep.utr,
         dep.amount,
         excludeUids,
-        dep.invoiceId,
         excludeMsgIds,
       );
       db.imap.lastSyncAt = nowTimestamp();
@@ -2311,14 +2320,24 @@ app.delete('/api/admin/stock/:id', (req, res) => {
 app.post('/api/admin/digital', (req, res) => {
   if (!requireAdmin(req, res)) return;
   const db = getDb();
-  const { name, desc, price } = req.body as { name?: string; desc?: string; price?: number };
+  const { name, desc, price, images } = req.body as {
+    name?: string;
+    desc?: string;
+    price?: number;
+    images?: unknown;
+  };
+  const cleanName = String(name || '').trim();
+  if (!cleanName) return res.status(400).json({ error: 'Product name is required' });
+  const imgCheck = sanitizeProductImages(images);
+  if (!imgCheck.ok) return res.status(400).json({ error: imgCheck.error });
   const nextId = db.digital.reduce((m, p) => Math.max(m, p.id), 0) + 1;
   db.digital.unshift({
     id: nextId,
-    name: String(name || '').trim(),
+    name: cleanName,
     desc: String(desc || 'Instant digital delivery').trim(),
-    price: Number(price) || 0,
+    price: Math.max(0, Number(price) || 0),
     active: true,
+    ...(imgCheck.value.length > 0 ? { images: imgCheck.value } : {}),
   });
   saveDb();
   res.json({ data: getAdminPayload() });
@@ -2329,11 +2348,22 @@ app.put('/api/admin/digital/:id', (req, res) => {
   const db = getDb();
   const item = db.digital.find((p) => p.id === Number(req.params.id));
   if (!item) return res.status(404).json({ error: 'Product not found' });
-  const { name, desc, price, active } = req.body as { name?: string; desc?: string; price?: number; active?: boolean };
+  const { name, desc, price, active, images } = req.body as {
+    name?: string;
+    desc?: string;
+    price?: number;
+    active?: boolean;
+    images?: unknown;
+  };
   if (typeof name === 'string' && name.trim()) item.name = name.trim();
   if (typeof desc === 'string') item.desc = desc.trim();
   if (typeof price === 'number' && !Number.isNaN(price)) item.price = Math.max(0, price);
   if (typeof active === 'boolean') item.active = active;
+  if (images !== undefined) {
+    const imgCheck = sanitizeProductImages(images);
+    if (!imgCheck.ok) return res.status(400).json({ error: imgCheck.error });
+    item.images = imgCheck.value;
+  }
   saveDb();
   res.json({ data: getAdminPayload() });
 });
@@ -2518,7 +2548,6 @@ async function syncPendingDepositsViaImap(): Promise<{ checked: number; approved
     const usedMsgIds = new Set<string>(
       Array.isArray(db.usedEmailMessageIds) ? db.usedEmailMessageIds : [],
     );
-    const requireInvoice = Boolean(db.imap.requireInvoiceMatch);
 
     for (const dep of pending) {
       if (dep.status !== 'pending') continue;
@@ -2531,14 +2560,7 @@ async function syncPendingDepositsViaImap(): Promise<{ checked: number; approved
         (e) =>
           !usedUids.has(e.uid) &&
           !usedMsgIds.has(e.messageId) &&
-          doesEmailMatchPayment(
-            e,
-            dep.utr,
-            dep.amount,
-            db.imap.senderFilter || '',
-            dep.invoiceId,
-            requireInvoice,
-          ),
+          doesEmailMatchPayment(e, dep.utr, dep.amount, db.imap.senderFilter || ''),
       );
       if (matchedEmail) {
         inFlightDepositLocks.add(dep.id);
@@ -2736,9 +2758,7 @@ app.put('/api/admin/imap', (req, res) => {
   if (typeof body.autoApproveOnSubmit === 'boolean') {
     db.imap.autoApproveOnSubmit = body.autoApproveOnSubmit;
   }
-  if (typeof body.requireInvoiceMatch === 'boolean') {
-    db.imap.requireInvoiceMatch = body.requireInvoiceMatch;
-  }
+  db.imap.requireInvoiceMatch = false;
   if (typeof body.pollIntervalSec === 'number' && !Number.isNaN(body.pollIntervalSec)) {
     db.imap.pollIntervalSec = Math.min(300, Math.max(10, Math.round(body.pollIntervalSec)));
   }

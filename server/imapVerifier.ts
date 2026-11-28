@@ -457,8 +457,6 @@ export function evaluateEmailMatch(
   targetUtr: string,
   targetAmount: number,
   senderFilter: string,
-  targetInvoiceId?: string,
-  requireInvoiceMatch = false,
 ): EmailMatchEvaluation {
   const cleanedUtr = cleanSubmittedUtr(targetUtr);
   const canonicalUtr = normalizeUtr(cleanedUtr);
@@ -496,32 +494,6 @@ export function evaluateEmailMatch(
     };
   }
 
-  // Invoice ID / Payment Note verification for FamPay
-  const cleanInv = normalizeUtr(targetInvoiceId || '');
-  if (cleanInv.length >= 6) {
-    const hasExpectedInvoice = matchStandaloneToken(email.bodyText, cleanInv);
-    if (!hasExpectedInvoice) {
-      if (requireInvoiceMatch) {
-        return {
-          matched: false,
-          reason: `Strict Invoice Note Match enabled, but note ${cleanInv} not found in email`,
-          detectedAmounts,
-          detectedIds,
-        };
-      }
-      // Even in smart mode, reject if the email explicitly carries a DIFFERENT ATG invoice ID
-      const otherInvoiceMatch = email.bodyText.match(/(?:^|[^A-Z0-9])(ATG[A-Z0-9]{5,14})(?:[^A-Z0-9]|$)/i);
-      if (otherInvoiceMatch && normalizeUtr(otherInvoiceMatch[1]) !== cleanInv) {
-        return {
-          matched: false,
-          reason: `Email carries a different invoice note (${otherInvoiceMatch[1]})`,
-          detectedAmounts,
-          detectedIds,
-        };
-      }
-    }
-  }
-
   const amountMatched = detectedAmounts.some((amt) => Math.abs(amt - targetAmount) < 0.01);
   if (!amountMatched) {
     const seen = detectedAmounts.length > 0 ? detectedAmounts.map((a) => `₹${a}`).join(', ') : 'none';
@@ -541,17 +513,8 @@ export function doesEmailMatchPayment(
   targetUtr: string,
   targetAmount: number,
   senderFilter: string,
-  targetInvoiceId?: string,
-  requireInvoiceMatch = false,
 ): boolean {
-  return evaluateEmailMatch(
-    email,
-    targetUtr,
-    targetAmount,
-    senderFilter,
-    targetInvoiceId,
-    requireInvoiceMatch,
-  ).matched;
+  return evaluateEmailMatch(email, targetUtr, targetAmount, senderFilter).matched;
 }
 
 export async function verifySingleDepositViaImap(
@@ -559,7 +522,6 @@ export async function verifySingleDepositViaImap(
   utr: string,
   amount: number,
   excludeUids?: Set<number>,
-  invoiceId?: string,
   excludeMessageIds?: Set<string>,
 ): Promise<{
   matched: boolean;
@@ -577,14 +539,7 @@ export async function verifySingleDepositViaImap(
     if (excludeUids && excludeUids.has(e.uid)) continue;
     if (excludeMessageIds && excludeMessageIds.has(e.messageId)) continue;
 
-    const evalRes = evaluateEmailMatch(
-      e,
-      cleanedUtr,
-      amount,
-      cfg.senderFilter || '',
-      invoiceId,
-      Boolean(cfg.requireInvoiceMatch),
-    );
+    const evalRes = evaluateEmailMatch(e, cleanedUtr, amount, cfg.senderFilter || '');
     if (evalRes.matched) {
       return {
         matched: true,
@@ -595,7 +550,7 @@ export async function verifySingleDepositViaImap(
         reason: evalRes.reason,
       };
     }
-    if (evalRes.reason.startsWith('UTR found') || evalRes.reason.startsWith('Strict Invoice')) {
+    if (evalRes.reason.startsWith('UTR found') || evalRes.reason.startsWith('Rejected:')) {
       closestReason = evalRes.reason;
     }
   }
@@ -640,14 +595,7 @@ export async function inspectImapInbox(
     let matchReason: string | undefined;
 
     if (hasTest) {
-      const ev = evaluateEmailMatch(
-        e,
-        testUtr,
-        testAmount,
-        cfg.senderFilter || '',
-        undefined,
-        Boolean(cfg.requireInvoiceMatch),
-      );
+      const ev = evaluateEmailMatch(e, testUtr, testAmount, cfg.senderFilter || '');
       matchStatus = ev.matched ? 'matched' : 'unmatched';
       matchReason = ev.reason;
       if (ev.matched) matchedAny = true;

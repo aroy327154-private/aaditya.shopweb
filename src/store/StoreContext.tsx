@@ -176,10 +176,10 @@ interface StoreContextValue {
   bulkAddStockItems: (items: Omit<StockItem, 'id' | 'available'>[]) => Promise<number>;
   toggleStockAvailability: (id: string) => Promise<void>;
   removeStockItem: (id: string) => Promise<void>;
-  addDigitalProduct: (name: string, desc: string, price: number) => Promise<void>;
+  addDigitalProduct: (name: string, desc: string, price: number, images?: string[]) => Promise<void>;
   updateDigitalProduct: (
     id: number,
-    patch: { name?: string; desc?: string; price?: number; active?: boolean },
+    patch: { name?: string; desc?: string; price?: number; active?: boolean; images?: string[] },
   ) => Promise<void>;
   toggleDigitalProduct: (id: number) => Promise<void>;
   removeDigitalProduct: (id: number) => Promise<void>;
@@ -1677,14 +1677,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const addDigitalProduct = useCallback(
-    async (name: string, desc: string, price: number) => {
-      await adminMutate('/api/admin/digital', 'POST', { name, desc, price }, 'Digital product added');
+    async (name: string, desc: string, price: number, images?: string[]) => {
+      await adminMutate(
+        '/api/admin/digital',
+        'POST',
+        { name, desc, price, ...(images && images.length > 0 ? { images } : {}) },
+        'Digital product added',
+      );
     },
     [adminMutate],
   );
 
   const updateDigitalProduct = useCallback(
-    async (id: number, patch: { name?: string; desc?: string; price?: number; active?: boolean }) => {
+    async (
+      id: number,
+      patch: { name?: string; desc?: string; price?: number; active?: boolean; images?: string[] },
+    ) => {
       await adminMutate(`/api/admin/digital/${id}`, 'PUT', patch, 'Product updated');
     },
     [adminMutate],

@@ -74,6 +74,7 @@ export interface ServerDigitalProduct {
   desc: string;
   price: number;
   active: boolean;
+  images?: string[];
 }
 
 export interface ServerRedeemCode {
