@@ -169,6 +169,8 @@ export interface AdminAccount {
   p_settings: boolean;
 }
 
+export type ServerProviderCurrency = 'auto' | 'USD' | 'RUB' | 'INR' | 'EUR';
+
 export interface ServerConfigView {
   no: 1 | 2 | 3;
   label: string;
@@ -178,6 +180,7 @@ export interface ServerConfigView {
   keyMask: string;
   margin: number;
   lowbal: number;
+  currency?: ServerProviderCurrency;
 }
 
 export interface SmmCategory {

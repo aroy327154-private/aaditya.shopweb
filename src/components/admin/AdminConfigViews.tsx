@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../store/StoreContext';
 import { formatMoneyCompact } from '../../lib/format';
-import { AdminPermissionKey, ImapInspectReport, SmmService } from '../../types';
+import { AdminPermissionKey, ImapInspectReport, ServerProviderCurrency, SmmService } from '../../types';
 
 const PERM_LIST: { key: AdminPermissionKey; label: string }[] = [
   { key: 'p_add_stock', label: 'Add Stock' },
@@ -1446,6 +1446,7 @@ export const AdminServerApisView: React.FC = () => {
       key: '',
       margin: String(s.margin),
       lowbal: String(s.lowbal),
+      currency: (s.currency || 'auto') as ServerProviderCurrency,
     })),
   );
   const [testingNo, setTestingNo] = useState<number | null>(null);
@@ -1461,6 +1462,7 @@ export const AdminServerApisView: React.FC = () => {
           key: existing?.key || '',
           margin: String(s.margin),
           lowbal: String(s.lowbal),
+          currency: (s.currency || 'auto') as ServerProviderCurrency,
         };
       }),
     );
@@ -1468,7 +1470,11 @@ export const AdminServerApisView: React.FC = () => {
 
   if (!adminData) return null;
 
-  const updateDraft = (no: 1 | 2 | 3, field: 'url' | 'key' | 'margin' | 'lowbal', value: string) => {
+  const updateDraft = (
+    no: 1 | 2 | 3,
+    field: 'url' | 'key' | 'margin' | 'lowbal' | 'currency',
+    value: string,
+  ) => {
     setDrafts((prev) => prev.map((d) => (d.no === no ? { ...d, [field]: value } : d)));
   };
 
@@ -1477,8 +1483,15 @@ export const AdminServerApisView: React.FC = () => {
       <div>
         <h1 className="font-display text-2xl font-bold text-slate-900">Server APIs</h1>
         <p className="text-sm text-slate-500 mt-0.5">
-          Configure provider URL, API key, profit margin %, and low-balance threshold per server. All live country lists, purchases, and OTP polling run directly through the server.
+          Configure provider URL, API key, currency, profit margin %, and low-balance threshold per server.
         </p>
+      </div>
+
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 flex items-start gap-3">
+        <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+        <div className="text-xs text-emerald-950 leading-relaxed">
+          <span className="font-bold">Zero-Loss Protection Active:</span> Every order re-verifies the live provider cost in INR before charging or buying, sends an exact price cap to the upstream API, and blocks any order where selling price is below cost.
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-4">
@@ -1489,6 +1502,7 @@ export const AdminServerApisView: React.FC = () => {
             key: '',
             margin: String(srv.margin),
             lowbal: String(srv.lowbal),
+            currency: (srv.currency || 'auto') as ServerProviderCurrency,
           };
           const s2Configured = adminData.servers.find((x) => x.no === 2)?.keyConfigured || false;
           const configured = Boolean(srv.url && (srv.keyConfigured || (srv.no === 3 && s2Configured)));
@@ -1526,11 +1540,12 @@ export const AdminServerApisView: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-2.5">
                 <div>
                   <label className="text-xs text-slate-500">Profit Margin %</label>
                   <input
                     type="number"
+                    min={0}
                     step="0.01"
                     value={d.margin}
                     onChange={(e) => updateDraft(srv.no, 'margin', e.target.value)}
@@ -1538,9 +1553,24 @@ export const AdminServerApisView: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-slate-500">Low Balance Alert</label>
+                  <label className="text-xs text-slate-500">API Currency</label>
+                  <select
+                    value={d.currency}
+                    onChange={(e) => updateDraft(srv.no, 'currency', e.target.value)}
+                    className="mt-1 w-full min-h-[40px] px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800"
+                  >
+                    <option value="auto">Auto (Safe)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="RUB">RUB (₽)</option>
+                    <option value="INR">INR (₹)</option>
+                    <option value="EUR">EUR (€)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs text-slate-500">Low Bal Alert</label>
                   <input
                     type="number"
+                    min={0}
                     value={d.lowbal}
                     onChange={(e) => updateDraft(srv.no, 'lowbal', e.target.value)}
                     className="mt-1 w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono"
@@ -1555,8 +1585,9 @@ export const AdminServerApisView: React.FC = () => {
                     await saveServerConfig(srv.no, {
                       url: d.url.trim(),
                       ...(d.key.trim() ? { key: d.key.trim() } : {}),
-                      margin: parseFloat(d.margin) || 0,
-                      lowbal: parseFloat(d.lowbal) || 0,
+                      margin: Math.max(0, parseFloat(d.margin) || 0),
+                      lowbal: Math.max(0, parseFloat(d.lowbal) || 0),
+                      currency: d.currency,
                     });
                     updateDraft(srv.no, 'key', '');
                   }}

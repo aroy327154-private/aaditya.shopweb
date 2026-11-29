@@ -1,4 +1,5 @@
 import { validateExternalApiUrl } from './security.ts';
+import type { ServerProviderCurrency } from './store.ts';
 
 export interface ProviderCountryItem {
   code: string;
@@ -1160,12 +1161,131 @@ function formatOriginLabel(rawOrigin: unknown, resaleOrigin?: unknown): string {
   return main;
 }
 
-function computeInrPrice(item: Record<string, unknown>, marginPct: number, usdtRate: number): number {
-  const rawPrice = Number(item.price || 0);
-  const curr = String(item.price_currency || item.currency || '').toLowerCase();
-  const priceUsd = curr === 'usd' ? rawPrice : curr === 'eur' ? rawPrice * 1.08 : rawPrice / 90;
-  const inrBase = Math.max(10, priceUsd * (usdtRate || 92));
-  return Math.ceil(inrBase * (1 + (marginPct || 0) / 100));
+export function getSafeUsdtRate(usdtRate: number): number {
+  const n = Number(usdtRate);
+  if (!Number.isFinite(n) || n < 70) return 92;
+  return n;
+}
+
+export function getSafeMarginPct(marginPct: number): number {
+  const n = Number(marginPct);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return n;
+}
+
+export function convertCurrencyToInr(
+  amount: number,
+  currency: 'USD' | 'RUB' | 'INR' | 'EUR',
+  usdtRate: number,
+): number {
+  const safeUsdt = getSafeUsdtRate(usdtRate);
+  if (!Number.isFinite(amount) || amount <= 0) return 0;
+  if (currency === 'INR') return amount;
+  if (currency === 'EUR') return amount * safeUsdt * 1.12;
+  if (currency === 'RUB') {
+    // Conservative RUB -> INR rate so RUB strengthening never causes a loss
+    const rubToInr = Math.max(1.2, safeUsdt / 75);
+    return amount * rubToInr;
+  }
+  return amount * safeUsdt;
+}
+
+export interface ComputedLolzteamPrice {
+  rawPrice: number;
+  detectedCurrency: 'USD' | 'RUB' | 'INR' | 'EUR';
+  providerCostInr: number;
+  sellingPriceInr: number;
+}
+
+/**
+ * Zero-loss Lolzteam pricing engine:
+ * We always request ?currency=usd from LZT Market.
+ * LZT often puts the seller's original listing currency (e.g. 'rub') in item.price_currency
+ * even while returning item.price in USD! Dividing a USD price by 90 caused huge losses.
+ * This function cross-checks rub_price, currency symbols, and defaults safely to USD.
+ */
+export function computeLolzteamPricing(
+  item: Record<string, unknown>,
+  marginPct: number,
+  usdtRate: number,
+  serverCurrency: ServerProviderCurrency = 'auto',
+): ComputedLolzteamPrice {
+  const safeUsdt = getSafeUsdtRate(usdtRate);
+  const safeMargin = getSafeMarginPct(marginPct);
+  const rawPrice = Number(item.price ?? 0);
+  const rubPrice = Number(item.rub_price ?? 0);
+
+  if (!Number.isFinite(rawPrice) || rawPrice <= 0) {
+    return { rawPrice: 0, detectedCurrency: 'USD', providerCostInr: 0, sellingPriceInr: 0 };
+  }
+
+  let detectedCurrency: 'USD' | 'RUB' | 'INR' | 'EUR' = 'USD';
+  let providerCostInr = 0;
+
+  if (serverCurrency && serverCurrency !== 'auto') {
+    detectedCurrency = serverCurrency;
+    const baseAmount = serverCurrency === 'RUB' && rubPrice > 0 ? Math.max(rawPrice, rubPrice) : rawPrice;
+    providerCostInr = convertCurrencyToInr(baseAmount, serverCurrency, safeUsdt);
+  } else if (Number.isFinite(rubPrice) && rubPrice > 0) {
+    // Mathematical certainty when both rub_price and price are provided:
+    const ratio = rubPrice / rawPrice;
+    if (ratio >= 35) {
+      // rawPrice is definitely USD/EUR while rubPrice is RUB — take the higher INR cost so zero loss is possible
+      const currStr = String(item.price_currency || item.currency || '').toLowerCase();
+      detectedCurrency = currStr === 'eur' ? 'EUR' : 'USD';
+      const fxInr = convertCurrencyToInr(rawPrice, detectedCurrency, safeUsdt);
+      const rubInr = convertCurrencyToInr(rubPrice, 'RUB', safeUsdt);
+      providerCostInr = Math.max(fxInr, rubInr);
+    } else {
+      // rawPrice itself is in RUB
+      detectedCurrency = 'RUB';
+      providerCostInr = convertCurrencyToInr(Math.max(rawPrice, rubPrice), 'RUB', safeUsdt);
+    }
+  } else {
+    const labelStr = String(
+      item.priceWithSellerFeeLabel || item.price_label || item.formatted_price || '',
+    ).trim();
+    const currStr = String(item.price_currency || item.currency || '').toLowerCase();
+
+    if (/\$|\busd\b/i.test(labelStr)) {
+      detectedCurrency = 'USD';
+    } else if (/€|\beur\b/i.test(labelStr)) {
+      detectedCurrency = 'EUR';
+    } else if (/₽|\brub\b/i.test(labelStr)) {
+      detectedCurrency = 'RUB';
+    } else if (/₹|\binr\b/i.test(labelStr)) {
+      detectedCurrency = 'INR';
+    } else if (currStr === 'eur') {
+      detectedCurrency = 'EUR';
+    } else if (currStr === 'inr') {
+      detectedCurrency = 'INR';
+    } else {
+      // Since we requested ?currency=usd, NEVER divide rawPrice by 90 even if price_currency says 'rub'
+      // (LZT puts seller's original currency in price_currency while returning item.price in USD!)
+      detectedCurrency = 'USD';
+    }
+    providerCostInr = convertCurrencyToInr(rawPrice, detectedCurrency, safeUsdt);
+  }
+
+  const minBreakEvenInr = Math.ceil(providerCostInr);
+  const withMarginInr = Math.ceil(providerCostInr * (1 + safeMargin / 100));
+  const sellingPriceInr = Math.max(10, minBreakEvenInr, withMarginInr);
+
+  return {
+    rawPrice,
+    detectedCurrency,
+    providerCostInr: Number(providerCostInr.toFixed(2)),
+    sellingPriceInr,
+  };
+}
+
+function computeInrPrice(
+  item: Record<string, unknown>,
+  marginPct: number,
+  usdtRate: number,
+  serverCurrency: ServerProviderCurrency = 'auto',
+): number {
+  return computeLolzteamPricing(item, marginPct, usdtRate, serverCurrency).sellingPriceInr;
 }
 
 function mapLolzteamItemToAccount(
@@ -1176,6 +1296,7 @@ function mapLolzteamItemToAccount(
   premiumTrusted?: boolean,
   originTrusted?: string,
   fallbackCountryMeta?: { code: string; iso: string; name: string; flag: string },
+  serverCurrency: ServerProviderCurrency = 'auto',
 ): ProviderTgAccount {
   const extractedMeta = extractItemCountryMeta(item);
   const meta =
@@ -1233,7 +1354,7 @@ function mapLolzteamItemToAccount(
     countryIso: meta.iso || undefined,
     countryName: meta.name,
     flag: meta.flag,
-    price: computeInrPrice(item, marginPct, usdtRate),
+    price: computeInrPrice(item, marginPct, usdtRate, serverCurrency),
     origin: formattedOrigin,
     resaleOrigin: resaleRaw ? formatOriginLabel(resaleRaw) : undefined,
     spamStatus,
@@ -1505,9 +1626,11 @@ export async function fetchLolzteamAccountsPage(
     page?: number;
     pmin?: number;
     pmax?: number;
+    serverCurrency?: ServerProviderCurrency;
   },
 ): Promise<LolzteamAccountsPageResult> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
+  const serverCurrency = opts?.serverCurrency || 'auto';
   const filters = opts?.filters;
   const page = Math.max(1, Math.floor(Number(opts?.page) || 1));
   const rawCountry = String(opts?.countryCode || '').trim();
@@ -1615,6 +1738,7 @@ export async function fetchLolzteamAccountsPage(
           premiumTrusted,
           originTrusted,
           targetMeta,
+          serverCurrency,
         ),
       );
     }
@@ -1655,6 +1779,7 @@ export async function fetchLolzteamCountries(
   marginPct: number,
   usdtRate: number,
   filters?: TgAccountFilters,
+  serverCurrency: ServerProviderCurrency = 'auto',
 ): Promise<ProviderCountryItem[]> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
   const filterSig = JSON.stringify({
@@ -1667,6 +1792,7 @@ export async function fetchLolzteamCountries(
     email: filters?.email || 'any',
     marginPct,
     usdtRate,
+    serverCurrency,
   });
 
   const cached = lztCountriesCache.get(filterSig);
@@ -1752,7 +1878,8 @@ export async function fetchLolzteamCountries(
     if (!itemMatchesLolzteamFilters(item, filters, usedFallback)) continue;
     const meta = extractItemCountryMeta(item);
     const groupKey = meta.iso || meta.code;
-    const finalPrice = computeInrPrice(item, marginPct, usdtRate);
+    const finalPrice = computeInrPrice(item, marginPct, usdtRate, serverCurrency);
+    if (finalPrice <= 0) continue;
     const prev = grouped.get(groupKey);
     if (!prev) {
       grouped.set(groupKey, {
@@ -1809,13 +1936,28 @@ export async function fetchLolzteamCountryAccounts(
   return pageRes.accounts;
 }
 
-export async function buyLolzteamTelegram(
+export interface VerifiedLolzteamQuote {
+  itemId: string;
+  rawPrice: number;
+  providerCostInr: number;
+  sellingPriceInr: number;
+  match: Record<string, unknown>;
+}
+
+/**
+ * Mandatory pre-buy live price resolver for Server 1 (Lolzteam / LZT Market).
+ * Always fetches live item price directly from the provider and verifies sellingPriceInr >= providerCostInr.
+ */
+export async function resolveLolzteamBuyQuote(
   baseUrl: string,
   token: string,
   countryCode: string,
+  marginPct: number,
+  usdtRate: number,
   filters?: TgAccountFilters,
   preferredItemId?: string,
-): Promise<{ itemId: string; phone: string; credentials: string }> {
+  serverCurrency: ServerProviderCurrency = 'auto',
+): Promise<VerifiedLolzteamQuote> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
   let itemId = preferredItemId ? String(preferredItemId).trim() : '';
   let match: Record<string, unknown> | undefined;
@@ -1829,41 +1971,95 @@ export async function buyLolzteamTelegram(
       throw new Error('No Telegram accounts available right now for the selected filters');
     }
     const targetKey = (targetMeta.iso || targetMeta.code).toUpperCase();
-    match = eligibleItems.find((i) => {
+    const countryMatches = eligibleItems.filter((i) => {
       const m = extractItemCountryMeta(i);
       return (m.iso || m.code).toUpperCase() === targetKey;
-    }) || eligibleItems[0];
+    });
+    const pool = countryMatches.length > 0 ? countryMatches : eligibleItems;
+    // Pick cheapest verified item so user gets best valid price
+    let bestItem: Record<string, unknown> | undefined;
+    let bestPrice = Infinity;
+    for (const candidate of pool) {
+      const p = computeLolzteamPricing(candidate, marginPct, usdtRate, serverCurrency);
+      if (p.rawPrice > 0 && p.sellingPriceInr > 0 && p.sellingPriceInr < bestPrice) {
+        bestPrice = p.sellingPriceInr;
+        bestItem = candidate;
+      }
+    }
+    match = bestItem;
     if (!match) {
       throw new Error('Selected country is out of stock for these filters. Please refresh and try again.');
     }
-    itemId = String(match.item_id);
+    itemId = String(match.item_id ?? match.account_id ?? match.id ?? '');
   } else {
     const infoRes = await callLolzteamJson(cleanUrl, token, `/${encodeURIComponent(itemId)}?currency=usd`, {
       method: 'GET',
       timeoutMs: 20000,
-      maxRetries: 2,
-    }).catch(() => null);
-    if (infoRes?.ok && infoRes.data.item && typeof infoRes.data.item === 'object') {
-      match = infoRes.data.item as Record<string, unknown>;
+      maxRetries: 3,
+    });
+    if (!infoRes.ok || !infoRes.data.item || typeof infoRes.data.item !== 'object') {
+      throw new Error('Selected account is no longer available. Please refresh and choose another account.');
     }
+    match = infoRes.data.item as Record<string, unknown>;
   }
 
-  const buyPayload: Record<string, unknown> = {};
-  if (match && match.price !== undefined && match.price !== null && Number.isFinite(Number(match.price))) {
-    buyPayload.price = Number(match.price);
+  const pricing = computeLolzteamPricing(match, marginPct, usdtRate, serverCurrency);
+  if (
+    !itemId ||
+    !Number.isFinite(pricing.rawPrice) ||
+    pricing.rawPrice <= 0 ||
+    !Number.isFinite(pricing.providerCostInr) ||
+    pricing.providerCostInr <= 0 ||
+    pricing.sellingPriceInr < Math.ceil(pricing.providerCostInr)
+  ) {
+    throw new Error('Unable to verify live price for this account. Please refresh and try again.');
   }
 
-  const buyCall = await callLolzteamJson(cleanUrl, token, `/${encodeURIComponent(itemId)}/fast-buy`, {
-    method: 'POST',
-    payload: buyPayload,
-    timeoutMs: 60000,
-    maxRetries: 6,
-  });
+  return {
+    itemId,
+    rawPrice: pricing.rawPrice,
+    providerCostInr: pricing.providerCostInr,
+    sellingPriceInr: pricing.sellingPriceInr,
+    match,
+  };
+}
+
+export async function buyLolzteamTelegram(
+  baseUrl: string,
+  token: string,
+  quote: VerifiedLolzteamQuote,
+): Promise<{ itemId: string; phone: string; credentials: string }> {
+  const cleanUrl = normalizeBaseUrl(baseUrl);
+  const { itemId, rawPrice, match } = quote;
+
+  if (!Number.isFinite(rawPrice) || rawPrice <= 0) {
+    throw new Error('Unable to verify live price for this account. Please refresh and try again.');
+  }
+
+  // Always pass exact verified live price AND currency=usd so provider rejects if seller raised price
+  const buyPayload: Record<string, unknown> = {
+    price: rawPrice,
+  };
+
+  const buyCall = await callLolzteamJson(
+    cleanUrl,
+    token,
+    `/${encodeURIComponent(itemId)}/fast-buy?currency=usd`,
+    {
+      method: 'POST',
+      payload: buyPayload,
+      timeoutMs: 60000,
+      maxRetries: 6,
+    },
+  );
 
   if (!buyCall.ok) {
     const errLower = buyCall.errorText.toLowerCase();
     if (/not enough|insufficient|balance/.test(errLower)) {
       throw new Error('Service temporarily unavailable. Please try again later or contact support.');
+    }
+    if (/price|cost|changed/.test(errLower)) {
+      throw new Error('Account price just changed. Please refresh and try again.');
     }
     throw new Error('Selected account is no longer available. Please refresh and choose another account.');
   }
@@ -2038,8 +2234,116 @@ export async function resetLolzteamAuthorizations(
 }
 
 // ============================================================
-// SERVER 2 & 3: OTP SMS API
+// SERVER 2 & 3: OTP SMS API (ZERO-LOSS SERVER-LEVEL CURRENCY)
 // ============================================================
+const tigerCurrencyCache = new Map<string, { ts: number; currency: 'USD' | 'RUB' | 'INR' | 'EUR' }>();
+const TIGER_CURRENCY_CACHE_TTL_MS = 10 * 60 * 1000;
+
+export function clearProviderCurrencyCaches(): void {
+  tigerCurrencyCache.clear();
+  lztCountriesCache.clear();
+  lztBatchCache.clear();
+  smmCurrencyCache.clear();
+  smmServicesCache.clear();
+}
+
+/**
+ * Detects an OTP SMS server's billing currency at the WHOLE-CATALOG level (never per-row!).
+ * Previously, checking `rawCost < 5` per row caused any $5+ country on a USD API to be misread as 5 RUB (₹5.25 -> ₹9)!
+ * Now: if the catalog contains sub-$1.50 entries or median < 5, the ENTIRE server is locked to USD (so $5, $10, $50 all multiply by usdtRate!).
+ * When uncertain, always fails safe to USD so zero loss can ever occur.
+ */
+function inferCatalogCurrencyFromPrices(
+  pricesJson: Record<string, Record<string, { cost?: number | string; price?: number | string; count?: number | string }>>,
+): 'USD' | 'RUB' | null {
+  const costs: number[] = [];
+  for (const svcMap of Object.values(pricesJson)) {
+    if (!svcMap || typeof svcMap !== 'object') continue;
+    for (const entry of Object.values(svcMap)) {
+      const c = Number(entry?.cost ?? entry?.price ?? 0);
+      if (Number.isFinite(c) && c > 0) costs.push(c);
+    }
+  }
+  if (costs.length < 5) return null;
+  costs.sort((a, b) => a - b);
+  const minCost = costs[0];
+  const medianCost = costs[Math.floor(costs.length / 2)];
+  const subTwoRatio = costs.filter((c) => c < 2).length / costs.length;
+
+  // On any USD SMS API, cheap countries cost $0.05–$1.50; on RUB/INR APIs, minimum is >= 3 and median >= 10
+  if (minCost < 1.5 || medianCost < 5 || subTwoRatio >= 0.12) {
+    return 'USD';
+  }
+  if (minCost >= 3 && medianCost >= 10 && subTwoRatio < 0.05) {
+    return 'RUB';
+  }
+  return 'USD';
+}
+
+async function resolveTigerServerCurrency(
+  cleanUrl: string,
+  apiKey: string,
+  configured: ServerProviderCurrency = 'auto',
+  samplePricesJson?: Record<
+    string,
+    Record<string, { cost?: number | string; price?: number | string; count?: number | string }>
+  >,
+): Promise<'USD' | 'RUB' | 'INR' | 'EUR'> {
+  if (configured && configured !== 'auto') return configured;
+
+  const cacheKey = `${cleanUrl}|${apiKey.slice(-8)}`;
+  const cached = tigerCurrencyCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < TIGER_CURRENCY_CACHE_TTL_MS) {
+    return cached.currency;
+  }
+
+  let inferred = samplePricesJson ? inferCatalogCurrencyFromPrices(samplePricesJson) : null;
+  if (!inferred) {
+    try {
+      const fullRes = await fetch(
+        `${cleanUrl}/stubs/handler_api.php?api_key=${encodeURIComponent(apiKey)}&action=getPrices`,
+        { signal: AbortSignal.timeout(10000) },
+      );
+      if (fullRes.ok) {
+        const fullJson = (await fullRes.json()) as Record<
+          string,
+          Record<string, { cost?: number | string; price?: number | string; count?: number | string }>
+        >;
+        if (fullJson && typeof fullJson === 'object' && !Array.isArray(fullJson)) {
+          inferred = inferCatalogCurrencyFromPrices(fullJson);
+        }
+      }
+    } catch {
+      // Fail safe to USD below
+    }
+  }
+
+  // Always fail-safe to USD if ambiguous — never risk undercharging by 90x!
+  const finalCurrency: 'USD' | 'RUB' = inferred || 'USD';
+  tigerCurrencyCache.set(cacheKey, { ts: Date.now(), currency: finalCurrency });
+  return finalCurrency;
+}
+
+export function computeTigerPricing(
+  rawCost: number,
+  serverCurrency: 'USD' | 'RUB' | 'INR' | 'EUR',
+  marginPct: number,
+  usdtRate: number,
+): { providerCostInr: number; sellingPriceInr: number } {
+  if (!Number.isFinite(rawCost) || rawCost <= 0) {
+    return { providerCostInr: 0, sellingPriceInr: 0 };
+  }
+  const safeMargin = getSafeMarginPct(marginPct);
+  const providerCostInr = convertCurrencyToInr(rawCost, serverCurrency, usdtRate);
+  const minBreakEven = Math.ceil(providerCostInr);
+  const withMargin = Math.ceil(providerCostInr * (1 + safeMargin / 100));
+  const sellingPriceInr = Math.max(5, minBreakEven, withMargin);
+  return {
+    providerCostInr: Number(providerCostInr.toFixed(2)),
+    sellingPriceInr,
+  };
+}
+
 export async function testTigerSms(baseUrl: string, apiKey: string): Promise<{ ok: boolean; detail: string }> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
   const url = `${cleanUrl}/stubs/handler_api.php?api_key=${encodeURIComponent(apiKey)}&action=getBalance`;
@@ -2057,6 +2361,7 @@ export async function fetchTigerServices(
   apiKey: string,
   marginPct: number,
   usdtRate: number,
+  configuredCurrency: ServerProviderCurrency = 'auto',
 ): Promise<ProviderAppItem[]> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
   const [servicesRes, pricesRes] = await Promise.all([
@@ -2123,24 +2428,35 @@ export async function fetchTigerServices(
     }
   }
 
-  // 2. Parse getPrices across all countries to populate stock & starting price
+  // 2. Parse getPrices across all countries using server-level currency (NEVER per-row < 5!)
   if (pricesRes && pricesRes.ok) {
     try {
       const pricesJson = (await pricesRes.json()) as Record<
         string,
-        Record<string, { cost?: number | string; count?: number | string }>
+        Record<string, { cost?: number | string; price?: number | string; count?: number | string }>
       >;
       if (pricesJson && typeof pricesJson === 'object' && !Array.isArray(pricesJson)) {
+        const serverCurrency = await resolveTigerServerCurrency(
+          cleanUrl,
+          apiKey,
+          configuredCurrency,
+          pricesJson,
+        );
         for (const svcMap of Object.values(pricesJson)) {
           if (!svcMap || typeof svcMap !== 'object') continue;
           for (const [rawCode, entry] of Object.entries(svcMap)) {
             const code = rawCode.trim().toLowerCase();
             const count = Number(entry?.count || 0);
-            const rawCost = Number(entry?.cost || 0);
-            if (!code || count <= 0) continue;
+            const rawCost = Number(entry?.cost ?? entry?.price ?? 0);
+            if (!code || count <= 0 || !Number.isFinite(rawCost) || rawCost <= 0) continue;
 
-            const inrBase = rawCost < 5 ? rawCost * (usdtRate || 92) : rawCost * 1.05;
-            const finalPrice = Math.max(5, Math.ceil(inrBase * (1 + (marginPct || 0) / 100)));
+            const { sellingPriceInr: finalPrice } = computeTigerPricing(
+              rawCost,
+              serverCurrency,
+              marginPct,
+              usdtRate,
+            );
+            if (finalPrice <= 0) continue;
 
             const existing = serviceMap.get(code);
             if (!existing) {
@@ -2233,6 +2549,7 @@ export async function fetchTigerCountries(
   serviceCode: string,
   marginPct: number,
   usdtRate: number,
+  configuredCurrency: ServerProviderCurrency = 'auto',
 ): Promise<ProviderCountryItem[]> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
   const resolvedService =
@@ -2295,6 +2612,13 @@ export async function fetchTigerCountries(
     throw lastErr instanceof Error ? lastErr : new Error('Invalid country price response');
   }
 
+  const serverCurrency = await resolveTigerServerCurrency(
+    cleanUrl,
+    apiKey,
+    configuredCurrency,
+    pricesJson,
+  );
+
   const countriesRes = await countriesResPromise;
   const countryNames: Record<string, string> = {};
   const countryRetry: Record<string, boolean> = {};
@@ -2327,8 +2651,14 @@ export async function fetchTigerCountries(
       (resolvedService.toLowerCase() === 'wa' ? svcMap.wa || svcMap.whatsapp || svcMap.wb : undefined);
     if (!entry || Number(entry.count || 0) <= 0) continue;
     const rawCost = Number(entry.cost ?? entry.price ?? 0) || 0;
-    const inrBase = rawCost < 5 ? rawCost * (usdtRate || 92) : rawCost * 1.05;
-    const finalPrice = Math.max(5, Math.ceil(inrBase * (1 + (marginPct || 0) / 100)));
+    if (rawCost <= 0) continue;
+    const { sellingPriceInr: finalPrice } = computeTigerPricing(
+      rawCost,
+      serverCurrency,
+      marginPct,
+      usdtRate,
+    );
+    if (finalPrice <= 0) continue;
     const meta = resolveCountryMeta({
       code: countryId,
       name: countryNames[countryId],
@@ -2348,19 +2678,137 @@ export async function fetchTigerCountries(
   return out.sort((a, b) => a.price - b.price);
 }
 
-export async function buyTigerNumber(
+export interface VerifiedTigerQuote {
+  resolvedService: string;
+  countryId: string;
+  rawCost: number;
+  serverCurrency: 'USD' | 'RUB' | 'INR' | 'EUR';
+  providerCostInr: number;
+  sellingPriceInr: number;
+}
+
+/**
+ * Mandatory pre-buy live price resolver for Server 2 & 3 (Tiger SMS / SMS-Activate).
+ * Verifies live stock & exact raw cost directly from the provider and enforces zero-loss selling price.
+ */
+export async function resolveTigerBuyQuote(
   baseUrl: string,
   apiKey: string,
   serviceCode: string,
   countryId: string,
-): Promise<{ activationId: string; phone: string }> {
+  marginPct: number,
+  usdtRate: number,
+  configuredCurrency: ServerProviderCurrency = 'auto',
+): Promise<VerifiedTigerQuote> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
   const resolvedService =
     serviceCode.toLowerCase() === 'wa' ? await resolveTigerWaService(cleanUrl, apiKey, 'wa') : serviceCode;
-  const url = `${cleanUrl}/stubs/handler_api.php?api_key=${encodeURIComponent(apiKey)}&action=getNumber&service=${encodeURIComponent(resolvedService)}&country=${encodeURIComponent(countryId)}`;
+
+  const tryFetch = async (action: 'getPrices' | 'getPricesV3', withCountry: boolean) => {
+    const qs = new URLSearchParams({ api_key: apiKey, action, service: resolvedService });
+    if (withCountry) qs.set('country', countryId);
+    const res = await fetch(`${cleanUrl}/stubs/handler_api.php?${qs.toString()}`, {
+      signal: AbortSignal.timeout(12000),
+    });
+    const text = await res.text();
+    const parsed = JSON.parse(text) as Record<
+      string,
+      Record<string, { cost?: number | string; price?: number | string; count?: number | string }>
+    >;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Invalid live price response');
+    }
+    return parsed;
+  };
+
+  let pricesJson: Record<
+    string,
+    Record<string, { cost?: number | string; price?: number | string; count?: number | string }>
+  > | null = null;
+  for (const [action, withCountry] of [
+    ['getPrices', true],
+    ['getPricesV3', true],
+    ['getPrices', false],
+  ] as const) {
+    try {
+      const candidate = await tryFetch(action, withCountry);
+      if (candidate[countryId]) {
+        pricesJson = candidate;
+        break;
+      }
+    } catch {
+      // try next variant
+    }
+  }
+
+  const svcMap = pricesJson?.[countryId];
+  const entry = svcMap
+    ? svcMap[resolvedService] ||
+      svcMap[serviceCode] ||
+      (resolvedService.toLowerCase() === 'wa' ? svcMap.wa || svcMap.whatsapp || svcMap.wb : undefined)
+    : undefined;
+
+  if (!entry || Number(entry.count || 0) <= 0) {
+    throw new Error('Currently out of stock for this country. Please choose another country.');
+  }
+
+  const rawCost = Number(entry.cost ?? entry.price ?? 0);
+  if (!Number.isFinite(rawCost) || rawCost <= 0) {
+    throw new Error('Unable to verify live price right now. Please refresh and try again.');
+  }
+
+  const serverCurrency = await resolveTigerServerCurrency(
+    cleanUrl,
+    apiKey,
+    configuredCurrency,
+    pricesJson || undefined,
+  );
+  const { providerCostInr, sellingPriceInr } = computeTigerPricing(
+    rawCost,
+    serverCurrency,
+    marginPct,
+    usdtRate,
+  );
+
+  if (
+    !Number.isFinite(providerCostInr) ||
+    providerCostInr <= 0 ||
+    sellingPriceInr < Math.ceil(providerCostInr)
+  ) {
+    throw new Error('Unable to verify safe live price right now. Please try again later.');
+  }
+
+  return {
+    resolvedService,
+    countryId,
+    rawCost,
+    serverCurrency,
+    providerCostInr,
+    sellingPriceInr,
+  };
+}
+
+export async function buyTigerNumber(
+  baseUrl: string,
+  apiKey: string,
+  quote: VerifiedTigerQuote,
+): Promise<{ activationId: string; phone: string }> {
+  const cleanUrl = normalizeBaseUrl(baseUrl);
+  // Always pass maxPrice = exact verified live rawCost so the provider REJECTS if price spiked!
+  const qs = new URLSearchParams({
+    api_key: apiKey,
+    action: 'getNumber',
+    service: quote.resolvedService,
+    country: quote.countryId,
+    maxPrice: String(quote.rawCost),
+  });
+  const url = `${cleanUrl}/stubs/handler_api.php?${qs.toString()}`;
   const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
   const text = (await res.text()).trim();
   if (!text.startsWith('ACCESS_NUMBER:')) {
+    if (/WRONG_MAX_PRICE|MAX_PRICE/i.test(text)) {
+      throw new Error('Live price just changed. Please refresh and try again.');
+    }
     throw new Error(text || 'Number unavailable for this selection');
   }
   const [, activationId, phone] = text.split(':');
@@ -2438,9 +2886,15 @@ export async function cancelTigerOtp(
 }
 
 // ============================================================
-// SMM PANEL v2 API
+// SMM PANEL v2 API (WITH LIVE COST & CURRENCY ZERO-LOSS GUARD)
 // ============================================================
-export async function testSmmPanel(baseUrl: string, apiKey: string): Promise<{ ok: boolean; detail: string }> {
+const smmCurrencyCache = new Map<string, { ts: number; currency: 'USD' | 'RUB' | 'INR' | 'EUR' }>();
+const smmServicesCache = new Map<string, { ts: number; services: RemoteSmmService[] }>();
+
+export async function testSmmPanel(
+  baseUrl: string,
+  apiKey: string,
+): Promise<{ ok: boolean; detail: string; currency?: 'USD' | 'RUB' | 'INR' | 'EUR' }> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
   const body = new URLSearchParams({ key: apiKey, action: 'balance' });
   const res = await fetch(cleanUrl, {
@@ -2453,7 +2907,30 @@ export async function testSmmPanel(baseUrl: string, apiKey: string): Promise<{ o
   if (!res.ok || data.error) {
     throw new Error(data.error || `SMM HTTP ${res.status}`);
   }
-  return { ok: true, detail: `Connected · Balance: ${data.balance ?? '0'} ${data.currency ?? ''}`.trim() };
+  const rawCurr = String(data.currency || '').trim().toUpperCase();
+  const currency: 'USD' | 'RUB' | 'INR' | 'EUR' =
+    rawCurr === 'INR' ? 'INR' : rawCurr === 'RUB' ? 'RUB' : rawCurr === 'EUR' ? 'EUR' : 'USD';
+  smmCurrencyCache.set(`${cleanUrl}|${apiKey.slice(-8)}`, { ts: Date.now(), currency });
+  return { ok: true, detail: `Connected · Balance: ${data.balance ?? '0'} ${data.currency ?? ''}`.trim(), currency };
+}
+
+export async function resolveSmmPanelCurrency(
+  baseUrl: string,
+  apiKey: string,
+): Promise<'USD' | 'RUB' | 'INR' | 'EUR'> {
+  const cleanUrl = normalizeBaseUrl(baseUrl);
+  const cacheKey = `${cleanUrl}|${apiKey.slice(-8)}`;
+  const cached = smmCurrencyCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < 5 * 60 * 1000) {
+    return cached.currency;
+  }
+  try {
+    const info = await testSmmPanel(cleanUrl, apiKey);
+    return info.currency || 'USD';
+  } catch {
+    // Always fail safe to USD so zero loss occurs
+    return 'USD';
+  }
 }
 
 export interface RemoteSmmService {
@@ -2467,6 +2944,7 @@ export interface RemoteSmmService {
 
 export async function fetchSmmPanelServices(baseUrl: string, apiKey: string): Promise<RemoteSmmService[]> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
+  const cacheKey = `${cleanUrl}|${apiKey.slice(-8)}`;
   const body = new URLSearchParams({ key: apiKey, action: 'services' });
   const res = await fetch(cleanUrl, {
     method: 'POST',
@@ -2479,7 +2957,7 @@ export async function fetchSmmPanelServices(baseUrl: string, apiKey: string): Pr
     const errMsg = data && !Array.isArray(data) ? data.error : undefined;
     throw new Error(errMsg || `HTTP ${res.status}`);
   }
-  return data.map((s) => ({
+  const parsed = data.map((s) => ({
     service: Number(s.service),
     name: String(s.name || `Service ${s.service}`),
     rate: Number(s.rate || 0),
@@ -2487,6 +2965,32 @@ export async function fetchSmmPanelServices(baseUrl: string, apiKey: string): Pr
     max: Number(s.max || 10000),
     category: String(s.category || ''),
   }));
+  smmServicesCache.set(cacheKey, { ts: Date.now(), services: parsed });
+  return parsed;
+}
+
+export async function verifySmmOrderCostInr(
+  baseUrl: string,
+  apiKey: string,
+  serviceId: number,
+  quantity: number,
+  usdtRate: number,
+): Promise<{ providerCostInr: number; currency: 'USD' | 'RUB' | 'INR' | 'EUR'; remoteRate: number }> {
+  const cleanUrl = normalizeBaseUrl(baseUrl);
+  const cacheKey = `${cleanUrl}|${apiKey.slice(-8)}`;
+  let services = smmServicesCache.get(cacheKey);
+  if (!services || Date.now() - services.ts > 60_000) {
+    const fresh = await fetchSmmPanelServices(cleanUrl, apiKey);
+    services = { ts: Date.now(), services: fresh };
+  }
+  const remoteSvc = services.services.find((s) => s.service === serviceId);
+  if (!remoteSvc || !Number.isFinite(remoteSvc.rate) || remoteSvc.rate <= 0) {
+    throw new Error('This service is temporarily unavailable. Please try again later.');
+  }
+  const currency = await resolveSmmPanelCurrency(cleanUrl, apiKey);
+  const costPer1000Inr = convertCurrencyToInr(remoteSvc.rate, currency, usdtRate);
+  const providerCostInr = Number(((quantity / 1000) * costPer1000Inr).toFixed(2));
+  return { providerCostInr, currency, remoteRate: remoteSvc.rate };
 }
 
 export async function placeSmmPanelOrder(

@@ -13,6 +13,7 @@ import {
   PublicMaintenanceStatus,
   PublicStoreState,
   ServerFilterState,
+  ServerProviderCurrency,
   SmmService,
   StockItem,
   StorePage,
@@ -242,7 +243,10 @@ interface StoreContextValue {
   toggleAdminPermission: (id: number, key: AdminPermissionKey) => Promise<void>;
   changeAdminPassword: (id: number, password: string) => Promise<void>;
   removeAdminAccount: (id: number) => Promise<void>;
-  saveServerConfig: (no: 1 | 2 | 3, patch: { url?: string; key?: string; margin?: number; lowbal?: number }) => Promise<void>;
+  saveServerConfig: (
+    no: 1 | 2 | 3,
+    patch: { url?: string; key?: string; margin?: number; lowbal?: number; currency?: ServerProviderCurrency },
+  ) => Promise<void>;
   testServerConfig: (no: 1 | 2 | 3, draft?: { url?: string; key?: string }) => Promise<void>;
   removeServerConfig: (no: 1 | 2 | 3) => Promise<void>;
   saveSmmApi: (url: string, key?: string) => Promise<void>;
@@ -1977,7 +1981,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const saveServerConfig = useCallback(
-    async (no: 1 | 2 | 3, patch: { url?: string; key?: string; margin?: number; lowbal?: number }) => {
+    async (
+      no: 1 | 2 | 3,
+      patch: { url?: string; key?: string; margin?: number; lowbal?: number; currency?: ServerProviderCurrency },
+    ) => {
       await adminMutate(`/api/admin/servers/${no}`, 'PUT', patch, `Server ${no} settings saved`);
     },
     [adminMutate],

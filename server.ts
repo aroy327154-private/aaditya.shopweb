@@ -30,6 +30,7 @@ import {
   saveDb,
   type ServerDeposit,
   type ServerOrder,
+  type ServerProviderCurrency,
   type ServerTicket,
   type ServerTicketMessage,
   type ServerUser,
@@ -39,6 +40,8 @@ import {
   buyTigerNumber,
   cancelTigerOtp,
   checkTigerOtp,
+  clearProviderCurrencyCaches,
+  convertCurrencyToInr,
   fetchLolzteamAccountsPage,
   fetchLolzteamCountries,
   fetchLolzteamLoginCode,
@@ -50,10 +53,14 @@ import {
   placeSmmPanelOrder,
   resetLolzteamAuthorizations,
   resolveCountryMeta,
+  resolveLolzteamBuyQuote,
+  resolveSmmPanelCurrency,
+  resolveTigerBuyQuote,
   retryTigerOtp,
   testLolzteam,
   testSmmPanel,
   testTigerSms,
+  verifySmmOrderCostInr,
   type ProviderCountryItem,
   type ProviderTgAccount,
   type TgAccountFilters,
@@ -569,6 +576,15 @@ function sanitizeUserServiceError(err: unknown, fallback: string): string {
   if (/no_numbers|no_activation|no telegram accounts|out of stock|no longer available/i.test(lower)) {
     return 'Currently out of stock for this country. Please choose another country.';
   }
+  if (/price.*(changed|updated)|wrong_max_price|max_price/i.test(lower)) {
+    return 'Live price just updated. Please refresh and try again.';
+  }
+  if (/unable to verify.*price|safe live price/i.test(lower)) {
+    return 'Unable to verify live price right now. Please refresh and try again.';
+  }
+  if (/insufficient wallet balance/i.test(lower)) {
+    return 'Insufficient wallet balance';
+  }
   if (/no_balance|insufficient|balance/i.test(lower)) {
     return 'Service temporarily unavailable. Please try again later or contact support.';
   }
@@ -759,7 +775,13 @@ app.get('/api/providers/apps', async (req, res) => {
   }
 
   try {
-    const apps = await fetchTigerServices(srv.url, apiKey, srv.margin, db.settings.usdtRate);
+    const apps = await fetchTigerServices(
+      srv.url,
+      apiKey,
+      srv.margin,
+      db.settings.usdtRate,
+      srv.currency || 'auto',
+    );
     return res.json({ apps, configured: true });
   } catch (err) {
     return res.status(502).json({
@@ -875,10 +897,24 @@ app.get('/api/providers/countries', async (req, res) => {
   if (srv.url && apiKey) {
     try {
       if (serverNo === 1) {
-        const apiItems = await fetchLolzteamCountries(srv.url, apiKey, srv.margin, db.settings.usdtRate, filters);
+        const apiItems = await fetchLolzteamCountries(
+          srv.url,
+          apiKey,
+          srv.margin,
+          db.settings.usdtRate,
+          filters,
+          srv.currency || 'auto',
+        );
         items.push(...apiItems);
       } else {
-        const apiItems = await fetchTigerCountries(srv.url, apiKey, appCode, srv.margin, db.settings.usdtRate);
+        const apiItems = await fetchTigerCountries(
+          srv.url,
+          apiKey,
+          appCode,
+          srv.margin,
+          db.settings.usdtRate,
+          srv.currency || 'auto',
+        );
         items.push(...apiItems);
       }
     } catch (err) {
@@ -1020,6 +1056,7 @@ app.get('/api/providers/tg-accounts', async (req, res) => {
           page,
           pmin,
           pmax,
+          serverCurrency: srv.currency || 'auto',
         },
       );
       apiAccounts = apiRes.accounts;
@@ -1112,19 +1149,15 @@ app.post('/api/orders/buy', async (req, res) => {
   };
 
   const filters = parseTgFilters((rawFilters || {}) as Record<string, unknown>);
-  const orderPrice = Number(price);
-  if (!Number.isFinite(orderPrice) || orderPrice <= 0) {
-    return res.status(400).json({ error: 'Invalid price' });
-  }
-  if (user.balance < orderPrice) {
-    return res.status(400).json({ error: 'Insufficient wallet balance' });
-  }
+  // Client price is ONLY used as an optional drift/tamper cap — NEVER trusted as authoritative!
+  const clientDisplayedPrice = Number(price);
+  const hasClientCap = Number.isFinite(clientDisplayedPrice) && clientDisplayedPrice > 0;
 
   inFlightUserBuys.add(user.id);
   try {
     const db = getDb();
 
-    // Manual stock purchase for Server 1
+    // Manual stock purchase for Server 1 (server-authoritative stockItem.price)
     if (server === 1 && source === 'manual') {
       const stockItem = stockId
         ? db.stock.find((s) => s.id === stockId && s.available)
@@ -1136,6 +1169,14 @@ app.post('/api/orders/buy', async (req, res) => {
           );
       if (!stockItem) {
         return res.status(409).json({ error: 'Selected account is no longer available' });
+      }
+      if (!Number.isFinite(stockItem.price) || stockItem.price <= 0) {
+        return res.status(400).json({ error: 'Selected account price is currently unavailable' });
+      }
+      if (hasClientCap && stockItem.price > clientDisplayedPrice + 2) {
+        return res.status(409).json({
+          error: `Account price updated to ₹${stockItem.price}. Please refresh and try again.`,
+        });
       }
       if (user.balance < stockItem.price) {
         return res.status(400).json({ error: 'Insufficient wallet balance' });
@@ -1178,20 +1219,66 @@ app.post('/api/orders/buy', async (req, res) => {
       return res.status(400).json({ error: 'This service is currently unavailable. Please try again later.' });
     }
 
-    // Reserve balance BEFORE calling external provider to prevent concurrent double-spend
-    user.balance = Number((user.balance - orderPrice).toFixed(2));
-    saveDb();
+    // =========================================================================
+    // MANDATORY SERVER-SIDE LIVE PRICE & ZERO-LOSS VERIFICATION BEFORE BUYING
+    // =========================================================================
+    if (server === 1) {
+      let quote;
+      try {
+        quote = await resolveLolzteamBuyQuote(
+          srv.url,
+          apiKey,
+          countryCode,
+          srv.margin,
+          db.settings.usdtRate,
+          filters,
+          itemId,
+          srv.currency || 'auto',
+        );
+      } catch (err) {
+        return res.status(409).json({
+          error: sanitizeUserServiceError(err, 'Unable to verify live price right now. Please refresh and try again.'),
+        });
+      }
 
-    try {
-      if (server === 1) {
-        const purchased = await buyLolzteamTelegram(srv.url, apiKey, countryCode, filters, itemId);
+      // Hard zero-loss gate: NEVER proceed if selling price is below live provider cost in INR
+      if (
+        !Number.isFinite(quote.sellingPriceInr) ||
+        quote.sellingPriceInr <= 0 ||
+        !Number.isFinite(quote.providerCostInr) ||
+        quote.providerCostInr <= 0 ||
+        quote.sellingPriceInr < Math.ceil(quote.providerCostInr)
+      ) {
+        return res.status(400).json({
+          error: 'Unable to verify safe live price for this account. Please refresh and try again.',
+        });
+      }
+
+      // Drift / price-tamper protection: abort before charging or buying if live price exceeded displayed price
+      if (hasClientCap && quote.sellingPriceInr > clientDisplayedPrice + 2) {
+        return res.status(409).json({
+          error: `Account price updated to ₹${quote.sellingPriceInr}. Please refresh and try again.`,
+        });
+      }
+
+      const finalChargeInr = quote.sellingPriceInr;
+      if (user.balance < finalChargeInr) {
+        return res.status(400).json({ error: 'Insufficient wallet balance' });
+      }
+
+      // Reserve exact verified balance BEFORE calling upstream buy API
+      user.balance = Number((user.balance - finalChargeInr).toFixed(2));
+      saveDb();
+
+      try {
+        const purchased = await buyLolzteamTelegram(srv.url, apiKey, quote);
         const order: ServerOrder = {
           id: `T-${Date.now().toString(36).slice(-5).toUpperCase()}`,
           userId: user.id,
           kind: 'TG',
           country: countryName,
           phone: purchased.phone,
-          price: orderPrice,
+          price: finalChargeInr,
           status: 'DONE',
           credentials: purchased.credentials,
           provider: 'lolzteam',
@@ -1201,16 +1288,70 @@ app.post('/api/orders/buy', async (req, res) => {
         db.orders.unshift(order);
         saveDb();
         return res.json({ order: sanitizeOrderForUser(order), state: getPublicUserPayload(user) });
-      } else {
-        const svc = serviceCode || (server === 2 ? 'wa' : 'tg');
-        const issued = await buyTigerNumber(srv.url, apiKey, svc, countryCode);
+      } catch (err) {
+        user.balance = Number((user.balance + finalChargeInr).toFixed(2));
+        saveDb();
+        return res.status(502).json({
+          error: sanitizeUserServiceError(err, 'Unable to complete order right now. Please try again.'),
+        });
+      }
+    } else {
+      const svc = serviceCode || (server === 2 ? 'wa' : 'tg');
+      let quote;
+      try {
+        quote = await resolveTigerBuyQuote(
+          srv.url,
+          apiKey,
+          svc,
+          countryCode,
+          srv.margin,
+          db.settings.usdtRate,
+          srv.currency || 'auto',
+        );
+      } catch (err) {
+        return res.status(409).json({
+          error: sanitizeUserServiceError(err, 'Unable to verify live price right now. Please refresh and try again.'),
+        });
+      }
+
+      // Hard zero-loss gate: NEVER proceed if selling price is below live provider cost in INR
+      if (
+        !Number.isFinite(quote.sellingPriceInr) ||
+        quote.sellingPriceInr <= 0 ||
+        !Number.isFinite(quote.providerCostInr) ||
+        quote.providerCostInr <= 0 ||
+        quote.sellingPriceInr < Math.ceil(quote.providerCostInr)
+      ) {
+        return res.status(400).json({
+          error: 'Unable to verify safe live price right now. Please refresh and try again.',
+        });
+      }
+
+      // Drift / price-tamper protection: abort before charging or buying if live price exceeded displayed price
+      if (hasClientCap && quote.sellingPriceInr > clientDisplayedPrice + 2) {
+        return res.status(409).json({
+          error: `Live price updated to ₹${quote.sellingPriceInr}. Please refresh and try again.`,
+        });
+      }
+
+      const finalChargeInr = quote.sellingPriceInr;
+      if (user.balance < finalChargeInr) {
+        return res.status(400).json({ error: 'Insufficient wallet balance' });
+      }
+
+      // Reserve exact verified balance BEFORE calling upstream buy API (with maxPrice cap!)
+      user.balance = Number((user.balance - finalChargeInr).toFixed(2));
+      saveDb();
+
+      try {
+        const issued = await buyTigerNumber(srv.url, apiKey, quote);
         const order: ServerOrder = {
           id: `${server === 2 ? 'W' : 'A'}-${Date.now().toString(36).slice(-5).toUpperCase()}`,
           userId: user.id,
           kind: server === 2 ? 'WhatsApp' : 'AppOTP',
           country: countryName,
           phone: issued.phone,
-          price: orderPrice,
+          price: finalChargeInr,
           status: 'WAIT_CODE',
           provider: 'tiger',
           activationId: issued.activationId,
@@ -1219,14 +1360,13 @@ app.post('/api/orders/buy', async (req, res) => {
         db.orders.unshift(order);
         saveDb();
         return res.json({ order: sanitizeOrderForUser(order), state: getPublicUserPayload(user) });
+      } catch (err) {
+        user.balance = Number((user.balance + finalChargeInr).toFixed(2));
+        saveDb();
+        return res.status(502).json({
+          error: sanitizeUserServiceError(err, 'Unable to complete order right now. Please try again.'),
+        });
       }
-    } catch (err) {
-      // Cleanly restore reserved balance on provider failure
-      user.balance = Number((user.balance + orderPrice).toFixed(2));
-      saveDb();
-      return res.status(502).json({
-        error: sanitizeUserServiceError(err, 'Unable to complete order right now. Please try again.'),
-      });
     }
   } finally {
     inFlightUserBuys.delete(user.id);
@@ -1476,27 +1616,38 @@ app.post('/api/orders/digital', (req, res) => {
   const user = requireUser(req, res);
   if (!user) return;
   if (user.frozen) return res.status(403).json({ error: 'Your wallet is currently frozen' });
+  if (inFlightUserBuys.has(user.id)) {
+    return res.status(409).json({ error: 'Another order is already being processed. Please wait a moment.' });
+  }
 
   const productId = Number((req.body as { productId?: number }).productId);
   const db = getDb();
   const product = db.digital.find((p) => p.id === productId && p.active);
   if (!product) return res.status(404).json({ error: 'Product unavailable' });
+  if (!Number.isFinite(product.price) || product.price <= 0) {
+    return res.status(400).json({ error: 'Product price is currently unavailable' });
+  }
   if (user.balance < product.price) return res.status(400).json({ error: 'Insufficient wallet balance' });
 
-  user.balance = Number((user.balance - product.price).toFixed(2));
-  const order: ServerOrder = {
-    id: `DIG-${Date.now().toString(36).slice(-5).toUpperCase()}`,
-    userId: user.id,
-    kind: 'Digital',
-    name: product.name,
-    phone: 'Delivered to account & email',
-    price: product.price,
-    status: 'DELIVERED',
-    date: nowTimestamp(),
-  };
-  db.orders.unshift(order);
-  saveDb();
-  return res.json({ order: sanitizeOrderForUser(order), state: getPublicUserPayload(user) });
+  inFlightUserBuys.add(user.id);
+  try {
+    user.balance = Number((user.balance - product.price).toFixed(2));
+    const order: ServerOrder = {
+      id: `DIG-${Date.now().toString(36).slice(-5).toUpperCase()}`,
+      userId: user.id,
+      kind: 'Digital',
+      name: product.name,
+      phone: 'Delivered to account & email',
+      price: product.price,
+      status: 'DELIVERED',
+      date: nowTimestamp(),
+    };
+    db.orders.unshift(order);
+    saveDb();
+    return res.json({ order: sanitizeOrderForUser(order), state: getPublicUserPayload(user) });
+  } finally {
+    inFlightUserBuys.delete(user.id);
+  }
 });
 
 app.post('/api/orders/smm', async (req, res) => {
@@ -1516,11 +1667,14 @@ app.post('/api/orders/smm', async (req, res) => {
   const svc = db.smm.services.find((s) => s.id === Number(serviceId));
   if (!svc) return res.status(404).json({ error: 'SMM service not found' });
   if (!cleanLink) return res.status(400).json({ error: 'Target link or username is required' });
-  if (!qty || qty < svc.min || qty > svc.max) {
+  if (!qty || !Number.isInteger(qty) || qty < svc.min || qty > svc.max) {
     return res.status(400).json({ error: `Quantity must be between ${svc.min} and ${svc.max}` });
   }
 
   const total = Number(((qty / 1000) * svc.rate).toFixed(2));
+  if (!Number.isFinite(total) || total <= 0) {
+    return res.status(400).json({ error: 'This service price is currently updating. Please try again later.' });
+  }
   if (user.balance < total) return res.status(400).json({ error: 'Insufficient wallet balance' });
 
   if (!db.smm.url || !db.smm.key) {
@@ -1528,10 +1682,30 @@ app.post('/api/orders/smm', async (req, res) => {
   }
 
   inFlightUserBuys.add(user.id);
-  user.balance = Number((user.balance - total).toFixed(2));
-  saveDb();
-
+  let balanceReserved = false;
   try {
+    // MANDATORY ZERO-LOSS CHECK: Verify live upstream SMM provider cost in INR before placing order
+    const costCheck = await verifySmmOrderCostInr(
+      db.smm.url,
+      db.smm.key,
+      svc.id,
+      qty,
+      db.settings.usdtRate,
+    );
+    if (
+      !Number.isFinite(costCheck.providerCostInr) ||
+      costCheck.providerCostInr <= 0 ||
+      total < costCheck.providerCostInr
+    ) {
+      return res.status(400).json({
+        error: 'This service price is currently updating. Please try again later or contact support.',
+      });
+    }
+
+    user.balance = Number((user.balance - total).toFixed(2));
+    balanceReserved = true;
+    saveDb();
+
     const placed = await placeSmmPanelOrder(db.smm.url, db.smm.key, svc.id, cleanLink, qty);
     const order: ServerOrder = {
       id: `SMM-${Date.now().toString(36).slice(-5).toUpperCase()}`,
@@ -1551,8 +1725,10 @@ app.post('/api/orders/smm', async (req, res) => {
     saveDb();
     return res.json({ order: sanitizeOrderForUser(order), state: getPublicUserPayload(user) });
   } catch (err) {
-    user.balance = Number((user.balance + total).toFixed(2));
-    saveDb();
+    if (balanceReserved) {
+      user.balance = Number((user.balance + total).toFixed(2));
+      saveDb();
+    }
     return res.status(502).json({
       error: sanitizeUserServiceError(err, 'Unable to place order right now. Please try again later.'),
     });
@@ -3074,16 +3250,30 @@ app.put('/api/admin/servers/:no', (req, res) => {
   const srv = db.servers.find((s) => s.no === no);
   if (!srv) return res.status(404).json({ error: 'Server not found' });
 
-  const { url, key, margin, lowbal } = req.body as { url?: string; key?: string; margin?: number; lowbal?: number };
+  const { url, key, margin, lowbal, currency } = req.body as {
+    url?: string;
+    key?: string;
+    margin?: number;
+    lowbal?: number;
+    currency?: ServerProviderCurrency;
+  };
   if (typeof url === 'string' && url.trim()) {
     const check = validateExternalApiUrl(url);
     if (!check.ok) return res.status(400).json({ error: check.error });
     srv.url = url.trim();
   }
   if (typeof key === 'string' && key.trim()) srv.key = key.trim();
-  if (typeof margin === 'number' && !Number.isNaN(margin)) srv.margin = margin;
-  if (typeof lowbal === 'number' && !Number.isNaN(lowbal)) srv.lowbal = lowbal;
+  if (typeof margin === 'number' && Number.isFinite(margin)) {
+    srv.margin = Math.max(0, margin);
+  }
+  if (typeof lowbal === 'number' && Number.isFinite(lowbal)) {
+    srv.lowbal = Math.max(0, lowbal);
+  }
+  if (currency && ['auto', 'USD', 'RUB', 'INR', 'EUR'].includes(currency)) {
+    srv.currency = currency;
+  }
 
+  clearProviderCurrencyCaches();
   saveDb();
   res.json({ data: getAdminPayload() });
 });
@@ -3133,6 +3323,7 @@ app.put('/api/admin/smm/api', (req, res) => {
   const db = getDb();
   if (typeof url === 'string') db.smm.url = url.trim();
   if (typeof key === 'string' && key.trim()) db.smm.key = key.trim();
+  clearProviderCurrencyCaches();
   saveDb();
   res.json({ data: getAdminPayload() });
 });
@@ -3200,13 +3391,18 @@ app.post('/api/admin/smm/services/bulk', async (req, res) => {
   const { cat, ids, markup } = req.body as { cat?: number; ids?: number[]; markup?: number };
   if (!Array.isArray(ids) || !ids.length) return res.status(400).json({ error: 'No valid IDs provided' });
 
-  const mk = Number(markup) || 0;
+  const mk = Math.max(0, Number(markup) || 0);
   let remoteMap = new Map<number, { name: string; rate: number; min: number; max: number; category: string }>();
+  let smmCurrency: 'USD' | 'RUB' | 'INR' | 'EUR' = 'USD';
 
   if (db.smm.url && db.smm.key) {
     try {
-      const remoteServices = await fetchSmmPanelServices(db.smm.url, db.smm.key);
+      const [remoteServices, detectedCurr] = await Promise.all([
+        fetchSmmPanelServices(db.smm.url, db.smm.key),
+        resolveSmmPanelCurrency(db.smm.url, db.smm.key),
+      ]);
       remoteMap = new Map(remoteServices.map((s) => [s.service, s]));
+      smmCurrency = detectedCurr;
     } catch {
       // Fallback to ID-only stub if panel unreachable
     }
@@ -3216,11 +3412,13 @@ app.post('/api/admin/smm/services/bulk', async (req, res) => {
   for (const id of ids) {
     if (db.smm.services.some((s) => s.id === id)) continue;
     const remote = remoteMap.get(id);
+    const baseRateInr = remote ? convertCurrencyToInr(remote.rate, smmCurrency, db.settings.usdtRate) : 0;
+    const finalRateInr = remote ? Math.ceil(baseRateInr * (1 + mk / 100) * 100) / 100 : 0;
     db.smm.services.push({
       id,
       cat: Number(cat),
       name: remote ? remote.name : `Service ${id}`,
-      rate: remote ? Number((remote.rate * (1 + mk / 100)).toFixed(2)) : 0,
+      rate: finalRateInr,
       min: remote ? remote.min : 10,
       max: remote ? remote.max : 10000,
       desc: remote ? remote.category : '',
@@ -3276,10 +3474,11 @@ app.put('/api/admin/settings', (req, res) => {
   }
   if (body.usdtRate !== undefined) {
     const rate = Number(body.usdtRate);
-    if (!Number.isFinite(rate) || rate <= 0 || rate > 10000) {
-      return res.status(400).json({ error: 'USDT rate must be a valid positive number' });
+    if (!Number.isFinite(rate) || rate < 70 || rate > 500) {
+      return res.status(400).json({ error: 'USDT rate must be between ₹70 and ₹500 to prevent pricing loss' });
     }
     db.settings.usdtRate = Math.round(rate * 100) / 100;
+    clearProviderCurrencyCaches();
   }
   if (typeof body.maintenanceMode === 'boolean') {
     db.settings.maintenanceMode = body.maintenanceMode;

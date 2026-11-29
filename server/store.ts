@@ -106,6 +106,8 @@ export interface ServerSubAdmin {
   p_settings: boolean;
 }
 
+export type ServerProviderCurrency = 'auto' | 'USD' | 'RUB' | 'INR' | 'EUR';
+
 export interface ServerProviderConfig {
   no: 1 | 2 | 3;
   label: string;
@@ -114,6 +116,7 @@ export interface ServerProviderConfig {
   key: string;
   margin: number;
   lowbal: number;
+  currency?: ServerProviderCurrency;
 }
 
 export interface ServerSmmCategory {
@@ -727,6 +730,7 @@ export function getAdminPayload() {
       keyMask: maskSecret(s.key),
       margin: s.margin,
       lowbal: s.lowbal,
+      currency: s.currency || 'auto',
     })),
     smm: {
       url: db.smm.url,
