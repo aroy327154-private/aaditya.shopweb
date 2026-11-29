@@ -1,0 +1,1115 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  Check,
+  Code2,
+  Copy,
+  Eye,
+  EyeOff,
+  Globe,
+  KeyRound,
+  Layers,
+  Lock,
+  Plus,
+  Radio,
+  RefreshCw,
+  RotateCw,
+  Search,
+  Server,
+  ShieldCheck,
+  Terminal,
+  Wallet,
+  Zap,
+} from 'lucide-react';
+import { useStore } from '../../store/StoreContext';
+import { formatMoney } from '../../lib/format';
+import { LiveAmbientBackdrop } from './LiveAmbientBackdrop';
+
+interface LiveCountryRow {
+  id?: number | string;
+  country_code: string;
+  name: string;
+  flag: string;
+  price: number;
+  stock: number;
+}
+
+interface LiveAccountRow {
+  account_id: string;
+  price: number;
+  premium: boolean;
+  premium_until?: string;
+  spam_block: boolean;
+  twofa: boolean;
+  email?: string;
+  channels?: number;
+  groups?: number;
+  admins?: number;
+  origin?: string;
+  last_seen?: string;
+}
+
+interface LiveAppRow {
+  code: string;
+  name: string;
+  stock?: number;
+  min_price?: number | null;
+}
+
+function daysRemaining(isoDate: string): number {
+  const end = Date.parse(`${isoDate}T23:59:59Z`);
+  if (!Number.isFinite(end)) return 0;
+  return Math.max(0, Math.ceil((end - Date.now()) / (24 * 60 * 60 * 1000)));
+}
+
+const CodeCard: React.FC<{
+  title: string;
+  code: string;
+  onCopy: (text: string) => void;
+}> = ({ title, code, onCopy }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    onCopy(code);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
+  };
+
+  return (
+    <div className="rounded-2xl border border-slate-200/90 bg-slate-950 text-slate-100 overflow-hidden shadow-sm">
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 text-xs text-slate-400">
+        <div className="flex items-center gap-2 min-w-0">
+          <Terminal className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <span className="font-mono truncate">{title}</span>
+        </div>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+        >
+          {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <pre className="p-4 text-xs sm:text-[13px] leading-relaxed font-mono overflow-x-auto text-slate-100">
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+};
+
+export const ResellerApiView: React.FC = () => {
+  const {
+    userState,
+    currentUser,
+    isViewAs,
+    navigateStore,
+    showToast,
+    confirmAction,
+    buyResellerApiKey,
+    renewResellerApiKey,
+    rotateResellerApiKey,
+  } = useStore();
+
+  const [activeTab, setActiveTab] = useState<'catalog' | 'endpoints' | 'examples'>('catalog');
+  const [revealedIds, setRevealedIds] = useState<Record<number, boolean>>({});
+  const [keyLabel, setKeyLabel] = useState('');
+  const [buyingKey, setBuyingKey] = useState(false);
+  const [renewingId, setRenewingId] = useState<number | null>(null);
+  const [rotatingId, setRotatingId] = useState<number | null>(null);
+  const [showBuyAnother, setShowBuyAnother] = useState(false);
+
+  // Live Catalog Tester State
+  const [catalogServer, setCatalogServer] = useState<1 | 2 | 3>(1);
+  const [catalogCountries, setCatalogCountries] = useState<LiveCountryRow[]>([]);
+  const [catalogApps, setCatalogApps] = useState<LiveAppRow[]>([]);
+  const [selectedApp, setSelectedApp] = useState<string>('ig');
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [selectedS1Country, setSelectedS1Country] = useState<string | null>(null);
+  const [s1Accounts, setS1Accounts] = useState<LiveAccountRow[]>([]);
+  const [s1AccountsLoading, setS1AccountsLoading] = useState(false);
+  const [s1AccountsError, setS1AccountsError] = useState<string | null>(null);
+  const [selectedKeyId, setSelectedKeyId] = useState<number | null>(null);
+
+  const apiCfg = userState?.resellerApi || {
+    enabled: true,
+    monthlyPrice: 399,
+    durationDays: 30,
+    rateLimitPerMin: 120,
+  };
+  const userKeys = useMemo(() => userState?.userApiKeys || [], [userState?.userApiKeys]);
+
+  const activeKey = useMemo(() => {
+    if (selectedKeyId) {
+      const found = userKeys.find((k) => k.id === selectedKeyId);
+      if (found) return found;
+    }
+    const valid = userKeys.find((k) => k.status === 'active' && daysRemaining(k.expires) > 0);
+    return valid || userKeys[0] || null;
+  }, [userKeys, selectedKeyId]);
+
+  const isKeyUsable = Boolean(activeKey && activeKey.status === 'active' && daysRemaining(activeKey.expires) > 0);
+
+  const baseUrl = useMemo(() => {
+    if (typeof window !== 'undefined' && window.location?.origin) {
+      return window.location.origin;
+    }
+    return 'https://your-domain.com';
+  }, []);
+
+  const snippetKey = activeKey && revealedIds[activeKey.id] ? activeKey.fullKey : 'ats_your_key_here';
+
+  const copyToClipboard = useCallback(
+    (text: string, msg = 'Copied to clipboard') => {
+      navigator.clipboard?.writeText(text);
+      showToast(msg);
+    },
+    [showToast],
+  );
+
+  const loadLiveCatalog = useCallback(
+    async (srvNo: 1 | 2 | 3, appOverride?: string) => {
+      if (!activeKey?.fullKey || !isKeyUsable) return;
+      setCatalogLoading(true);
+      setCatalogError(null);
+      setSelectedS1Country(null);
+      setS1Accounts([]);
+      try {
+        let appCode = appOverride || selectedApp;
+        if (srvNo === 3 && catalogApps.length === 0) {
+          const appRes = await fetch('/v1/apps', {
+            headers: { 'X-API-Key': activeKey.fullKey, Accept: 'application/json' },
+          });
+          const appJson = (await appRes.json().catch(() => ({}))) as {
+            success?: boolean;
+            apps?: LiveAppRow[];
+            error?: string;
+          };
+          if (!appRes.ok || appJson.success === false) {
+            throw new Error(appJson.error || `HTTP ${appRes.status}`);
+          }
+          const list = appJson.apps || [];
+          setCatalogApps(list);
+          if (list.length > 0 && !list.some((a) => a.code === appCode)) {
+            appCode = list[0].code;
+            setSelectedApp(appCode);
+          }
+        }
+
+        const qs = srvNo === 3 ? `?server=3&service=${encodeURIComponent(appCode)}` : `?server=${srvNo}`;
+        const res = await fetch(`/v1/countries${qs}`, {
+          headers: { 'X-API-Key': activeKey.fullKey, Accept: 'application/json' },
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          success?: boolean;
+          countries?: LiveCountryRow[];
+          error?: string;
+        };
+        if (!res.ok || data.success === false) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        setCatalogCountries(data.countries || []);
+      } catch (err) {
+        setCatalogCountries([]);
+        setCatalogError(err instanceof Error ? err.message : 'Unable to load live catalog');
+      } finally {
+        setCatalogLoading(false);
+      }
+    },
+    [activeKey?.fullKey, isKeyUsable, selectedApp, catalogApps.length],
+  );
+
+  const loadS1Accounts = useCallback(
+    async (countryCode: string) => {
+      if (!activeKey?.fullKey || !isKeyUsable) return;
+      setSelectedS1Country(countryCode);
+      setS1AccountsLoading(true);
+      setS1AccountsError(null);
+      try {
+        const res = await fetch(
+          `/v1/accounts?server=1&country_code=${encodeURIComponent(countryCode)}&limit=20`,
+          { headers: { 'X-API-Key': activeKey.fullKey, Accept: 'application/json' } },
+        );
+        const data = (await res.json().catch(() => ({}))) as {
+          success?: boolean;
+          accounts?: LiveAccountRow[];
+          error?: string;
+        };
+        if (!res.ok || data.success === false) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        setS1Accounts(data.accounts || []);
+      } catch (err) {
+        setS1Accounts([]);
+        setS1AccountsError(err instanceof Error ? err.message : 'Unable to load accounts');
+      } finally {
+        setS1AccountsLoading(false);
+      }
+    },
+    [activeKey?.fullKey, isKeyUsable],
+  );
+
+  useEffect(() => {
+    if (activeTab === 'catalog' && isKeyUsable) {
+      void loadLiveCatalog(catalogServer);
+    }
+  }, [activeTab, catalogServer, isKeyUsable, loadLiveCatalog]);
+
+  if (!currentUser) return null;
+
+  const filteredCountries = catalogCountries.filter((c) => {
+    const q = catalogSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      c.name.toLowerCase().includes(q) ||
+      c.country_code.toLowerCase().includes(q) ||
+      String(c.id ?? '').toLowerCase().includes(q)
+    );
+  });
+
+  const handleBuyKey = async () => {
+    if (isViewAs) {
+      showToast('Exit Admin preview to buy an API key', 'err');
+      return;
+    }
+    if (currentUser.balance < apiCfg.monthlyPrice) {
+      showToast(`Add at least ${formatMoney(apiCfg.monthlyPrice - currentUser.balance)} to your wallet first`, 'err');
+      navigateStore('deposit');
+      return;
+    }
+    confirmAction({
+      title: 'Activate Reseller API Key?',
+      message: `${formatMoney(apiCfg.monthlyPrice)} will be deducted from your wallet for ${apiCfg.durationDays} days of Reseller API access (Telegram, WhatsApp & All App OTP).`,
+      confirmLabel: `Pay ${formatMoney(apiCfg.monthlyPrice)}`,
+      onConfirm: async () => {
+        setBuyingKey(true);
+        const created = await buyResellerApiKey(keyLabel.trim() || 'Reseller API Key');
+        setBuyingKey(false);
+        if (created) {
+          setKeyLabel('');
+          setShowBuyAnother(false);
+        }
+      },
+    });
+  };
+
+  const handleRenewKey = (keyId: number) => {
+    if (isViewAs) {
+      showToast('Exit Admin preview to renew an API key', 'err');
+      return;
+    }
+    if (currentUser.balance < apiCfg.monthlyPrice) {
+      showToast(`Insufficient balance. Need ${formatMoney(apiCfg.monthlyPrice)} to renew.`, 'err');
+      navigateStore('deposit');
+      return;
+    }
+    confirmAction({
+      title: `Renew API Key (+${apiCfg.durationDays} Days)?`,
+      message: `${formatMoney(apiCfg.monthlyPrice)} will be deducted from your wallet and ${apiCfg.durationDays} days will be added to your key validity.`,
+      confirmLabel: `Renew · ${formatMoney(apiCfg.monthlyPrice)}`,
+      onConfirm: async () => {
+        setRenewingId(keyId);
+        await renewResellerApiKey(keyId);
+        setRenewingId(null);
+      },
+    });
+  };
+
+  const handleRotateKey = (keyId: number) => {
+    if (isViewAs) {
+      showToast('Exit Admin preview to rotate key', 'err');
+      return;
+    }
+    confirmAction({
+      title: 'Rotate API Secret Key?',
+      message: 'Your old ats_ key will stop working immediately and a new secret key will be generated. Remaining validity days stay intact.',
+      confirmLabel: 'Rotate Secret',
+      danger: true,
+      onConfirm: async () => {
+        setRotatingId(keyId);
+        const next = await rotateResellerApiKey(keyId);
+        setRotatingId(null);
+        if (next) {
+          setRevealedIds((prev) => ({ ...prev, [keyId]: true }));
+        }
+      },
+    });
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto space-y-6">
+      {/* Top Breadcrumb Bar */}
+      <div className="flex items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={() => navigateStore('profile')}
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Account
+        </button>
+        <div className="text-xs font-medium text-slate-500 tabular-nums">
+          Wallet: <strong className="font-mono text-emerald-700">{formatMoney(currentUser.balance)}</strong>
+        </div>
+      </div>
+
+      {/* Live Video-Style Cinema Animated Hero Banner (White-Glow Mixed-Color Theme) */}
+      <div className="relative rounded-3xl overflow-hidden border border-white/80 shadow-[0_18px_50px_-18px_rgba(15,23,42,0.18)]">
+        <LiveAmbientBackdrop variant="hero" className="absolute inset-0" />
+        <div className="relative z-10 px-6 py-7 sm:px-8 sm:py-9 bg-gradient-to-br from-white/75 via-white/55 to-emerald-50/55 backdrop-blur-md">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800">
+                <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Reseller API v1.6</span>
+                <span aria-hidden="true">·</span>
+                <span>Telegram, WhatsApp &amp; All App OTP</span>
+                <span aria-hidden="true">·</span>
+                <span>{apiCfg.rateLimitPerMin} req/min</span>
+              </div>
+              <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight text-balance">
+                Sell Under Your Own Brand with{' '}
+                <span className="text-brand-gradient">One Reseller API Key</span>
+              </h1>
+              <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
+                Connect your Telegram bot, clone bot, or website directly to all three live servers.
+                Every API order automatically deducts from your website wallet with live stock and instant OTP delivery.
+              </p>
+            </div>
+
+            <div className="glass-card rounded-2xl p-4 sm:p-5 min-w-[240px] shrink-0 space-y-2.5">
+              <div className="text-xs font-semibold text-slate-500">Monthly Reseller Pass</div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="font-display text-3xl font-extrabold text-slate-900 tabular-nums">
+                  {formatMoney(apiCfg.monthlyPrice)}
+                </span>
+                <span className="text-xs font-medium text-slate-500">/ {apiCfg.durationDays} days</span>
+              </div>
+              <div className="text-xs text-slate-600">
+                Server 1 TG · Server 2 WhatsApp · Server 3 1000+ Apps
+              </div>
+              <div className="pt-1 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard(baseUrl, 'Base URL copied')}
+                  className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-white/90 hover:bg-white border border-slate-200/80 text-slate-800 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Copy className="w-3.5 h-3.5 text-emerald-600" />
+                  Copy Base URL
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Three Server Capabilities Row */}
+      <div className="grid sm:grid-cols-3 gap-4">
+        <div className="glass-card rounded-2xl p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-semibold text-sky-700">
+            <span>Server 1</span>
+            <span>country_code · item_id</span>
+          </div>
+          <h2 className="font-display font-bold text-base text-slate-900">Telegram Accounts</h2>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Ready Telegram accounts with phone, login code polling, 2FA password, and Telethon session string export.
+          </p>
+        </div>
+
+        <div className="glass-card rounded-2xl p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-semibold text-emerald-700">
+            <span>Server 2</span>
+            <span>Refundable OTP</span>
+          </div>
+          <h2 className="font-display font-bold text-base text-slate-900">WhatsApp OTP</h2>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Live virtual WhatsApp numbers across global countries with instant SMS polling and full auto-refund on cancel.
+          </p>
+        </div>
+
+        <div className="glass-card rounded-2xl p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-semibold text-violet-700">
+            <span>Server 3</span>
+            <span>1000+ Apps</span>
+          </div>
+          <h2 className="font-display font-bold text-base text-slate-900">All App OTP</h2>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Instagram, Google, Facebook, Discord, Amazon, TikTok, Uber and 1000+ apps via unified `/v1/apps` &amp; `/v1/buy`.
+          </p>
+        </div>
+      </div>
+
+      {/* My Reseller API Key Management OR Purchase Gate */}
+      <div className="glass-card rounded-3xl p-6 sm:p-7 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
+              <KeyRound className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900">
+                {userKeys.length > 0 ? 'Your Reseller API Keys' : 'Unlock Reseller API Access'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                API orders automatically debit from your website wallet ({formatMoney(currentUser.balance)} available)
+              </p>
+            </div>
+          </div>
+
+          {userKeys.length > 0 && apiCfg.enabled && (
+            <button
+              type="button"
+              onClick={() => setShowBuyAnother((v) => !v)}
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Buy Extra Key · {formatMoney(apiCfg.monthlyPrice)}
+            </button>
+          )}
+        </div>
+
+        {/* Purchase Form (when no keys OR when user clicks Buy Extra Key) */}
+        {(userKeys.length === 0 || showBuyAnother) && (
+          <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/80 via-white/80 to-cyan-50/70 p-5 space-y-4">
+            {!apiCfg.enabled ? (
+              <div className="flex items-start gap-3 text-sm text-amber-900">
+                <Lock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-bold">Self-Service Purchase Paused</div>
+                  <p className="text-xs text-amber-800/90 mt-0.5">
+                    Contact admin via Support to get your Reseller API key generated for your account.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="grid sm:grid-cols-2 gap-4 items-end">
+                  <div>
+                    <label htmlFor="reseller-key-label" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Key Label (optional)
+                    </label>
+                    <input
+                      id="reseller-key-label"
+                      type="text"
+                      maxLength={50}
+                      value={keyLabel}
+                      onChange={(e) => setKeyLabel(e.target.value)}
+                      placeholder="e.g. My Telegram Bot / Clone #1"
+                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:border-emerald-600 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap gap-2.5">
+                    {currentUser.balance >= apiCfg.monthlyPrice ? (
+                      <button
+                        type="button"
+                        disabled={buyingKey}
+                        onClick={handleBuyKey}
+                        className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl btn-premium text-white text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-60"
+                      >
+                        <Zap className="w-4 h-4" />
+                        {buyingKey
+                          ? 'Activating…'
+                          : `Buy Reseller API Key · ${formatMoney(apiCfg.monthlyPrice)} / ${apiCfg.durationDays}d`}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => navigateStore('deposit')}
+                        className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+                      >
+                        <Wallet className="w-4 h-4" />
+                        Add Funds (Need {formatMoney(apiCfg.monthlyPrice)})
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600 pt-1">
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    Instant automatic activation
+                  </span>
+                  <span>·</span>
+                  <span>Works with Python, Telethon &amp; Clone Bots</span>
+                  <span>·</span>
+                  <span>{apiCfg.rateLimitPerMin} requests/min per key</span>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Active / Existing Keys List */}
+        {userKeys.length > 0 && (
+          <div className="space-y-3">
+            {userKeys.map((k) => {
+              const left = daysRemaining(k.expires);
+              const expired = left === 0;
+              const isRevealed = Boolean(revealedIds[k.id]);
+              const isSelected = activeKey?.id === k.id;
+              return (
+                <div
+                  key={k.id}
+                  onClick={() => setSelectedKeyId(k.id)}
+                  className={`rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
+                    isSelected
+                      ? 'border-emerald-300 bg-white/95 shadow-sm'
+                      : 'border-slate-200/80 bg-white/70 hover:bg-white/90'
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-900">
+                        <span>{k.label || 'Reseller API Key'}</span>
+                        <span aria-hidden="true" className="text-slate-300">·</span>
+                        <span
+                          className={`text-xs font-semibold ${
+                            k.status === 'suspended'
+                              ? 'text-red-600'
+                              : expired
+                                ? 'text-amber-600'
+                                : 'text-emerald-700'
+                          }`}
+                        >
+                          {k.status === 'suspended'
+                            ? 'Suspended'
+                            : expired
+                              ? 'Expired'
+                              : `Active (${left} days left)`}
+                        </span>
+                      </div>
+                      <div className="text-xs text-slate-500 font-mono tabular-nums">
+                        Expires {k.expires} · {(k.totalRequests || 0).toLocaleString('en-IN')} calls
+                        {k.lastUsedAt ? ` · Last used ${k.lastUsedAt}` : ''}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                      {apiCfg.enabled && k.status !== 'suspended' && (
+                        <button
+                          type="button"
+                          disabled={renewingId === k.id}
+                          onClick={() => handleRenewKey(k.id)}
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          {renewingId === k.id
+                            ? 'Renewing…'
+                            : `Extend +${apiCfg.durationDays}d (${formatMoney(apiCfg.monthlyPrice)})`}
+                        </button>
+                      )}
+                      {k.status !== 'suspended' && (
+                        <button
+                          type="button"
+                          disabled={rotatingId === k.id}
+                          onClick={() => handleRotateKey(k.id)}
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-60 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                        >
+                          <RotateCw className="w-3.5 h-3.5" />
+                          {rotatingId === k.id ? 'Rotating…' : 'Rotate'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Base URL + Secret Key Copy Row */}
+                  <div
+                    className="mt-3.5 grid md:grid-cols-2 gap-2.5"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2">
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-medium text-slate-500">API Base URL</div>
+                        <div className="font-mono text-xs text-slate-800 truncate">{baseUrl}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(baseUrl, 'Base URL copied')}
+                        className="p-2 rounded-lg hover:bg-slate-200/70 text-slate-600 shrink-0 cursor-pointer"
+                        title="Copy Base URL"
+                      >
+                        <Copy className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2">
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-medium text-slate-500">X-API-Key Secret</div>
+                        <div className="font-mono text-xs text-slate-900 truncate">
+                          {isRevealed ? k.fullKey : `${k.prefix}••••••••••••••••`}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setRevealedIds((prev) => ({ ...prev, [k.id]: !prev[k.id] }))}
+                          className="p-2 rounded-lg hover:bg-slate-200/70 text-slate-600 cursor-pointer"
+                          title={isRevealed ? 'Hide key' : 'Show key'}
+                        >
+                          {isRevealed ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(k.fullKey, 'API key copied')}
+                          className="p-2 rounded-lg hover:bg-emerald-100 text-emerald-700 cursor-pointer"
+                          title="Copy API key"
+                        >
+                          <Copy className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Interactive Segmented Tabs */}
+      <div className="flex items-center gap-1.5 p-1.5 rounded-2xl glass-card overflow-x-auto">
+        {(
+          [
+            { id: 'catalog', label: 'Live Catalog', icon: Globe },
+            { id: 'endpoints', label: 'Endpoints & Quick Start', icon: Server },
+            { id: 'examples', label: 'Code Examples & Clone Bots', icon: Code2 },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex-1 min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                active
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: LIVE CATALOG */}
+      {activeTab === 'catalog' && (
+        <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-bold text-slate-900">Live API Catalog Preview</h2>
+              <p className="text-xs text-slate-500">
+                Real-time prices &amp; stock fetched directly through your `/v1/*` endpoints. Click any Server 1 country to view individual TG accounts.
+              </p>
+            </div>
+            {isKeyUsable && (
+              <button
+                type="button"
+                disabled={catalogLoading}
+                onClick={() => void loadLiveCatalog(catalogServer)}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${catalogLoading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { no: 1 as const, label: 'Server 1 · TG Accounts' },
+                { no: 2 as const, label: 'Server 2 · WhatsApp OTP' },
+                { no: 3 as const, label: 'Server 3 · All Apps' },
+              ]
+            ).map((s) => (
+              <button
+                key={s.no}
+                type="button"
+                onClick={() => setCatalogServer(s.no)}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  catalogServer === s.no
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-white/80 border border-slate-200 text-slate-700 hover:bg-white'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          {!isKeyUsable ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center space-y-3">
+              <Lock className="w-8 h-8 text-slate-400 mx-auto" />
+              <div className="font-display font-bold text-slate-900">Active Reseller API Key Required</div>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                Activate your Reseller API Pass above ({formatMoney(apiCfg.monthlyPrice)} / {apiCfg.durationDays} days) to inspect the live API catalog and start making automated `/v1/*` requests.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-3">
+                {catalogServer === 3 && catalogApps.length > 0 && (
+                  <select
+                    value={selectedApp}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setSelectedApp(next);
+                      void loadLiveCatalog(3, next);
+                    }}
+                    className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800"
+                  >
+                    {catalogApps.map((a) => (
+                      <option key={a.code} value={a.code}>
+                        {a.name} ({a.code})
+                      </option>
+                    ))}
+                  </select>
+                )}
+
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    value={catalogSearch}
+                    onChange={(e) => setCatalogSearch(e.target.value)}
+                    placeholder="Filter country name or code…"
+                    className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:border-emerald-600 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {catalogLoading ? (
+                <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
+                  <div className="w-7 h-7 rounded-full border-2 border-emerald-200 border-t-emerald-600 animate-spin" />
+                  <span>Fetching live `/v1/countries`…</span>
+                </div>
+              ) : catalogError ? (
+                <div className="rounded-2xl border border-red-200 bg-red-50/80 p-4 text-xs text-red-700 font-medium">
+                  {catalogError}
+                </div>
+              ) : filteredCountries.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center text-xs text-slate-500">
+                  No stock available right now for this selection.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="text-xs text-slate-500 font-medium tabular-nums">
+                    {filteredCountries.length} countries available · live INR reseller rates
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
+                    {filteredCountries.slice(0, 60).map((c) => {
+                      const clickable = catalogServer === 1;
+                      const active = clickable && selectedS1Country === c.country_code;
+                      return (
+                        <button
+                          key={`${c.country_code}-${c.id ?? ''}`}
+                          type="button"
+                          onClick={() => {
+                            if (clickable) void loadS1Accounts(c.country_code);
+                          }}
+                          className={`text-left rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2.5 transition-all ${
+                            clickable ? 'cursor-pointer' : 'cursor-default'
+                          } ${
+                            active
+                              ? 'border-emerald-500 bg-emerald-50/80'
+                              : 'border-slate-200/80 bg-white/90 hover:border-emerald-300'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="text-xl shrink-0">{c.flag || '🌐'}</span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-900 truncate">{c.name}</div>
+                              <div className="text-[11px] font-mono text-slate-500">
+                                {c.country_code}
+                                {c.id !== undefined ? ` · id ${c.id}` : ''}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <div className="text-xs font-mono font-bold text-emerald-700 tabular-nums">
+                              {formatMoney(c.price)}
+                            </div>
+                            <div className="text-[11px] text-slate-500 tabular-nums">{c.stock} stock</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Server 1 Individual Accounts Drill-Down */}
+                  {catalogServer === 1 && selectedS1Country && (
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+                        <span>Server 1 · {selectedS1Country} Live Accounts (`/v1/accounts`)</span>
+                        <span className="text-slate-500">Lowest price first</span>
+                      </div>
+                      {s1AccountsLoading ? (
+                        <div className="py-6 text-center text-xs text-slate-500">Loading accounts…</div>
+                      ) : s1AccountsError ? (
+                        <div className="text-xs text-red-600">{s1AccountsError}</div>
+                      ) : s1Accounts.length === 0 ? (
+                        <div className="text-xs text-slate-500">No individual accounts available right now.</div>
+                      ) : (
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                          {s1Accounts.map((a) => (
+                            <div
+                              key={a.account_id}
+                              className="rounded-xl border border-slate-200 bg-white p-3 space-y-1.5"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-mono text-[11px] text-slate-500 truncate">
+                                  #{a.account_id}
+                                </span>
+                                <span className="font-mono text-xs font-bold text-emerald-700 tabular-nums">
+                                  {formatMoney(a.price)}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-slate-600">
+                                {a.twofa ? '2FA On' : 'No 2FA'} · {a.spam_block ? 'Spam Block' : 'Spam Free'}
+                                {a.premium ? ' · Premium' : ''}
+                              </div>
+                              <div className="text-[11px] font-mono text-slate-400">
+                                {a.origin || selectedS1Country}
+                                {a.channels ? ` · ${a.channels} ch` : ''}
+                                {a.groups ? ` · ${a.groups} grp` : ''}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* TAB 2: ENDPOINTS & QUICK START */}
+      {activeTab === 'endpoints' && (
+        <div className="space-y-5">
+          {/* Quick Start Steps */}
+          <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <h2 className="font-display text-lg font-bold text-slate-900">Quick Start — 4 Steps</h2>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {[
+                {
+                  step: '1',
+                  title: 'Get API Key + Base URL',
+                  desc: `Activate your key above and use ${baseUrl} with header X-API-Key.`,
+                },
+                {
+                  step: '2',
+                  title: 'Check Wallet Balance',
+                  desc: 'GET /v1/balance returns your live INR wallet balance used for API orders.',
+                },
+                {
+                  step: '3',
+                  title: 'Buy Account or Number',
+                  desc: 'POST /v1/buy with server (1, 2, or 3) + country. Live zero-loss price is verified automatically.',
+                },
+                {
+                  step: '4',
+                  title: 'Poll OTP / Login Code',
+                  desc: 'GET /v1/order/{id} every 4–6 seconds until status becomes DONE.',
+                },
+              ].map((item) => (
+                <div
+                  key={item.step}
+                  className="rounded-2xl border border-slate-200/80 bg-white/85 p-4 flex items-start gap-3"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-slate-900 text-white font-display font-bold text-sm flex items-center justify-center shrink-0">
+                    {item.step}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-slate-900">{item.title}</div>
+                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{item.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Endpoint Reference Table */}
+          <div className="glass-card rounded-3xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200/80 flex items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-bold text-slate-900">Complete Endpoint Reference</h2>
+              <span className="text-xs text-slate-500 font-mono">Header: X-API-Key</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200/80 bg-slate-50/70 text-xs font-semibold text-slate-500">
+                    <th className="py-3 px-4">Method</th>
+                    <th className="py-3 px-4">Path</th>
+                    <th className="py-3 px-4">Description</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white/80">
+                  {[
+                    ['GET', '/health', 'Service health check (no auth required)'],
+                    ['GET', '/v1/balance', 'Current website wallet balance (INR) & key expiry'],
+                    ['GET', '/v1/services', 'Available servers (1 TG, 2 WhatsApp, 3 All App OTP)'],
+                    ['GET', '/v1/countries?server=1', 'Server 1 Telegram countries + live INR price + stock'],
+                    ['GET', '/v1/accounts?server=1&country_code=IN', 'Server 1 individual TG accounts with filters'],
+                    ['GET', '/v1/countries?server=2', 'Server 2 WhatsApp countries + price + stock'],
+                    ['GET', '/v1/apps', 'Server 3 complete apps list (tg, ig, go, wa, fb…)'],
+                    ['GET', '/v1/countries?server=3&service=ig', 'Server 3 countries for specific app code'],
+                    ['POST', '/v1/buy', 'Purchase TG account or OTP number from wallet'],
+                    ['GET', '/v1/order/{order_id}', 'Poll status + OTP / Telegram login code'],
+                    ['GET', '/v1/orders?limit=20', 'Your recent API & store orders'],
+                    ['POST', '/v1/cancel/{order_id}', 'Cancel + auto-refund (Server 2 & 3 only; S1 non-refundable)'],
+                    ['POST', '/v1/retry/{order_id}', 'Request new SMS on same number (Server 2 & 3)'],
+                    ['GET', '/v1/session?order_id=T-xxxx', 'Server 1 Telethon StringSession for bought account'],
+                  ].map(([method, path, desc]) => (
+                    <tr key={path} className="hover:bg-slate-50/70">
+                      <td className="py-2.5 px-4 font-mono text-xs font-bold">
+                        <span className={method === 'POST' ? 'text-sky-700' : 'text-emerald-700'}>
+                          {method}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-4 font-mono text-xs text-slate-900 whitespace-nowrap">{path}</td>
+                      <td className="py-2.5 px-4 text-xs text-slate-600">{desc}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Buy Body + HTTP Errors */}
+          <div className="grid md:grid-cols-2 gap-5">
+            <div className="glass-card rounded-3xl p-5 space-y-3">
+              <h3 className="font-display font-bold text-base text-slate-900">POST /v1/buy Fields</h3>
+              <div className="space-y-2 text-xs text-slate-600">
+                <div><code className="font-mono font-bold text-slate-900">server</code> — 1 (TG), 2 (WhatsApp), or 3 (All App OTP)</div>
+                <div><code className="font-mono font-bold text-slate-900">country_code</code> — ISO code for Server 1 (e.g. IN, US, ID)</div>
+                <div><code className="font-mono font-bold text-slate-900">item_id</code> — Optional specific account ID from `/v1/accounts`</div>
+                <div><code className="font-mono font-bold text-slate-900">country</code> — Country ID from `/v1/countries` for Server 2 &amp; 3</div>
+                <div><code className="font-mono font-bold text-slate-900">service</code> — App code from `/v1/apps` for Server 3 (e.g. ig, go)</div>
+                <div><code className="font-mono font-bold text-slate-900">max_price</code> — Optional max INR price cap you are ready to pay</div>
+              </div>
+            </div>
+
+            <div className="glass-card rounded-3xl p-5 space-y-3">
+              <h3 className="font-display font-bold text-base text-slate-900">HTTP Status Codes</h3>
+              <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 font-mono">
+                <div><strong className="text-slate-900">401</strong> Invalid / missing key</div>
+                <div><strong className="text-slate-900">402</strong> Low wallet balance</div>
+                <div><strong className="text-slate-900">403</strong> Suspended / expired key</div>
+                <div><strong className="text-slate-900">400</strong> Out of stock / bad param</div>
+                <div><strong className="text-slate-900">404</strong> Order not found</div>
+                <div><strong className="text-slate-900">429</strong> Rate limit / buy busy</div>
+                <div><strong className="text-slate-900">502</strong> Upstream provider error</div>
+                <div><strong className="text-slate-900">503</strong> Server not configured</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: CODE EXAMPLES & CLONE BOTS */}
+      {activeTab === 'examples' && (
+        <div className="space-y-5">
+          <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <Layers className="w-5 h-5 text-emerald-600" />
+              <h2 className="font-display text-lg font-bold text-slate-900">Clone Bots &amp; Reseller Setup</h2>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Plug your Base URL (<code className="font-mono text-slate-900">{baseUrl}</code>) and your{' '}
+              <code className="font-mono text-slate-900">ats_...</code> API key directly into your Telegram bot or clone bot
+              Server 1, Server 2, and Server 3 settings. Every purchase automatically deducts from your website wallet balance and enforces strict order ownership.
+            </p>
+            <div className="grid sm:grid-cols-3 gap-3 text-xs text-slate-600">
+              <div className="rounded-xl bg-white/85 border border-slate-200/80 p-3.5">
+                <div className="font-bold text-slate-900 mb-1">Separate Key Per Bot</div>
+                Each key gets its own {apiCfg.rateLimitPerMin} req/min limit and request tracking.
+              </div>
+              <div className="rounded-xl bg-white/85 border border-slate-200/80 p-3.5">
+                <div className="font-bold text-slate-900 mb-1">Server 1 No Refund</div>
+                TG account buys are final once delivered. Server 2 &amp; 3 OTP cancel gives full auto-refund.
+              </div>
+              <div className="rounded-xl bg-white/85 border border-slate-200/80 p-3.5">
+                <div className="font-bold text-slate-900 mb-1">Telethon Session Ready</div>
+                Call <code className="font-mono">GET /v1/session?order_id=T-...</code> to fetch cached StringSession.
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <CodeCard
+              title="cURL · Check Balance & Buy Server 1 TG Account"
+              onCopy={(t) => copyToClipboard(t, 'cURL snippet copied')}
+              code={`# 1. Check INR Wallet Balance
+curl -X GET "${baseUrl}/v1/balance" \\
+  -H "X-API-Key: ${snippetKey}"
+
+# 2. Buy Server 1 Telegram Account (India)
+curl -X POST "${baseUrl}/v1/buy" \\
+  -H "X-API-Key: ${snippetKey}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"server": 1, "country_code": "IN"}'
+
+# 3. Buy Server 2 WhatsApp OTP (country id from /v1/countries?server=2)
+curl -X POST "${baseUrl}/v1/buy" \\
+  -H "X-API-Key: ${snippetKey}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"server": 2, "country": 22}'
+
+# 4. Buy Server 3 Instagram OTP
+curl -X POST "${baseUrl}/v1/buy" \\
+  -H "X-API-Key: ${snippetKey}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"server": 3, "service": "ig", "country": 22}'`}
+            />
+
+            <CodeCard
+              title="Python 3 · Async Telethon / Bot Client (httpx)"
+              onCopy={(t) => copyToClipboard(t, 'Python client copied')}
+              code={`import asyncio
+import httpx
+
+API_BASE = "${baseUrl}"
+API_KEY  = "${snippetKey}"  # Keep in .env in production
+
+class ResellerAPI:
+    def __init__(self):
+        self.client = httpx.AsyncClient(
+            base_url=API_BASE,
+            headers={"X-API-Key": API_KEY},
+            timeout=25,
+        )
+
+    async def balance(self):
+        return (await self.client.get("/v1/balance")).json()
+
+    async def buy(self, **payload):
+        # Example: buy(server=1, country_code="IN") or buy(server=2, country=22)
+        return (await self.client.post("/v1/buy", json=payload)).json()
+
+    async def wait_code(self, order_id: str, timeout: int = 300, interval: int = 5):
+        elapsed = 0
+        while elapsed < timeout:
+            st = (await self.client.get(f"/v1/order/{order_id}")).json()
+            if st.get("status") == "DONE":
+                return st.get("code")
+            if st.get("status") == "CANCELLED":
+                raise RuntimeError("Order cancelled")
+            await asyncio.sleep(interval)
+            elapsed += interval
+        raise TimeoutError("OTP timeout")`}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

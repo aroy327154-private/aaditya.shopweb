@@ -33,6 +33,8 @@ export interface ServerOrder {
   activationId?: string;
   providerOrderId?: string;
   credentials?: string;
+  sessionString?: string;
+  viaApi?: boolean;
   otherSessionsTerminated?: boolean;
   refunded?: boolean;
 }
@@ -89,10 +91,25 @@ export interface ServerRedeemCode {
 export interface ServerApiKeyItem {
   id: number;
   owner: number;
+  label?: string;
   prefix: string;
   fullKey: string;
   status: 'active' | 'suspended';
   expires: string;
+  createdAt?: string;
+  lastUsedAt?: string | null;
+  totalRequests?: number;
+  purchasedByUser?: boolean;
+}
+
+export interface ServerResellerApiSettings {
+  enabled: boolean;
+  monthlyPrice: number;
+  durationDays: number;
+  rateLimitPerMin: number;
+  server1Margin: number | null;
+  server2Margin: number | null;
+  server3Margin: number | null;
 }
 
 export interface ServerSubAdmin {
@@ -265,6 +282,7 @@ export interface PersistedDb {
   githubBackup: ServerGithubBackupSettings;
   googleAuth: ServerGoogleAuthSettings;
   settings: ServerStoreSettings;
+  resellerApi: ServerResellerApiSettings;
   tickets: ServerTicket[];
   broadcasts: ServerBroadcast[];
   usedUtrs: string[];
@@ -460,6 +478,15 @@ const INITIAL_DB: PersistedDb = {
       'AadityaTg.Store is currently upgrading servers and live inventory. We will be back online shortly.',
     maintenanceEta: '~15 minutes',
   },
+  resellerApi: {
+    enabled: true,
+    monthlyPrice: 399,
+    durationDays: 30,
+    rateLimitPerMin: 120,
+    server1Margin: null,
+    server2Margin: null,
+    server3Margin: null,
+  },
   tickets: [],
   broadcasts: [],
   usedUtrs: [],
@@ -541,6 +568,7 @@ function loadDbFromDisk(): PersistedDb {
       githubBackup: { ...INITIAL_DB.githubBackup, ...(parsed.githubBackup || {}) },
       googleAuth: { ...INITIAL_DB.googleAuth, ...(parsed.googleAuth || {}) },
       settings: { ...INITIAL_DB.settings, ...(parsed.settings || {}) },
+      resellerApi: { ...INITIAL_DB.resellerApi, ...(parsed.resellerApi || {}) },
       usedUtrs: Array.isArray(parsed.usedUtrs) ? parsed.usedUtrs : [],
       usedEmailUids: Array.isArray(parsed.usedEmailUids) ? parsed.usedEmailUids : [],
       usedEmailMessageIds: Array.isArray(parsed.usedEmailMessageIds) ? parsed.usedEmailMessageIds : [],
@@ -585,7 +613,7 @@ export function sanitizeUser(u: ServerUser) {
 }
 
 export function sanitizeOrderForUser(o: ServerOrder) {
-  const { provider: _p, providerOrderId: _po, activationId: _a, refunded: _r, ...rest } = o;
+  const { provider: _p, providerOrderId: _po, activationId: _a, refunded: _r, sessionString: _ss, ...rest } = o;
   return {
     ...rest,
     canFetchTgActions: Boolean(o.kind === 'TG' && o.provider === 'lolzteam' && o.providerOrderId),
@@ -678,6 +706,22 @@ export function normalizeTicket(t: ServerTicket): ServerTicket {
 }
 
 export function getPublicUserPayload(user: ServerUser) {
+  const userApiKeys = db.apikeys
+    .filter((k) => k.owner === user.id)
+    .map((k) => ({
+      id: k.id,
+      owner: k.owner,
+      label: k.label || 'Reseller API Key',
+      prefix: k.prefix,
+      fullKey: k.fullKey,
+      status: k.status,
+      expires: k.expires,
+      createdAt: k.createdAt || '',
+      lastUsedAt: k.lastUsedAt || null,
+      totalRequests: Number(k.totalRequests) || 0,
+      purchasedByUser: Boolean(k.purchasedByUser),
+    }));
+
   return {
     user: sanitizeUser(user),
     orders: db.orders.filter((o) => o.userId === user.id).map(sanitizeOrderForUser),
@@ -690,6 +734,13 @@ export function getPublicUserPayload(user: ServerUser) {
     },
     payments: sanitizePaymentsForUser(db.payments),
     settings: db.settings,
+    resellerApi: {
+      enabled: db.resellerApi?.enabled !== false,
+      monthlyPrice: Math.max(1, Number(db.resellerApi?.monthlyPrice) || 399),
+      durationDays: Math.max(1, Number(db.resellerApi?.durationDays) || 30),
+      rateLimitPerMin: Math.max(10, Number(db.resellerApi?.rateLimitPerMin) || 120),
+    },
+    userApiKeys,
     imapAutoVerifyEnabled: Boolean(db.imap.enabled && db.imap.email && db.imap.appPassword),
     bharatpeAutoVerifyEnabled: Boolean(
       db.payments.bharatpeEnabled &&
@@ -719,7 +770,43 @@ export function getAdminPayload() {
     stock: db.stock,
     digital: db.digital,
     redeem: db.redeem.map(({ usedBy: _u, ...rest }) => rest),
-    apikeys: db.apikeys.map(({ fullKey: _k, ...rest }) => rest),
+    apikeys: db.apikeys.map((k) => {
+      const ownerUser = db.users.find((u) => u.id === k.owner);
+      return {
+        id: k.id,
+        owner: k.owner,
+        ownerName: ownerUser?.name || '',
+        ownerUsername: ownerUser?.username || '',
+        ownerEmail: ownerUser?.email || '',
+        ownerBalance: ownerUser ? ownerUser.balance : 0,
+        label: k.label || 'Reseller Key',
+        prefix: k.prefix,
+        status: k.status,
+        expires: k.expires,
+        createdAt: k.createdAt || '',
+        lastUsedAt: k.lastUsedAt || null,
+        totalRequests: Number(k.totalRequests) || 0,
+        purchasedByUser: Boolean(k.purchasedByUser),
+      };
+    }),
+    resellerApi: {
+      enabled: db.resellerApi?.enabled !== false,
+      monthlyPrice: Math.max(1, Number(db.resellerApi?.monthlyPrice) || 399),
+      durationDays: Math.max(1, Number(db.resellerApi?.durationDays) || 30),
+      rateLimitPerMin: Math.max(10, Number(db.resellerApi?.rateLimitPerMin) || 120),
+      server1Margin:
+        typeof db.resellerApi?.server1Margin === 'number' && Number.isFinite(db.resellerApi.server1Margin)
+          ? Math.max(0, db.resellerApi.server1Margin)
+          : null,
+      server2Margin:
+        typeof db.resellerApi?.server2Margin === 'number' && Number.isFinite(db.resellerApi.server2Margin)
+          ? Math.max(0, db.resellerApi.server2Margin)
+          : null,
+      server3Margin:
+        typeof db.resellerApi?.server3Margin === 'number' && Number.isFinite(db.resellerApi.server3Margin)
+          ? Math.max(0, db.resellerApi.server3Margin)
+          : null,
+    },
     admins: db.admins.map(({ passwordHash: _p, ...rest }) => rest),
     servers: db.servers.map((s) => ({
       no: s.no,
@@ -979,6 +1066,10 @@ export function restoreDbFromBackup(
         ...(isPlainRecord(candidate.googleAuth) ? candidate.googleAuth : {}),
       },
       settings: { ...defaults.settings, ...rawSettings },
+      resellerApi: {
+        ...defaults.resellerApi,
+        ...(isPlainRecord(candidate.resellerApi) ? candidate.resellerApi : {}),
+      },
       tickets: Array.isArray(candidate.tickets) ? candidate.tickets : defaults.tickets,
       broadcasts: Array.isArray(candidate.broadcasts) ? candidate.broadcasts : defaults.broadcasts,
       usedUtrs: Array.isArray(candidate.usedUtrs) ? candidate.usedUtrs : [],

@@ -18,7 +18,8 @@ export type StorePage =
   | 'support'
   | 'new-ticket'
   | 'ticket-chat'
-  | 'profile';
+  | 'profile'
+  | 'reseller-api';
 
 export type AdminPage =
   | 'dashboard'
@@ -147,9 +148,35 @@ export interface RedeemCode {
 export interface ApiKeyItem {
   id: number;
   owner: number;
+  ownerName?: string;
+  ownerUsername?: string;
+  ownerEmail?: string;
+  ownerBalance?: number;
+  label?: string;
   prefix: string;
   status: 'active' | 'suspended';
   expires: string;
+  createdAt?: string;
+  lastUsedAt?: string | null;
+  totalRequests?: number;
+  purchasedByUser?: boolean;
+}
+
+export interface UserApiKeyRecord extends ApiKeyItem {
+  fullKey: string;
+}
+
+export interface ResellerApiPublicConfig {
+  enabled: boolean;
+  monthlyPrice: number;
+  durationDays: number;
+  rateLimitPerMin: number;
+}
+
+export interface ResellerApiAdminConfig extends ResellerApiPublicConfig {
+  server1Margin: number | null;
+  server2Margin: number | null;
+  server3Margin: number | null;
 }
 
 export type AdminPermissionKey =
@@ -428,6 +455,8 @@ export interface PublicStoreState {
   };
   payments: PaymentSettings;
   settings: StoreSettings;
+  resellerApi?: ResellerApiPublicConfig;
+  userApiKeys?: UserApiKeyRecord[];
   imapAutoVerifyEnabled?: boolean;
   bharatpeAutoVerifyEnabled?: boolean;
   broadcasts?: BroadcastEntry[];
@@ -448,6 +477,7 @@ export interface AdminStoreData {
   digital: DigitalProduct[];
   redeem: RedeemCode[];
   apikeys: ApiKeyItem[];
+  resellerApi?: ResellerApiAdminConfig;
   admins: AdminAccount[];
   servers: ServerConfigView[];
   smm: {

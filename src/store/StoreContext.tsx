@@ -12,6 +12,7 @@ import {
   PublicGoogleAuthConfig,
   PublicMaintenanceStatus,
   PublicStoreState,
+  ResellerApiAdminConfig,
   ServerFilterState,
   ServerProviderCurrency,
   SmmService,
@@ -153,6 +154,9 @@ interface StoreContextValue {
   reopenSupportTicket: (ticketId: number) => Promise<boolean>;
   markTicketRead: (ticketId: number, asAdmin?: boolean) => void;
   sendTicketTyping: (ticketId: number, isTyping: boolean) => void;
+  buyResellerApiKey: (label?: string) => Promise<string | null>;
+  renewResellerApiKey: (keyId?: number) => Promise<boolean>;
+  rotateResellerApiKey: (keyId?: number) => Promise<string | null>;
 
   // Admin auth & actions
   claimAdmin: (username: string, password: string) => Promise<{ ok: boolean; error?: string }>;
@@ -232,9 +236,12 @@ interface StoreContextValue {
   replyAdminTicket: (id: number, patch: { status?: 'open' | 'closed'; adminReply?: string }) => Promise<void>;
   sendAdminTicketMessage: (ticketId: number, text: string, status?: 'open' | 'closed') => Promise<boolean>;
   deleteAdminTicket: (id: number) => Promise<void>;
-  createApiKey: (ownerId: number, days: number) => Promise<string | null>;
+  createApiKey: (identifier: string | number, days: number, label?: string) => Promise<string | null>;
+  revealApiKey: (id: number) => Promise<string | null>;
+  extendApiKey: (id: number, days?: number) => Promise<void>;
   toggleApiKey: (id: number) => Promise<void>;
   removeApiKey: (id: number) => Promise<void>;
+  saveResellerApiSettings: (patch: Partial<ResellerApiAdminConfig>) => Promise<void>;
   addAdminAccount: (
     username: string,
     password: string,
@@ -1918,12 +1925,74 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [adminMutate],
   );
 
+  const buyResellerApiKey = useCallback(
+    async (label?: string): Promise<string | null> => {
+      if (!userToken) return null;
+      const res = await apiRequest<{ createdKey: string; expires: string; state: PublicStoreState }>(
+        '/api/reseller/buy-key',
+        { method: 'POST', body: JSON.stringify({ label: label || 'Reseller API Key' }) },
+        userToken,
+      );
+      if (!res.ok) {
+        showToast(res.data.error || 'Could not purchase Reseller API key', 'err');
+        return null;
+      }
+      setUserState(res.data.state);
+      navigator.clipboard?.writeText(res.data.createdKey);
+      showToast(`Reseller API key activated until ${res.data.expires} (copied)`);
+      return res.data.createdKey;
+    },
+    [userToken, showToast],
+  );
+
+  const renewResellerApiKey = useCallback(
+    async (keyId?: number): Promise<boolean> => {
+      if (!userToken) return false;
+      const res = await apiRequest<{ expires: string; state: PublicStoreState }>(
+        '/api/reseller/renew-key',
+        { method: 'POST', body: JSON.stringify({ keyId }) },
+        userToken,
+      );
+      if (!res.ok) {
+        showToast(res.data.error || 'Could not renew API key', 'err');
+        return false;
+      }
+      setUserState(res.data.state);
+      showToast(`Reseller API key extended until ${res.data.expires}`);
+      return true;
+    },
+    [userToken, showToast],
+  );
+
+  const rotateResellerApiKey = useCallback(
+    async (keyId?: number): Promise<string | null> => {
+      if (!userToken) return null;
+      const res = await apiRequest<{ createdKey: string; state: PublicStoreState }>(
+        '/api/reseller/rotate-key',
+        { method: 'POST', body: JSON.stringify({ keyId }) },
+        userToken,
+      );
+      if (!res.ok) {
+        showToast(res.data.error || 'Could not rotate API key', 'err');
+        return null;
+      }
+      setUserState(res.data.state);
+      navigator.clipboard?.writeText(res.data.createdKey);
+      showToast('New API key generated & copied to clipboard');
+      return res.data.createdKey;
+    },
+    [userToken, showToast],
+  );
+
   const createApiKey = useCallback(
-    async (ownerId: number, days: number): Promise<string | null> => {
+    async (identifier: string | number, days: number, label?: string): Promise<string | null> => {
       if (!adminToken) return null;
-      const res = await apiRequest<{ createdKey: string; data: AdminStoreData }>(
+      const res = await apiRequest<{ createdKey: string; ownerName?: string; data: AdminStoreData }>(
         '/api/admin/apikeys',
-        { method: 'POST', body: JSON.stringify({ owner: ownerId, days }) },
+        {
+          method: 'POST',
+          body: JSON.stringify({ identifier: String(identifier).trim(), days, label: label || 'Reseller Key' }),
+        },
         adminToken,
       );
       if (!res.ok) {
@@ -1931,11 +2000,35 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return null;
       }
       setAdminData(res.data.data);
-      showToast('API key created (copied to clipboard)');
+      showToast(`API key created${res.data.ownerName ? ` for ${res.data.ownerName}` : ''} (copied)`);
       navigator.clipboard?.writeText(res.data.createdKey);
       return res.data.createdKey;
     },
     [adminToken, showToast],
+  );
+
+  const revealApiKey = useCallback(
+    async (id: number): Promise<string | null> => {
+      if (!adminToken) return null;
+      const res = await apiRequest<{ fullKey: string }>(
+        `/api/admin/apikeys/${id}/reveal`,
+        { method: 'GET' },
+        adminToken,
+      );
+      if (!res.ok) {
+        showToast(res.data.error || 'Could not reveal API key', 'err');
+        return null;
+      }
+      return res.data.fullKey;
+    },
+    [adminToken, showToast],
+  );
+
+  const extendApiKey = useCallback(
+    async (id: number, days = 30) => {
+      await adminMutate(`/api/admin/apikeys/${id}/extend`, 'POST', { days }, `API key extended by +${days} days`);
+    },
+    [adminMutate],
   );
 
   const toggleApiKey = useCallback(
@@ -1948,6 +2041,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const removeApiKey = useCallback(
     async (id: number) => {
       await adminMutate(`/api/admin/apikeys/${id}`, 'DELETE', undefined, 'API key deleted');
+    },
+    [adminMutate],
+  );
+
+  const saveResellerApiSettings = useCallback(
+    async (patch: Partial<ResellerApiAdminConfig>) => {
+      await adminMutate('/api/admin/reseller-api', 'PUT', patch, 'Reseller API rates & settings saved');
     },
     [adminMutate],
   );
@@ -2332,6 +2432,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     reopenSupportTicket,
     markTicketRead,
     sendTicketTyping,
+    buyResellerApiKey,
+    renewResellerApiKey,
+    rotateResellerApiKey,
     claimAdmin,
     loginAdmin,
     logoutAdmin,
@@ -2370,8 +2473,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     sendAdminTicketMessage,
     deleteAdminTicket,
     createApiKey,
+    revealApiKey,
+    extendApiKey,
     toggleApiKey,
     removeApiKey,
+    saveResellerApiSettings,
     addAdminAccount,
     toggleAdminPermission,
     changeAdminPassword,

@@ -25,6 +25,7 @@ import {
   TicketChatView,
   WalletView,
 } from './components/store/StoreAccountViews';
+import { ResellerApiView } from './components/store/ResellerApiView';
 import { AdminAuth } from './components/admin/AdminAuth';
 import { AdminLayout } from './components/admin/AdminLayout';
 import {
@@ -177,6 +178,8 @@ const AppContent: React.FC = () => {
         return <TicketChatView />;
       case 'profile':
         return <ProfileView />;
+      case 'reseller-api':
+        return <ResellerApiView />;
       default:
         return <HomeView />;
     }

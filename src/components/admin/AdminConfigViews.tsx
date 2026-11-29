@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
@@ -9,6 +9,7 @@ import {
   Database,
   Download,
   ExternalLink,
+  Eye,
   GitBranch,
   KeyRound,
   Mail,
@@ -18,8 +19,11 @@ import {
   Search,
   Send,
   ShieldAlert,
+  ShieldCheck,
+  SlidersHorizontal,
   Trash2,
   Upload,
+  UserCheck,
   Wrench,
   X,
 } from 'lucide-react';
@@ -1035,128 +1039,557 @@ export const AdminBroadcastView: React.FC = () => {
 };
 
 export const AdminApiKeysView: React.FC = () => {
-  const { adminData, createApiKey, toggleApiKey, removeApiKey, showToast } = useStore();
-  const [open, setOpen] = useState(false);
-  const [owner, setOwner] = useState('');
+  const {
+    adminData,
+    createApiKey,
+    revealApiKey,
+    extendApiKey,
+    toggleApiKey,
+    removeApiKey,
+    saveResellerApiSettings,
+    showToast,
+  } = useStore();
+
+  const [openCreate, setOpenCreate] = useState(false);
+  const [showRatesPanel, setShowRatesPanel] = useState(false);
+
+  const [identifier, setIdentifier] = useState('');
+  const [label, setLabel] = useState('');
   const [days, setDays] = useState('30');
-  const [lastCreatedKey, setLastCreatedKey] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  const [revealedBanner, setRevealedBanner] = useState<{ title: string; key: string } | null>(null);
+  const [revealingId, setRevealingId] = useState<number | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Reseller API rate & margin settings draft
+  const [apiEnabled, setApiEnabled] = useState(true);
+  const [monthlyPrice, setMonthlyPrice] = useState('399');
+  const [durationDays, setDurationDays] = useState('30');
+  const [rateLimitPerMin, setRateLimitPerMin] = useState('120');
+  const [server1Margin, setServer1Margin] = useState('');
+  const [server2Margin, setServer2Margin] = useState('');
+  const [server3Margin, setServer3Margin] = useState('');
+  const [savingRates, setSavingRates] = useState(false);
+
+  const resellerCfg = adminData?.resellerApi;
+
+  useEffect(() => {
+    if (!resellerCfg) return;
+    setApiEnabled(resellerCfg.enabled !== false);
+    setMonthlyPrice(String(resellerCfg.monthlyPrice ?? 399));
+    setDurationDays(String(resellerCfg.durationDays ?? 30));
+    setRateLimitPerMin(String(resellerCfg.rateLimitPerMin ?? 120));
+    setServer1Margin(resellerCfg.server1Margin === null || resellerCfg.server1Margin === undefined ? '' : String(resellerCfg.server1Margin));
+    setServer2Margin(resellerCfg.server2Margin === null || resellerCfg.server2Margin === undefined ? '' : String(resellerCfg.server2Margin));
+    setServer3Margin(resellerCfg.server3Margin === null || resellerCfg.server3Margin === undefined ? '' : String(resellerCfg.server3Margin));
+    setDays(String(resellerCfg.durationDays ?? 30));
+  }, [resellerCfg]);
+
+  const usersList = adminData?.users || [];
+
+  const matchedUserPreview = useMemo(() => {
+    const q = identifier.trim().toLowerCase();
+    if (!q) return { exact: null, suggestions: [] as typeof usersList };
+    const cleanHandle = q.replace(/^@+/, '');
+    const exact =
+      usersList.find(
+        (u) =>
+          String(u.id) === q ||
+          (u.email || '').trim().toLowerCase() === q ||
+          (u.username || '').trim().toLowerCase().replace(/^@+/, '') === cleanHandle,
+      ) || null;
+    const suggestions = exact
+      ? []
+      : usersList
+          .filter(
+            (u) =>
+              String(u.id).includes(q) ||
+              (u.email || '').toLowerCase().includes(q) ||
+              (u.username || '').toLowerCase().includes(cleanHandle) ||
+              (u.name || '').toLowerCase().includes(q),
+          )
+          .slice(0, 5);
+    return { exact, suggestions };
+  }, [identifier, usersList]);
+
+  const filteredKeys = useMemo(() => {
+    const keys = adminData?.apikeys || [];
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return keys;
+    return keys.filter((k) => {
+      const hay = [
+        String(k.id),
+        String(k.owner),
+        k.ownerName || '',
+        k.ownerUsername || '',
+        k.ownerEmail || '',
+        k.label || '',
+        k.prefix || '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [adminData?.apikeys, searchTerm]);
 
   if (!adminData) return null;
 
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const activeKeyCount = adminData.apikeys.filter((k) => k.status === 'active' && k.expires >= todayIso).length;
+  const totalCalls = adminData.apikeys.reduce((sum, k) => sum + (Number(k.totalRequests) || 0), 0);
+  const storeServers = adminData.servers || [];
+  const s1StoreMargin = storeServers.find((s) => s.no === 1)?.margin ?? 20;
+  const s2StoreMargin = storeServers.find((s) => s.no === 2)?.margin ?? 20;
+  const s3StoreMargin = storeServers.find((s) => s.no === 3)?.margin ?? 20;
+
+  const handleSaveRates = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedPrice = Math.max(1, Math.round(Number(monthlyPrice) || 399));
+    const parsedDays = Math.max(1, Math.min(3650, Math.round(Number(durationDays) || 30)));
+    const parsedRateLimit = Math.max(10, Math.min(2000, Math.round(Number(rateLimitPerMin) || 120)));
+
+    const parseOptionalMargin = (raw: string): number | null => {
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+      const num = Number(trimmed);
+      if (!Number.isFinite(num) || num < 0) return 0;
+      return Math.min(500, Math.round(num * 100) / 100);
+    };
+
+    setSavingRates(true);
+    await saveResellerApiSettings({
+      enabled: apiEnabled,
+      monthlyPrice: parsedPrice,
+      durationDays: parsedDays,
+      rateLimitPerMin: parsedRateLimit,
+      server1Margin: parseOptionalMargin(server1Margin),
+      server2Margin: parseOptionalMargin(server2Margin),
+      server3Margin: parseOptionalMargin(server3Margin),
+    });
+    setSavingRates(false);
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const key = await createApiKey(parseInt(owner, 10) || 100001, parseInt(days, 10) || 30);
+    const trimmed = identifier.trim();
+    if (!trimmed) {
+      showToast('Enter a User ID, Username, or Gmail', 'err');
+      return;
+    }
+    const validDays = Math.max(1, Math.min(3650, parseInt(days, 10) || resellerCfg?.durationDays || 30));
+    setCreating(true);
+    const key = await createApiKey(trimmed, validDays, label.trim() || undefined);
+    setCreating(false);
     if (key) {
-      setLastCreatedKey(key);
-      setOpen(false);
+      setRevealedBanner({
+        title: `New Reseller API Key created for ${matchedUserPreview.exact ? `${matchedUserPreview.exact.name} (#${matchedUserPreview.exact.id})` : trimmed}`,
+        key,
+      });
+      setIdentifier('');
+      setLabel('');
+      setOpenCreate(false);
+    }
+  };
+
+  const handleReveal = async (keyId: number, ownerLabel: string) => {
+    setRevealingId(keyId);
+    const full = await revealApiKey(keyId);
+    setRevealingId(null);
+    if (full) {
+      setRevealedBanner({
+        title: `API Key #${keyId} (${ownerLabel})`,
+        key: full,
+      });
     }
   };
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">API Keys</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Reseller API access keys</p>
+          <h1 className="font-display text-2xl font-bold text-slate-900">Reseller API Keys</h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            Set monthly API rates &amp; server margins, and generate keys by User ID, Username, or Gmail
+          </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center gap-1.5"
-        >
-          <Plus className="w-4 h-4" />
-          Create Key
-        </button>
-      </div>
-
-      {lastCreatedKey && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-xs font-semibold text-emerald-900">New API key generated (shown once)</div>
-            <div className="font-mono text-xs text-emerald-800 break-all mt-0.5">{lastCreatedKey}</div>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => {
-              navigator.clipboard?.writeText(lastCreatedKey);
-              showToast('API key copied');
-            }}
-            className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+            onClick={() => setShowRatesPanel((v) => !v)}
+            className={`min-h-[42px] px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 border transition-colors ${
+              showRatesPanel
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-800'
+            }`}
           >
-            <Copy className="w-3.5 h-3.5" />
-            Copy Key
+            <SlidersHorizontal className="w-4 h-4" />
+            <span>Reseller API Rate ({formatMoneyCompact(resellerCfg?.monthlyPrice ?? 399)})</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setOpenCreate(true)}
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Generate Key</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Compact Metrics Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <div className="text-xs text-slate-500">Monthly Pass Rate</div>
+          <div className="font-display text-xl font-bold text-slate-900 tabular-nums mt-0.5">
+            {formatMoneyCompact(resellerCfg?.monthlyPrice ?? 399)}
+            <span className="text-xs font-medium text-slate-500"> / {resellerCfg?.durationDays ?? 30}d</span>
+          </div>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <div className="text-xs text-slate-500">Active Keys</div>
+          <div className="font-display text-xl font-bold text-emerald-700 tabular-nums mt-0.5">
+            {activeKeyCount}{' '}
+            <span className="text-xs font-medium text-slate-400">/ {adminData.apikeys.length} total</span>
+          </div>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <div className="text-xs text-slate-500">Total API Calls</div>
+          <div className="font-display text-xl font-bold text-slate-900 tabular-nums mt-0.5">
+            {totalCalls.toLocaleString('en-IN')}
+          </div>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200 p-4">
+          <div className="text-xs text-slate-500">Zero-Loss Margin Guard</div>
+          <div className="text-sm font-semibold text-emerald-700 mt-1 inline-flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 shrink-0" />
+            <span>{resellerCfg?.enabled !== false ? 'Self-Serve Live' : 'Admin-Only Mode'}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Collapsible Reseller API Rate & Server Margin Settings */}
+      <AnimatePresence>
+        {showRatesPanel && (
+          <motion.form
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            onSubmit={handleSaveRates}
+            className="bg-white rounded-2xl border border-emerald-200 shadow-xs p-5 space-y-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+              <div>
+                <h2 className="font-display text-base font-bold text-slate-900">
+                  Reseller API Rate &amp; Profit Margin Controls
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Configure the paid monthly pass price deducted from user wallet + optional reseller margin overrides per server.
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={apiEnabled}
+                  onChange={(e) => setApiEnabled(e.target.checked)}
+                  className="w-4 h-4 rounded accent-emerald-600"
+                />
+                <span>Allow users to buy API Key from Profile</span>
+              </label>
+            </div>
+
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Monthly API Key Price (₹)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  step="1"
+                  required
+                  value={monthlyPrice}
+                  onChange={(e) => setMonthlyPrice(e.target.value)}
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-emerald-600 focus:outline-none"
+                />
+                <div className="text-[11px] text-slate-500 mt-1">Charged from user wallet on buy / renew</div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Pass Validity (Days)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={3650}
+                  required
+                  value={durationDays}
+                  onChange={(e) => setDurationDays(e.target.value)}
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-emerald-600 focus:outline-none"
+                />
+                <div className="text-[11px] text-slate-500 mt-1">Default 30 days per subscription cycle</div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Rate Limit (req / min)
+                </label>
+                <input
+                  type="number"
+                  min={10}
+                  max={2000}
+                  required
+                  value={rateLimitPerMin}
+                  onChange={(e) => setRateLimitPerMin(e.target.value)}
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-emerald-600 focus:outline-none"
+                />
+                <div className="text-[11px] text-slate-500 mt-1">Per-key 60s request throttle</div>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-100 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="text-xs font-semibold text-slate-800">
+                  Optional Reseller Server Margin Overrides (%) — leave blank to use store margin
+                </div>
+                <span className="text-[11px] font-medium text-emerald-700">
+                  Min 0% enforced · Live upstream price checked on every API buy
+                </span>
+              </div>
+              <div className="grid sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Server 1 — Telegram Margin %
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={500}
+                    step="0.5"
+                    value={server1Margin}
+                    onChange={(e) => setServer1Margin(e.target.value)}
+                    placeholder={`Store default (${s1StoreMargin}%)`}
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-emerald-600 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Server 2 — WhatsApp Margin %
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={500}
+                    step="0.5"
+                    value={server2Margin}
+                    onChange={(e) => setServer2Margin(e.target.value)}
+                    placeholder={`Store default (${s2StoreMargin}%)`}
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-emerald-600 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Server 3 — All App OTP Margin %
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={500}
+                    step="0.5"
+                    value={server3Margin}
+                    onChange={(e) => setServer3Margin(e.target.value)}
+                    placeholder={`Store default (${s3StoreMargin}%)`}
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-emerald-600 focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowRatesPanel(false)}
+                className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Close
+              </button>
+              <button
+                type="submit"
+                disabled={savingRates}
+                className="min-h-[40px] px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold"
+              >
+                {savingRates ? 'Saving...' : 'Save Reseller API Rates'}
+              </button>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
+
+      {/* Revealed / Newly Created Key Banner */}
+      {revealedBanner && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs font-semibold text-emerald-900">{revealedBanner.title}</div>
+            <div className="font-mono text-xs text-emerald-800 break-all mt-1 select-all">{revealedBanner.key}</div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(revealedBanner.key);
+                showToast('API key copied');
+              }}
+              className="min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>Copy Key</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setRevealedBanner(null)}
+              className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-emerald-100/70 hover:bg-emerald-100 text-emerald-900 text-xs font-semibold"
+              aria-label="Dismiss key banner"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
+      {/* Search bar */}
+      <div className="relative max-w-md">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="text"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Search by User ID, Gmail, @username, label, or prefix..."
+          className="w-full min-h-[40px] pl-10 pr-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm focus:border-slate-400 focus:outline-none"
+        />
+      </div>
+
+      {/* Keys Table */}
       <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500">
-              <th className="py-3 px-4">ID</th>
-              <th className="py-3 px-4">Owner ID</th>
-              <th className="py-3 px-4">Key Prefix</th>
+              <th className="py-3 px-4">Key</th>
+              <th className="py-3 px-4">User &amp; Wallet</th>
+              <th className="py-3 px-4">Prefix &amp; Label</th>
+              <th className="py-3 px-4">Usage</th>
               <th className="py-3 px-4">Status</th>
               <th className="py-3 px-4">Expires</th>
-              <th className="py-3 px-4 text-right">Action</th>
+              <th className="py-3 px-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {adminData.apikeys.length === 0 ? (
+            {filteredKeys.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-10 text-center text-slate-400">
-                  No API keys created yet
+                <td colSpan={7} className="py-10 text-center text-slate-400">
+                  {adminData.apikeys.length === 0 ? 'No API keys created yet' : 'No matching API keys'}
                 </td>
               </tr>
             ) : (
-              adminData.apikeys.map((k) => (
-                <tr key={k.id} className="hover:bg-slate-50/70">
-                  <td className="py-3 px-4 font-mono text-xs text-slate-500">#{k.id}</td>
-                  <td className="py-3 px-4 font-mono text-xs tabular-nums">{k.owner}</td>
-                  <td className="py-3 px-4 font-mono text-xs text-slate-800">{k.prefix}</td>
-                  <td className="py-3 px-4">
-                    <span
-                      className={`text-xs font-semibold capitalize ${
-                        k.status === 'active' ? 'text-emerald-700' : 'text-red-600'
-                      }`}
-                    >
-                      {k.status}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 font-mono text-xs text-slate-500">{k.expires}</td>
-                  <td className="py-3 px-4 text-right">
-                    <div className="inline-flex gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => void toggleApiKey(k.id)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium"
+              filteredKeys.map((k) => {
+                const isExpired = k.expires < todayIso;
+                const ownerLabel = k.ownerName || `User #${k.owner}`;
+                return (
+                  <tr key={k.id} className="hover:bg-slate-50/70 align-top">
+                    <td className="py-3 px-4 font-mono text-xs text-slate-500 whitespace-nowrap">
+                      <div>#{k.id}</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">
+                        {k.purchasedByUser ? 'Paid' : 'Admin'}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-semibold text-slate-900 text-xs sm:text-sm">
+                        {ownerLabel}{' '}
+                        <span className="font-mono text-xs font-normal text-slate-500">#{k.owner}</span>
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {k.ownerEmail || '—'}
+                        {k.ownerUsername ? ` · @${k.ownerUsername.replace(/^@+/, '')}` : ''}
+                      </div>
+                      {typeof k.ownerBalance === 'number' && (
+                        <div className="text-[11px] font-semibold text-emerald-700 tabular-nums mt-0.5">
+                          Wallet: {formatMoneyCompact(k.ownerBalance)}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="font-mono text-xs text-slate-800">{k.prefix}</div>
+                      {k.label && <div className="text-xs text-slate-500 mt-0.5">{k.label}</div>}
+                    </td>
+                    <td className="py-3 px-4 text-xs tabular-nums whitespace-nowrap">
+                      <div className="font-semibold text-slate-800">{(k.totalRequests || 0).toLocaleString('en-IN')} calls</div>
+                      <div className="text-[11px] text-slate-400 mt-0.5">
+                        {k.lastUsedAt ? k.lastUsedAt.slice(0, 10) : 'Unused'}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <span
+                        className={`text-xs font-semibold ${
+                          k.status !== 'active'
+                            ? 'text-red-600'
+                            : isExpired
+                              ? 'text-amber-700'
+                              : 'text-emerald-700'
+                        }`}
                       >
-                        {k.status === 'active' ? 'Suspend' : 'Resume'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void removeApiKey(k.id)}
-                        className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-medium"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
+                        {k.status !== 'active' ? 'Suspended' : isExpired ? 'Expired' : 'Active'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 font-mono text-xs text-slate-600 whitespace-nowrap">{k.expires}</td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={revealingId === k.id}
+                          onClick={() => void handleReveal(k.id, ownerLabel)}
+                          className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium inline-flex items-center gap-1"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>{revealingId === k.id ? '...' : 'View'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void extendApiKey(k.id, resellerCfg?.durationDays ?? 30)}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-medium"
+                        >
+                          +{resellerCfg?.durationDays ?? 30}d
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void toggleApiKey(k.id)}
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium"
+                        >
+                          {k.status === 'active' ? 'Suspend' : 'Resume'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void removeApiKey(k.id)}
+                          className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-medium"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
       </div>
 
+      {/* Create Key Modal (supports User ID, @Username, or Gmail) */}
       <AnimatePresence>
-        {open && (
+        {openCreate && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center p-4"
-            onClick={() => setOpen(false)}
+            onClick={() => setOpenCreate(false)}
           >
             <motion.form
               initial={{ opacity: 0, scale: 0.96 }}
@@ -1164,34 +1597,128 @@ export const AdminApiKeysView: React.FC = () => {
               exit={{ opacity: 0, scale: 0.96 }}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleCreate}
-              className="bg-white rounded-2xl border border-slate-200 w-full max-w-sm p-6 space-y-3.5"
+              className="bg-white rounded-2xl border border-slate-200 w-full max-w-md p-6 space-y-4"
             >
-              <h2 className="font-display text-lg font-bold text-slate-900">Create API Key</h2>
-              <input
-                required
-                value={owner}
-                onChange={(e) => setOwner(e.target.value)}
-                placeholder="Owner User ID (e.g. 100001)"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono"
-              />
-              <input
-                required
-                type="number"
-                value={days}
-                onChange={(e) => setDays(e.target.value)}
-                placeholder="Valid days"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono"
-              />
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-lg font-bold text-slate-900">Generate Reseller API Key</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Enter the website User ID, @username, or Gmail address
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOpenCreate(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  User ID, Username, or Gmail
+                </label>
+                <input
+                  required
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder="e.g. 100001, @rahul, or rahul@gmail.com"
+                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none"
+                />
+
+                {matchedUserPreview.exact && (
+                  <div className="mt-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex items-center gap-2">
+                      <UserCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-emerald-900 truncate">
+                          {matchedUserPreview.exact.name} (#{matchedUserPreview.exact.id})
+                        </div>
+                        <div className="text-[11px] text-emerald-700 truncate">
+                          {matchedUserPreview.exact.email}
+                          {matchedUserPreview.exact.username ? ` · @${matchedUserPreview.exact.username.replace(/^@+/, '')}` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-xs font-bold text-emerald-800 tabular-nums shrink-0">
+                      {formatMoneyCompact(matchedUserPreview.exact.balance)}
+                    </div>
+                  </div>
+                )}
+
+                {!matchedUserPreview.exact && matchedUserPreview.suggestions.length > 0 && (
+                  <div className="mt-2 rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden bg-slate-50/70">
+                    {matchedUserPreview.suggestions.map((u) => (
+                      <button
+                        key={u.id}
+                        type="button"
+                        onClick={() => setIdentifier(u.email || String(u.id))}
+                        className="w-full px-3 py-2 text-left hover:bg-white flex items-center justify-between gap-2 transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-slate-800 truncate">
+                            {u.name} <span className="font-mono text-slate-500">#{u.id}</span>
+                          </div>
+                          <div className="text-[11px] text-slate-500 truncate">
+                            {u.email}
+                            {u.username ? ` · @${u.username.replace(/^@+/, '')}` : ''}
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-semibold text-emerald-700 tabular-nums shrink-0">
+                          {formatMoneyCompact(u.balance)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Validity (Days)
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    min={1}
+                    max={3650}
+                    value={days}
+                    onChange={(e) => setDays(e.target.value)}
+                    placeholder="30"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono tabular-nums focus:border-emerald-600 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Label (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={label}
+                    onChange={(e) => setLabel(e.target.value)}
+                    placeholder="e.g. Clone Bot"
+                    className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none"
+                  />
+                </div>
+              </div>
+
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setOpen(false)}
-                  className="flex-1 min-h-[42px] rounded-xl border border-slate-200 text-sm font-semibold text-slate-700"
+                  onClick={() => setOpenCreate(false)}
+                  className="flex-1 min-h-[42px] rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
-                <button type="submit" className="flex-1 min-h-[42px] rounded-xl bg-slate-900 text-white text-sm font-semibold">
-                  Generate
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="flex-1 min-h-[42px] rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-sm font-semibold"
+                >
+                  {creating ? 'Generating...' : 'Generate Key'}
                 </button>
               </div>
             </motion.form>

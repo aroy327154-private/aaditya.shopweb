@@ -1473,6 +1473,7 @@ export const NewTicketView: React.FC = () => {
 export const ProfileView: React.FC = () => {
   const {
     currentUser,
+    userState,
     logoutUser,
     navigateStore,
     isViewAs,
@@ -1504,6 +1505,18 @@ export const ProfileView: React.FC = () => {
 
   const tier =
     currentUser.deposited >= 5000 ? 'Gold Tier' : currentUser.deposited >= 1000 ? 'Silver Tier' : 'Bronze Tier';
+
+  const resellerConfig = userState?.resellerApi;
+  const userApiKeys = userState?.userApiKeys || [];
+  const primaryApiKey = userApiKeys[0] || null;
+  const isPrimaryKeyExpired = primaryApiKey
+    ? primaryApiKey.expires < new Date().toISOString().slice(0, 10)
+    : false;
+  const isPrimaryKeyActive = Boolean(
+    primaryApiKey && primaryApiKey.status === 'active' && !isPrimaryKeyExpired,
+  );
+  const monthlyPrice = resellerConfig?.monthlyPrice ?? 399;
+  const durationDays = resellerConfig?.durationDays ?? 30;
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1550,7 +1563,7 @@ export const ProfileView: React.FC = () => {
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">Account Settings</h1>
-        <p className="text-sm text-slate-500 mt-0.5">Manage your profile details, Gmail, and password</p>
+        <p className="text-sm text-slate-500 mt-0.5">Manage your profile details, Gmail, reseller API, and password</p>
       </div>
 
       {/* Overview Header Card */}
@@ -1572,6 +1585,63 @@ export const ProfileView: React.FC = () => {
           <div className="font-display text-2xl font-bold text-slate-900 tabular-nums">
             {formatMoney(currentUser.balance)}
           </div>
+        </div>
+      </div>
+
+      {/* Reseller API Key Portal Card */}
+      <div className="relative overflow-hidden rounded-2xl border border-white/80 bg-white/85 shadow-[0_14px_38px_-18px_rgba(37,99,235,0.28)]">
+        <LiveAmbientBackdrop variant="prism" />
+        <div className="relative z-10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/60 backdrop-blur-md">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 via-indigo-500 to-emerald-500 text-white flex items-center justify-center shadow-sm shrink-0">
+              <KeyRound className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display font-bold text-base sm:text-lg text-slate-900">
+                  Reseller API Key
+                </h2>
+                <span
+                  className={`text-xs font-semibold ${
+                    isPrimaryKeyActive
+                      ? 'text-emerald-700'
+                      : primaryApiKey
+                        ? 'text-amber-700'
+                        : 'text-indigo-700'
+                  }`}
+                >
+                  {isPrimaryKeyActive
+                    ? `Active · Expires ${primaryApiKey?.expires}`
+                    : primaryApiKey
+                      ? isPrimaryKeyExpired
+                        ? 'Expired · Renewal Needed'
+                        : 'Suspended'
+                      : `${formatMoneyCompact(monthlyPrice)} / ${durationDays} days`}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                Connect your bot or site to fetch Telegram Accounts, WhatsApp OTP, and All App OTP (1000+ apps) directly from your wallet balance.
+              </p>
+              {primaryApiKey && (
+                <div className="mt-2 font-mono text-xs text-slate-700">
+                  Key: <span className="font-semibold text-slate-900">{primaryApiKey.prefix}</span>
+                  {typeof primaryApiKey.totalRequests === 'number' && (
+                    <span className="text-slate-500"> · {primaryApiKey.totalRequests} API calls</span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigateStore('reseller-api')}
+            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap shadow-sm transition-colors"
+          >
+            <Zap className="w-4 h-4 text-amber-300" />
+            <span>{primaryApiKey ? 'Manage API Key' : 'Get API Key'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
 

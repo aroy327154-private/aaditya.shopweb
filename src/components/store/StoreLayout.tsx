@@ -39,6 +39,7 @@ const ACTIVE_MAP: Record<StorePage, 'home' | 'store' | 'wallet' | 'orders' | 'pr
   orders: 'orders',
   'order-result': 'orders',
   profile: 'profile',
+  'reseller-api': 'profile',
   support: 'profile',
   'new-ticket': 'profile',
   'ticket-chat': 'profile',

@@ -85,6 +85,12 @@ import {
   testBharatpeConnection,
   verifySingleDepositViaBharatpe,
 } from './server/bharatpeVerifier.ts';
+import {
+  addDaysToIsoDate,
+  createResellerApiRouter,
+  findUserByIdentifier,
+  generateSecureApiKey,
+} from './server/resellerApi.ts';
 
 dotenv.config();
 
@@ -1737,6 +1743,183 @@ app.post('/api/orders/smm', async (req, res) => {
   }
 });
 
+// ============================================================
+// USER SELF-SERVICE RESELLER API KEY SUBSCRIPTION ROUTES
+// ============================================================
+app.post('/api/reseller/buy-key', (req, res) => {
+  if (rejectIfMaintenance(req, res)) return;
+  const user = requireUser(req, res);
+  if (!user) return;
+  if (user.frozen) return res.status(403).json({ error: 'Your wallet is currently frozen' });
+  if (inFlightUserBuys.has(user.id)) {
+    return res.status(409).json({ error: 'Another transaction is already in progress. Please wait a moment.' });
+  }
+
+  const db = getDb();
+  const cfg = db.resellerApi;
+  if (cfg && cfg.enabled === false) {
+    return res.status(403).json({ error: 'Self-service Reseller API purchase is currently paused. Contact admin.' });
+  }
+
+  const price = Math.max(1, Number(cfg?.monthlyPrice) || 399);
+  const days = Math.max(1, Number(cfg?.durationDays) || 30);
+
+  if (user.balance < price) {
+    return res.status(400).json({
+      error: `Insufficient wallet balance. You need ₹${price.toLocaleString('en-IN')} to activate the Reseller API Key.`,
+    });
+  }
+
+  const label = String((req.body as { label?: string })?.label || 'Reseller API Key')
+    .trim()
+    .slice(0, 50) || 'Reseller API Key';
+
+  inFlightUserBuys.add(user.id);
+  try {
+    user.balance = Number((user.balance - price).toFixed(2));
+    const { fullKey, prefix } = generateSecureApiKey();
+    const nextId = db.apikeys.reduce((m, k) => Math.max(m, k.id), 0) + 1;
+    const expires = addDaysToIsoDate(undefined, days);
+    const createdItem = {
+      id: nextId,
+      owner: user.id,
+      label,
+      prefix,
+      fullKey,
+      status: 'active' as const,
+      expires,
+      createdAt: nowTimestamp(),
+      lastUsedAt: null,
+      totalRequests: 0,
+      purchasedByUser: true,
+    };
+    db.apikeys.unshift(createdItem);
+
+    const order: ServerOrder = {
+      id: `API-${Date.now().toString(36).slice(-5).toUpperCase()}`,
+      userId: user.id,
+      kind: 'Digital',
+      name: `Reseller API Key (${days} Days)`,
+      phone: `Expires ${expires}`,
+      price,
+      status: 'DELIVERED',
+      date: nowTimestamp(),
+    };
+    db.orders.unshift(order);
+    saveDb();
+    broadcastUserState(user.id);
+    broadcastAdminUpdate();
+
+    return res.json({
+      createdKey: fullKey,
+      keyId: nextId,
+      expires,
+      state: getPublicUserPayload(user),
+    });
+  } finally {
+    inFlightUserBuys.delete(user.id);
+  }
+});
+
+app.post('/api/reseller/renew-key', (req, res) => {
+  if (rejectIfMaintenance(req, res)) return;
+  const user = requireUser(req, res);
+  if (!user) return;
+  if (user.frozen) return res.status(403).json({ error: 'Your wallet is currently frozen' });
+  if (inFlightUserBuys.has(user.id)) {
+    return res.status(409).json({ error: 'Another transaction is already in progress. Please wait a moment.' });
+  }
+
+  const db = getDb();
+  const cfg = db.resellerApi;
+  if (cfg && cfg.enabled === false) {
+    return res.status(403).json({ error: 'Reseller API self-renewal is currently paused. Contact admin.' });
+  }
+
+  const keyId = Number((req.body as { keyId?: number })?.keyId);
+  const targetKey = keyId
+    ? db.apikeys.find((k) => k.id === keyId && k.owner === user.id)
+    : db.apikeys.find((k) => k.owner === user.id);
+
+  if (!targetKey) {
+    return res.status(404).json({ error: 'No API key found for your account.' });
+  }
+  if (targetKey.status === 'suspended') {
+    return res.status(403).json({ error: 'This API key was suspended by admin. Please contact support.' });
+  }
+
+  const price = Math.max(1, Number(cfg?.monthlyPrice) || 399);
+  const days = Math.max(1, Number(cfg?.durationDays) || 30);
+
+  if (user.balance < price) {
+    return res.status(400).json({
+      error: `Insufficient wallet balance. You need ₹${price.toLocaleString('en-IN')} to renew for ${days} days.`,
+    });
+  }
+
+  inFlightUserBuys.add(user.id);
+  try {
+    user.balance = Number((user.balance - price).toFixed(2));
+    targetKey.expires = addDaysToIsoDate(targetKey.expires, days);
+    targetKey.status = 'active';
+
+    const order: ServerOrder = {
+      id: `API-${Date.now().toString(36).slice(-5).toUpperCase()}`,
+      userId: user.id,
+      kind: 'Digital',
+      name: `Reseller API Renewal (+${days} Days)`,
+      phone: `Expires ${targetKey.expires}`,
+      price,
+      status: 'DELIVERED',
+      date: nowTimestamp(),
+    };
+    db.orders.unshift(order);
+    saveDb();
+    broadcastUserState(user.id);
+    broadcastAdminUpdate();
+
+    return res.json({
+      keyId: targetKey.id,
+      expires: targetKey.expires,
+      state: getPublicUserPayload(user),
+    });
+  } finally {
+    inFlightUserBuys.delete(user.id);
+  }
+});
+
+app.post('/api/reseller/rotate-key', (req, res) => {
+  if (rejectIfMaintenance(req, res)) return;
+  const user = requireUser(req, res);
+  if (!user) return;
+  if (user.frozen) return res.status(403).json({ error: 'Your wallet is currently frozen' });
+
+  const db = getDb();
+  const keyId = Number((req.body as { keyId?: number })?.keyId);
+  const targetKey = keyId
+    ? db.apikeys.find((k) => k.id === keyId && k.owner === user.id)
+    : db.apikeys.find((k) => k.owner === user.id);
+
+  if (!targetKey) {
+    return res.status(404).json({ error: 'API key not found' });
+  }
+  if (targetKey.status === 'suspended') {
+    return res.status(403).json({ error: 'Suspended keys cannot be rotated. Contact support.' });
+  }
+
+  const { fullKey, prefix } = generateSecureApiKey();
+  targetKey.fullKey = fullKey;
+  targetKey.prefix = prefix;
+  saveDb();
+  broadcastUserState(user.id);
+  broadcastAdminUpdate();
+
+  return res.json({
+    createdKey: fullKey,
+    state: getPublicUserPayload(user),
+  });
+});
+
 app.post('/api/deposits', async (req, res) => {
   if (rejectIfMaintenance(req, res)) return;
   const user = requireUser(req, res);
@@ -3140,25 +3323,138 @@ app.delete('/api/admin/tickets/:id', (req, res) => {
   res.json({ data: getAdminPayload() });
 });
 
+app.put('/api/admin/reseller-api', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const db = getDb();
+  const body = (req.body || {}) as {
+    enabled?: boolean;
+    monthlyPrice?: number;
+    durationDays?: number;
+    rateLimitPerMin?: number;
+    server1Margin?: number | null | '';
+    server2Margin?: number | null | '';
+    server3Margin?: number | null | '';
+  };
+
+  if (!db.resellerApi) {
+    db.resellerApi = {
+      enabled: true,
+      monthlyPrice: 399,
+      durationDays: 30,
+      rateLimitPerMin: 120,
+      server1Margin: null,
+      server2Margin: null,
+      server3Margin: null,
+    };
+  }
+
+  if (typeof body.enabled === 'boolean') {
+    db.resellerApi.enabled = body.enabled;
+  }
+  if (body.monthlyPrice !== undefined) {
+    const p = Number(body.monthlyPrice);
+    if (!Number.isFinite(p) || p < 1 || p > 500000) {
+      return res.status(400).json({ error: 'Reseller API monthly price must be between ₹1 and ₹5,00,000' });
+    }
+    db.resellerApi.monthlyPrice = Math.round(p * 100) / 100;
+  }
+  if (body.durationDays !== undefined) {
+    const d = Math.floor(Number(body.durationDays));
+    if (!Number.isFinite(d) || d < 1 || d > 3650) {
+      return res.status(400).json({ error: 'Validity duration must be between 1 and 3650 days' });
+    }
+    db.resellerApi.durationDays = d;
+  }
+  if (body.rateLimitPerMin !== undefined) {
+    const rl = Math.floor(Number(body.rateLimitPerMin));
+    if (!Number.isFinite(rl) || rl < 10 || rl > 5000) {
+      return res.status(400).json({ error: 'Rate limit must be between 10 and 5000 requests/min' });
+    }
+    db.resellerApi.rateLimitPerMin = rl;
+  }
+
+  const parseSafeMargin = (val: unknown): number | null => {
+    if (val === null || val === '' || val === undefined) return null;
+    const n = Number(val);
+    if (!Number.isFinite(n)) return null;
+    return Math.max(0, Math.round(n * 100) / 100);
+  };
+  if ('server1Margin' in body) db.resellerApi.server1Margin = parseSafeMargin(body.server1Margin);
+  if ('server2Margin' in body) db.resellerApi.server2Margin = parseSafeMargin(body.server2Margin);
+  if ('server3Margin' in body) db.resellerApi.server3Margin = parseSafeMargin(body.server3Margin);
+
+  saveDb();
+  broadcastAdminUpdate();
+  res.json({ data: getAdminPayload() });
+});
+
 app.post('/api/admin/apikeys', (req, res) => {
   if (!requireAdmin(req, res)) return;
   const db = getDb();
-  const { owner, days } = req.body as { owner?: number; days?: number };
-  const exp = new Date();
-  exp.setDate(exp.getDate() + Math.max(1, Number(days) || 30));
-  const token = Math.random().toString(36).slice(2, 14);
-  const fullKey = `ats_${token}`;
+  const { owner, identifier, days, label } = req.body as {
+    owner?: number | string;
+    identifier?: string;
+    days?: number;
+    label?: string;
+  };
+
+  const lookupQuery = String(identifier ?? owner ?? '').trim();
+  const matchedUser = findUserByIdentifier(lookupQuery);
+  if (!matchedUser) {
+    return res.status(404).json({
+      error: 'User not found. Enter a valid User ID, Username, or Gmail registered on your website.',
+    });
+  }
+
+  const validDays = Math.max(1, Math.min(3650, Math.floor(Number(days) || db.resellerApi?.durationDays || 30)));
+  const expires = addDaysToIsoDate(undefined, validDays);
+  const { fullKey, prefix } = generateSecureApiKey();
   const nextId = db.apikeys.reduce((m, k) => Math.max(m, k.id), 0) + 1;
   db.apikeys.unshift({
     id: nextId,
-    owner: Number(owner) || 0,
-    prefix: `ats_${token.slice(0, 4)}…`,
+    owner: matchedUser.id,
+    label: String(label || 'Reseller Key').trim().slice(0, 50) || 'Reseller Key',
+    prefix,
     fullKey,
     status: 'active',
-    expires: exp.toISOString().slice(0, 10),
+    expires,
+    createdAt: nowTimestamp(),
+    lastUsedAt: null,
+    totalRequests: 0,
+    purchasedByUser: false,
   });
   saveDb();
-  res.json({ createdKey: fullKey, data: getAdminPayload() });
+  broadcastUserState(matchedUser.id);
+  broadcastAdminUpdate();
+  res.json({
+    createdKey: fullKey,
+    ownerName: matchedUser.name,
+    ownerEmail: matchedUser.email,
+    ownerId: matchedUser.id,
+    data: getAdminPayload(),
+  });
+});
+
+app.get('/api/admin/apikeys/:id/reveal', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const db = getDb();
+  const k = db.apikeys.find((x) => x.id === Number(req.params.id));
+  if (!k) return res.status(404).json({ error: 'API key not found' });
+  res.json({ id: k.id, fullKey: k.fullKey, prefix: k.prefix });
+});
+
+app.post('/api/admin/apikeys/:id/extend', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const db = getDb();
+  const k = db.apikeys.find((x) => x.id === Number(req.params.id));
+  if (!k) return res.status(404).json({ error: 'API key not found' });
+  const extraDays = Math.max(1, Math.min(3650, Math.floor(Number((req.body as { days?: number })?.days) || 30)));
+  k.expires = addDaysToIsoDate(k.expires, extraDays);
+  k.status = 'active';
+  saveDb();
+  broadcastUserState(k.owner);
+  broadcastAdminUpdate();
+  res.json({ data: getAdminPayload() });
 });
 
 app.post('/api/admin/apikeys/:id/toggle', (req, res) => {
@@ -3168,6 +3464,8 @@ app.post('/api/admin/apikeys/:id/toggle', (req, res) => {
   if (k) {
     k.status = k.status === 'active' ? 'suspended' : 'active';
     saveDb();
+    broadcastUserState(k.owner);
+    broadcastAdminUpdate();
   }
   res.json({ data: getAdminPayload() });
 });
@@ -3175,8 +3473,13 @@ app.post('/api/admin/apikeys/:id/toggle', (req, res) => {
 app.delete('/api/admin/apikeys/:id', (req, res) => {
   if (!requireAdmin(req, res)) return;
   const db = getDb();
+  const target = db.apikeys.find((x) => x.id === Number(req.params.id));
   db.apikeys = db.apikeys.filter((x) => x.id !== Number(req.params.id));
   saveDb();
+  if (target) {
+    broadcastUserState(target.owner);
+  }
+  broadcastAdminUpdate();
   res.json({ data: getAdminPayload() });
 });
 
@@ -4002,6 +4305,20 @@ function attachSupportWebSocketServer(httpServer: http.Server): void {
     });
   });
 }
+
+// ============================================================
+// PUBLIC RESELLER API (/health, /api, /v1/*)
+// ============================================================
+app.use(
+  createResellerApiRouter({
+    inFlightUserBuys,
+    inFlightOrderLocks,
+    refundOrderOnce,
+    sanitizeUserServiceError,
+    broadcastUserState,
+    broadcastAdminUpdate,
+  }),
+);
 
 // ============================================================
 // VITE DEV MIDDLEWARE / PRODUCTION STATIC HOSTING
