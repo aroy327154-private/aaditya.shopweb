@@ -24,6 +24,7 @@ import {
   TgAccountOption,
   TgAccountsPageResponse,
   UserAccount,
+  UserServiceDiscounts,
   WorldCountryMeta,
 } from '../types';
 import { firebaseSignOut, signInWithGooglePopup } from '../firebase';
@@ -158,7 +159,8 @@ interface StoreContextValue {
   reopenSupportTicket: (ticketId: number) => Promise<boolean>;
   markTicketRead: (ticketId: number, asAdmin?: boolean) => void;
   sendTicketTyping: (ticketId: number, isTyping: boolean) => void;
-  buyResellerApiKey: (label?: string) => Promise<string | null>;
+  buyResellerApiKey: (label?: string) => Promise<boolean>;
+  generateResellerApiKey: (label?: string) => Promise<string | null>;
   renewResellerApiKey: (keyId?: number) => Promise<boolean>;
   rotateResellerApiKey: (keyId?: number) => Promise<string | null>;
 
@@ -170,6 +172,14 @@ interface StoreContextValue {
   exitViewAs: () => void;
 
   updateUser: (userId: number, patch: Partial<UserAccount> & { password?: string }) => Promise<void>;
+  updateUserBenefits: (
+    userId: number,
+    payload: {
+      isReseller?: boolean;
+      resellerDays?: number | null;
+      serviceDiscounts?: Partial<UserServiceDiscounts>;
+    },
+  ) => Promise<boolean>;
   adjustUserBalance: (userId: number, expr: string) => Promise<void>;
   toggleBanUser: (userId: number) => Promise<void>;
   toggleFreezeUser: (userId: number) => Promise<void>;
@@ -1977,23 +1987,62 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const buyResellerApiKey = useCallback(
+    async (_label?: string): Promise<boolean> => {
+      if (!userToken) return false;
+      const res = await apiRequest<{ unlocked: boolean; expires: string; state: PublicStoreState }>(
+        '/api/reseller/buy-key',
+        { method: 'POST', body: JSON.stringify({}) },
+        userToken,
+      );
+      if (!res.ok) {
+        showToast(res.data.error || 'Could not unlock Reseller Pass', 'err');
+        return false;
+      }
+      setUserState(res.data.state);
+      showToast(`Reseller Unlocked until ${res.data.expires}! All owner margins removed.`);
+      return true;
+    },
+    [userToken, showToast],
+  );
+
+  const generateResellerApiKey = useCallback(
     async (label?: string): Promise<string | null> => {
       if (!userToken) return null;
       const res = await apiRequest<{ createdKey: string; expires: string; state: PublicStoreState }>(
-        '/api/reseller/buy-key',
+        '/api/reseller/generate-key',
         { method: 'POST', body: JSON.stringify({ label: label || 'Reseller API Key' }) },
         userToken,
       );
       if (!res.ok) {
-        showToast(res.data.error || 'Could not purchase Reseller API key', 'err');
+        showToast(res.data.error || 'Could not generate API key', 'err');
         return null;
       }
       setUserState(res.data.state);
       navigator.clipboard?.writeText(res.data.createdKey);
-      showToast(`Reseller API key activated until ${res.data.expires} (copied)`);
+      showToast('Reseller API Key generated & copied to clipboard');
       return res.data.createdKey;
     },
     [userToken, showToast],
+  );
+
+  const updateUserBenefits = useCallback(
+    async (
+      userId: number,
+      payload: {
+        isReseller?: boolean;
+        resellerDays?: number | null;
+        serviceDiscounts?: Partial<UserServiceDiscounts>;
+      },
+    ): Promise<boolean> => {
+      const ok = await adminMutate(
+        `/api/admin/users/${userId}/benefits`,
+        'PUT',
+        payload,
+        'User reseller & margin settings updated',
+      );
+      return Boolean(ok);
+    },
+    [adminMutate],
   );
 
   const renewResellerApiKey = useCallback(
@@ -2488,6 +2537,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     markTicketRead,
     sendTicketTyping,
     buyResellerApiKey,
+    generateResellerApiKey,
     renewResellerApiKey,
     rotateResellerApiKey,
     claimAdmin,
@@ -2496,6 +2546,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     viewAsUser,
     exitViewAs,
     updateUser,
+    updateUserBenefits,
     adjustUserBalance,
     toggleBanUser,
     toggleFreezeUser,

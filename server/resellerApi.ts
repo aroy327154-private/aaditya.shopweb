@@ -3,6 +3,7 @@ import express, { type Request, type Response } from 'express';
 import { nowTimestamp } from './security.ts';
 import {
   getDb,
+  getEffectiveUserServerMargin,
   saveDb,
   type ServerApiKeyItem,
   type ServerOrder,
@@ -96,18 +97,8 @@ function constantTimeKeyEquals(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function getEffectiveResellerMargin(serverNo: 1 | 2 | 3): number {
-  const db = getDb();
-  const srv = db.servers.find((s) => s.no === serverNo);
-  const storeMargin = Math.max(0, Number(srv?.margin) || 0);
-  const cfg = db.resellerApi;
-  const override =
-    serverNo === 1 ? cfg?.server1Margin : serverNo === 2 ? cfg?.server2Margin : cfg?.server3Margin;
-  if (typeof override === 'number' && Number.isFinite(override)) {
-    // Hard zero-loss floor: reseller margin can NEVER be negative
-    return Math.max(0, override);
-  }
-  return storeMargin;
+function getEffectiveResellerMargin(user: ServerUser, serverNo: 1 | 2 | 3): number {
+  return Math.max(0, getEffectiveUserServerMargin(user, serverNo, true));
 }
 
 function extractPasswordFromCredentials(creds?: string): string {
@@ -293,7 +284,7 @@ export function createResellerApiRouter(deps: ResellerRouterDeps) {
       const apps = await fetchTigerServices(
         srv.url,
         apiKey,
-        getEffectiveResellerMargin(3),
+        getEffectiveResellerMargin(auth.user, 3),
         db.settings.usdtRate,
         srv.currency || 'auto',
       );
@@ -332,7 +323,7 @@ export function createResellerApiRouter(deps: ResellerRouterDeps) {
     }
     const s2Key = db.servers.find((s) => s.no === 2)?.key || '';
     const apiKey = srv.key || (serverNo === 3 ? s2Key : '');
-    const margin = getEffectiveResellerMargin(serverNo);
+    const margin = getEffectiveResellerMargin(auth.user, serverNo);
 
     if (serverNo === 1) {
       const merged = new Map<
@@ -491,7 +482,7 @@ export function createResellerApiRouter(deps: ResellerRouterDeps) {
 
     const db = getDb();
     const srv = db.servers.find((s) => s.no === 1);
-    const margin = getEffectiveResellerMargin(1);
+    const margin = getEffectiveResellerMargin(auth.user, 1);
     const targetMeta = rawCountry ? resolveCountryMeta({ code: rawCountry, name: rawCountry }) : null;
     const targetKey = targetMeta ? (targetMeta.iso || targetMeta.code || rawCountry).toUpperCase() : '';
 
@@ -623,7 +614,7 @@ export function createResellerApiRouter(deps: ResellerRouterDeps) {
       const srv = db.servers.find((s) => s.no === serverNo);
       const s2Key = db.servers.find((s) => s.no === 2)?.key || '';
       const apiKey = srv?.key || (serverNo === 3 ? s2Key : '');
-      const margin = getEffectiveResellerMargin(serverNo);
+      const margin = getEffectiveResellerMargin(user, serverNo);
 
       // -------------------- SERVER 1: TELEGRAM ACCOUNTS --------------------
       if (serverNo === 1) {

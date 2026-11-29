@@ -7,6 +7,7 @@ import {
   Check,
   Copy,
   CreditCard,
+  Crown,
   Download,
   Gift,
   ImagePlus,
@@ -16,6 +17,7 @@ import {
   Plus,
   Send,
   Smartphone,
+  Sparkles,
   Trash2,
   User as UserIcon,
   Wallet as WalletIcon,
@@ -1548,6 +1550,9 @@ export const ProfileView: React.FC = () => {
     currentUser.deposited >= 5000 ? 'Gold Tier' : currentUser.deposited >= 1000 ? 'Silver Tier' : 'Bronze Tier';
 
   const resellerConfig = userState?.resellerApi;
+  const pricingBenefits = userState?.pricingBenefits;
+  const isResellerActive = Boolean(currentUser.isResellerActive || pricingBenefits?.isResellerActive);
+  const resellerExpires = currentUser.resellerExpires ?? pricingBenefits?.resellerExpires ?? null;
   const userApiKeys = userState?.userApiKeys || [];
   const primaryApiKey = userApiKeys[0] || null;
   const isPrimaryKeyExpired = primaryApiKey
@@ -1684,8 +1689,16 @@ export const ProfileView: React.FC = () => {
           </div>
 
           <div className="min-w-0">
-            <div className="font-display font-bold text-xl text-slate-900 dark:text-white truncate">
-              {currentUser.name}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="font-display font-bold text-xl text-slate-900 dark:text-white truncate">
+                {currentUser.name}
+              </div>
+              {isResellerActive && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-violet-700 dark:text-fuchsia-300">
+                  <Crown className="w-3.5 h-3.5 text-amber-500 dark:text-amber-300" />
+                  Reseller · 0% Margin
+                </span>
+              )}
             </div>
             <div className="text-sm text-slate-500 dark:text-slate-400 truncate">{currentUser.email}</div>
             <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mt-1">
@@ -1724,45 +1737,46 @@ export const ProfileView: React.FC = () => {
         </div>
       </div>
 
-      {/* Reseller API Key Portal Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-white/80 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900/85 shadow-[0_14px_38px_-18px_rgba(37,99,235,0.28)]">
-        <LiveAmbientBackdrop variant="prism" />
-        <div className="relative z-10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/60 dark:bg-slate-950/65 backdrop-blur-md">
+      {/* Reseller Pass & API Key Portal Card */}
+      <div className="relative overflow-hidden rounded-3xl border border-violet-400/35 shadow-[0_18px_46px_-18px_rgba(124,58,237,0.45)] text-white">
+        <LiveAmbientBackdrop variant="premium" className="absolute inset-0 w-full h-full" />
+        <div className="relative z-10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-[#13082e]/75 via-[#171140]/65 to-[#0a1d3a]/75 backdrop-blur-xs">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 via-indigo-500 to-emerald-500 text-white flex items-center justify-center shadow-sm shrink-0">
-              <KeyRound className="w-5 h-5" />
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-fuchsia-500 via-violet-500 to-sky-500 text-white flex items-center justify-center shadow-lg shadow-violet-600/40 shrink-0">
+              {isResellerActive ? <Crown className="w-6 h-6" /> : <KeyRound className="w-5 h-5" />}
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
-                  Reseller API Key
+                <h2 className="font-display font-bold text-base sm:text-lg text-white">
+                  {isResellerActive ? 'Reseller Unlocked · 0% Margin' : 'Reseller Pass & API Key'}
                 </h2>
-                <span
-                  className={`text-xs font-semibold ${
-                    isPrimaryKeyActive
-                      ? 'text-emerald-700 dark:text-emerald-300'
-                      : primaryApiKey
-                        ? 'text-amber-700 dark:text-amber-300'
-                        : 'text-indigo-700 dark:text-sky-300'
-                  }`}
-                >
-                  {isPrimaryKeyActive
-                    ? `Active · Expires ${primaryApiKey?.expires}`
-                    : primaryApiKey
-                      ? isPrimaryKeyExpired
-                        ? 'Expired · Renewal Needed'
-                        : 'Suspended'
-                      : `${formatMoneyCompact(monthlyPrice)} / ${durationDays} days`}
+                <span className="text-xs font-semibold text-fuchsia-200">
+                  {isResellerActive
+                    ? resellerExpires
+                      ? `Active until ${resellerExpires}`
+                      : 'Lifetime Access'
+                    : `${formatMoneyCompact(monthlyPrice)} / ${durationDays} days`}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
-                Connect your bot or site to fetch Telegram Accounts, WhatsApp OTP, and All App OTP (1000+ apps) directly from your wallet balance.
+              <p className="text-xs sm:text-sm text-indigo-100/85 mt-1">
+                {isResellerActive
+                  ? userApiKeys.length > 0
+                    ? 'Owner margin removed on all services. Manage your secret API keys or generate new ones anytime.'
+                    : 'All features unlocked & owner margin removed! Open Reseller Portal to click Generate API Key anytime.'
+                  : 'Remove owner margin on Telegram, WhatsApp, All App OTP, SMM & Digital Shop — plus generate Reseller API keys.'}
               </p>
               {primaryApiKey && (
-                <div className="mt-2 font-mono text-xs text-slate-700 dark:text-slate-300">
-                  Key: <span className="font-semibold text-slate-900 dark:text-white">{primaryApiKey.prefix}</span>
+                <div className="mt-2 font-mono text-xs text-sky-200">
+                  Key: <span className="font-semibold text-white">{primaryApiKey.prefix}</span>
+                  {isPrimaryKeyActive ? (
+                    <span className="text-emerald-300"> · Active</span>
+                  ) : isPrimaryKeyExpired ? (
+                    <span className="text-amber-300"> · Expired</span>
+                  ) : (
+                    <span className="text-red-300"> · Suspended</span>
+                  )}
                   {typeof primaryApiKey.totalRequests === 'number' && (
-                    <span className="text-slate-500 dark:text-slate-400"> · {primaryApiKey.totalRequests} API calls</span>
+                    <span className="text-indigo-200/80"> · {primaryApiKey.totalRequests} calls</span>
                   )}
                 </div>
               )}
@@ -1772,10 +1786,19 @@ export const ProfileView: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateStore('reseller-api')}
-            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-emerald-500 hover:bg-slate-800 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap shadow-sm transition-colors cursor-pointer"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-500 via-violet-500 to-sky-500 hover:brightness-110 text-white text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap shadow-lg shadow-violet-600/35 transition-all active:scale-[0.98] cursor-pointer"
           >
-            <Zap className="w-4 h-4 text-amber-300 dark:text-slate-950" />
-            <span>{primaryApiKey ? 'Manage API Key' : 'Get API Key'}</span>
+            {isResellerActive ? (
+              <>
+                <Sparkles className="w-4 h-4" />
+                <span>{userApiKeys.length > 0 ? 'Manage Reseller API' : 'Generate API Key'}</span>
+              </>
+            ) : (
+              <>
+                <Zap className="w-4 h-4 text-amber-200" />
+                <span>Unlock Reseller</span>
+              </>
+            )}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

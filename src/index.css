@@ -374,6 +374,15 @@
     transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.dark .admin-card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.88) 0%, rgba(9, 14, 29, 0.84) 100%);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 16px 34px -18px rgba(0, 0, 0, 0.72);
+}
+
 .admin-card-interactive:hover {
   border-color: rgba(16, 185, 129, 0.45);
   box-shadow:
@@ -383,12 +392,167 @@
   transform: translateY(-2px);
 }
 
+.dark .admin-card-interactive:hover {
+  border-color: rgba(52, 211, 153, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 36px -16px rgba(16, 185, 129, 0.28),
+    0 8px 20px -10px rgba(0, 0, 0, 0.8);
+}
+
 .admin-glass-header {
   background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(16px) saturate(165%);
   -webkit-backdrop-filter: blur(16px) saturate(165%);
   border-bottom: 1px solid rgba(226, 232, 240, 0.85);
   box-shadow: 0 6px 20px -14px rgba(15, 23, 42, 0.11);
+}
+
+.dark .admin-glass-header {
+  background: rgba(8, 13, 26, 0.86);
+  border-bottom-color: rgba(148, 163, 184, 0.16);
+  box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.78);
+}
+
+/* Complete Admin Console Dark Theme across all views, tables, cards, modals & form controls */
+.dark .admin-shell main .bg-white,
+.dark .admin-shell main .bg-white\/90,
+.dark .admin-shell main .bg-white\/95 {
+  background-color: rgba(15, 23, 42, 0.92);
+}
+
+.dark .admin-shell main .bg-slate-50,
+.dark .admin-shell main .bg-slate-50\/70,
+.dark .admin-shell main .bg-slate-50\/80 {
+  background-color: rgba(15, 23, 42, 0.72);
+}
+
+.dark .admin-shell main .bg-slate-100,
+.dark .admin-shell main .bg-slate-100\/80 {
+  background-color: rgba(30, 41, 59, 0.85);
+}
+
+.dark .admin-shell main .border-slate-200,
+.dark .admin-shell main .border-slate-200\/80,
+.dark .admin-shell main .border-slate-100 {
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
+.dark .admin-shell main .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.dark .admin-shell main .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+.dark .admin-shell main .text-slate-900 {
+  color: #f8fafc;
+}
+
+.dark .admin-shell main .text-slate-800 {
+  color: #e2e8f0;
+}
+
+.dark .admin-shell main .text-slate-700 {
+  color: #cbd5e1;
+}
+
+.dark .admin-shell main .text-slate-600 {
+  color: #94a3b8;
+}
+
+.dark .admin-shell main .text-slate-500 {
+  color: #94a3b8;
+}
+
+.dark .admin-shell main .hover\:bg-slate-50:hover,
+.dark .admin-shell main .hover\:bg-slate-50\/70:hover,
+.dark .admin-shell main .hover\:bg-slate-100:hover {
+  background-color: rgba(30, 41, 59, 0.7);
+}
+
+.dark .admin-shell main .bg-emerald-50,
+.dark .admin-shell main .bg-emerald-50\/80 {
+  background-color: rgba(6, 78, 59, 0.45);
+}
+
+.dark .admin-shell main .bg-amber-50,
+.dark .admin-shell main .bg-amber-50\/80 {
+  background-color: rgba(120, 53, 15, 0.4);
+}
+
+.dark .admin-shell main .bg-red-50 {
+  background-color: rgba(127, 29, 29, 0.42);
+}
+
+.dark .admin-shell main .bg-violet-50,
+.dark .admin-shell main .bg-violet-50\/75 {
+  background-color: rgba(76, 29, 149, 0.42);
+}
+
+.dark .admin-shell main .text-emerald-700,
+.dark .admin-shell main .text-emerald-800 {
+  color: #6ee7b7;
+}
+
+.dark .admin-shell main .text-amber-700,
+.dark .admin-shell main .text-amber-800 {
+  color: #fcd34d;
+}
+
+.dark .admin-shell main .text-red-700 {
+  color: #fca5a5;
+}
+
+.dark .admin-shell main input:not([type='checkbox']):not([type='radio']),
+.dark .admin-shell main select,
+.dark .admin-shell main textarea {
+  background-color: rgba(15, 23, 42, 0.9);
+  border-color: rgba(148, 163, 184, 0.24);
+  color: #f8fafc;
+}
+
+.dark .admin-shell main input::placeholder,
+.dark .admin-shell main textarea::placeholder {
+  color: #64748b;
+}
+
+/* Preserve crisp contrast on intentional bright CTA pills inside dark hero banners */
+.dark .admin-shell main .text-emerald-950 {
+  color: #022c22;
+}
+
+/* Telegram-Premium-style prismatic reseller star & gradient motion */
+@keyframes premiumGradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes premiumFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -6px, 0) scale(1.03); }
+}
+
+@keyframes premiumRingSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.premium-gradient-text {
+  background: linear-gradient(120deg, #a855f7 0%, #6366f1 28%, #38bdf8 55%, #ec4899 82%, #a855f7 100%);
+  background-size: 220% 220%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: premiumGradientShift 6s ease-in-out infinite;
+}
+
+.premium-star-float {
+  animation: premiumFloat 3.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.premium-ring-spin {
+  animation: premiumRingSpin 14s linear infinite;
+  will-change: transform;
 }
 
 /* Custom sleek scrollbars */

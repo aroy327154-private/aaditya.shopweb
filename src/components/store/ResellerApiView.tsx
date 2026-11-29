@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   Check,
   Code2,
   Copy,
+  Crown,
   Eye,
   EyeOff,
   Globe,
@@ -17,13 +19,53 @@ import {
   Search,
   Server,
   ShieldCheck,
+  ShoppingBag,
+  Sparkles,
   Terminal,
   Wallet,
+  X,
   Zap,
 } from 'lucide-react';
 import { useStore } from '../../store/StoreContext';
 import { formatMoney } from '../../lib/format';
 import { LiveAmbientBackdrop } from './LiveAmbientBackdrop';
+
+const ResellerStarEmblem: React.FC<{ size?: 'sm' | 'lg' }> = ({ size = 'sm' }) => {
+  const outer = size === 'lg' ? 'w-24 h-24' : 'w-16 h-16';
+  const inner = size === 'lg' ? 'w-14 h-14' : 'w-9 h-9';
+  return (
+    <div className={`relative ${outer} flex items-center justify-center shrink-0`}>
+      <div
+        className="premium-ring-spin absolute inset-0 rounded-full opacity-85"
+        style={{
+          background:
+            'conic-gradient(from 0deg, rgba(168,85,247,0.95), rgba(56,189,248,0.95), rgba(236,72,153,0.95), rgba(99,102,241,0.95), rgba(168,85,247,0.95))',
+          filter: 'blur(8px)',
+        }}
+      />
+      <div className="absolute inset-1 rounded-full bg-gradient-to-br from-[#20104a] via-[#171c4d] to-[#0a2342] border border-white/25 shadow-inner" />
+      <div className="premium-star-float relative z-10 flex items-center justify-center">
+        <svg viewBox="0 0 64 64" className={`${inner} drop-shadow-[0_0_16px_rgba(168,85,247,0.85)]`} aria-hidden="true">
+          <defs>
+            <linearGradient id="resellerStarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#f5d0fe" />
+              <stop offset="35%" stopColor="#a855f7" />
+              <stop offset="70%" stopColor="#38bdf8" />
+              <stop offset="100%" stopColor="#f472b6" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M32 5l7.9 16.4L58 24l-13.1 12.6 3.2 18L32 45.9 15.9 54.6l3.2-18L6 24l18.1-2.6L32 5z"
+            fill="url(#resellerStarGrad)"
+            stroke="rgba(255,255,255,0.85)"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
+  );
+};
 
 interface LiveCountryRow {
   id?: number | string;
@@ -107,6 +149,7 @@ export const ResellerApiView: React.FC = () => {
     showToast,
     confirmAction,
     buyResellerApiKey,
+    generateResellerApiKey,
     renewResellerApiKey,
     rotateResellerApiKey,
   } = useStore();
@@ -115,9 +158,11 @@ export const ResellerApiView: React.FC = () => {
   const [revealedIds, setRevealedIds] = useState<Record<number, boolean>>({});
   const [keyLabel, setKeyLabel] = useState('');
   const [buyingKey, setBuyingKey] = useState(false);
+  const [generatingKey, setGeneratingKey] = useState(false);
   const [renewingId, setRenewingId] = useState<number | null>(null);
   const [rotatingId, setRotatingId] = useState<number | null>(null);
-  const [showBuyAnother, setShowBuyAnother] = useState(false);
+  const [showGenerateAnother, setShowGenerateAnother] = useState(false);
+  const [showCelebration, setShowCelebration] = useState(false);
 
   // Live Catalog Tester State
   const [catalogServer, setCatalogServer] = useState<1 | 2 | 3>(1);
@@ -140,6 +185,11 @@ export const ResellerApiView: React.FC = () => {
     rateLimitPerMin: 120,
   };
   const userKeys = useMemo(() => userState?.userApiKeys || [], [userState?.userApiKeys]);
+
+  const benefits = userState?.pricingBenefits;
+  const isResellerUnlocked = Boolean(currentUser?.isResellerActive || benefits?.isResellerActive);
+  const resellerExpires = currentUser?.resellerExpires ?? benefits?.resellerExpires ?? null;
+  const resellerDaysLeft = resellerExpires ? daysRemaining(resellerExpires) : null;
 
   const activeKey = useMemo(() => {
     if (selectedKeyId) {
@@ -269,9 +319,9 @@ export const ResellerApiView: React.FC = () => {
     );
   });
 
-  const handleBuyKey = async () => {
+  const handleUnlockReseller = async () => {
     if (isViewAs) {
-      showToast('Exit Admin preview to buy an API key', 'err');
+      showToast('Exit Admin preview to unlock Reseller Pass', 'err');
       return;
     }
     if (currentUser.balance < apiCfg.monthlyPrice) {
@@ -280,19 +330,32 @@ export const ResellerApiView: React.FC = () => {
       return;
     }
     confirmAction({
-      title: 'Activate Reseller API Key?',
-      message: `${formatMoney(apiCfg.monthlyPrice)} will be deducted from your wallet for ${apiCfg.durationDays} days of Reseller API access (Telegram, WhatsApp & All App OTP).`,
-      confirmLabel: `Pay ${formatMoney(apiCfg.monthlyPrice)}`,
+      title: 'Unlock Reseller Pass?',
+      message: `${formatMoney(apiCfg.monthlyPrice)} will be deducted from your wallet for ${apiCfg.durationDays} days. All owner margins will be removed across Telegram, WhatsApp, All App OTP, SMM & Digital Shop, plus you can generate your own Reseller API keys anytime.`,
+      confirmLabel: `Unlock · ${formatMoney(apiCfg.monthlyPrice)}`,
       onConfirm: async () => {
         setBuyingKey(true);
-        const created = await buyResellerApiKey(keyLabel.trim() || 'Reseller API Key');
+        const unlocked = await buyResellerApiKey();
         setBuyingKey(false);
-        if (created) {
-          setKeyLabel('');
-          setShowBuyAnother(false);
+        if (unlocked) {
+          setShowCelebration(true);
         }
       },
     });
+  };
+
+  const handleGenerateKey = async () => {
+    if (isViewAs) {
+      showToast('Exit Admin preview to generate an API key', 'err');
+      return;
+    }
+    setGeneratingKey(true);
+    const created = await generateResellerApiKey(keyLabel.trim() || 'Reseller API Key');
+    setGeneratingKey(false);
+    if (created) {
+      setKeyLabel('');
+      setShowGenerateAnother(false);
+    }
   };
 
   const handleRenewKey = (keyId: number) => {
@@ -355,190 +418,334 @@ export const ResellerApiView: React.FC = () => {
         </div>
       </div>
 
-      {/* Live Video-Style Cinema Animated Hero Banner (White-Glow Mixed-Color Theme) */}
-      <div className="relative rounded-3xl overflow-hidden border border-white/80 dark:border-slate-700/75 shadow-[0_18px_50px_-18px_rgba(15,23,42,0.18)]">
-        <LiveAmbientBackdrop variant="hero" className="absolute inset-0" />
-        <div className="relative z-10 px-6 py-7 sm:px-8 sm:py-9 bg-gradient-to-br from-white/75 via-white/55 to-emerald-50/55 dark:from-slate-950/75 dark:via-slate-950/60 dark:to-emerald-950/55 backdrop-blur-md">
+      {/* Telegram-Premium-Style Live Prismatic Cinema Hero Banner */}
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        className="relative rounded-3xl overflow-hidden border border-violet-400/35 dark:border-violet-400/35 shadow-[0_24px_60px_-20px_rgba(88,28,135,0.45)] text-white"
+      >
+        <LiveAmbientBackdrop variant="premium" className="absolute inset-0 w-full h-full" />
+        <div className="relative z-10 px-6 py-7 sm:px-8 sm:py-9 bg-gradient-to-br from-[#0f0726]/65 via-[#180c3b]/45 to-[#081d38]/65 backdrop-blur-xs">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                <Radio className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Reseller API v1.6</span>
-                <span aria-hidden="true">·</span>
-                <span>Telegram, WhatsApp &amp; All App OTP</span>
-                <span aria-hidden="true">·</span>
-                <span>{apiCfg.rateLimitPerMin} req/min</span>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-5 max-w-2xl">
+              <ResellerStarEmblem size="lg" />
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-fuchsia-200/90">
+                  <Crown className="w-3.5 h-3.5 text-amber-300" />
+                  <span>{isResellerUnlocked ? 'Reseller Unlocked' : 'Reseller Pass · Zero Margin'}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {isResellerUnlocked
+                      ? resellerExpires
+                        ? `${resellerDaysLeft} days left (until ${resellerExpires})`
+                        : 'Lifetime Reseller'
+                      : `${apiCfg.rateLimitPerMin} req/min API`}
+                  </span>
+                </div>
+
+                <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight text-balance">
+                  {isResellerUnlocked ? (
+                    <>
+                      All Features Unlocked &amp;{' '}
+                      <span className="premium-gradient-text">0% Owner Margin</span>
+                    </>
+                  ) : (
+                    <>
+                      Unlock Wholesale Pricing &amp;{' '}
+                      <span className="premium-gradient-text">Reseller API Access</span>
+                    </>
+                  )}
+                </h1>
+
+                <p className="text-sm sm:text-[15px] text-indigo-100/85 leading-relaxed">
+                  {isResellerUnlocked
+                    ? 'Owner margin has been completely removed across your storefront & API. Enjoy direct wholesale provider rates on every order with automatic zero-loss wallet sync.'
+                    : 'Activate Reseller Pass to remove owner margin on Telegram, WhatsApp, All App OTP, SMM & Digital Shop — plus generate your own Reseller API keys anytime.'}
+                </p>
+
+                {isResellerUnlocked && (
+                  <div className="pt-1 flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowCelebration(true)}
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/14 hover:bg-white/22 border border-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-fuchsia-300" />
+                      View Unlocked Perks
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateStore('store')}
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5 text-violet-700" />
+                      Shop at 0% Margin
+                    </button>
+                  </div>
+                )}
               </div>
-              <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 leading-tight text-balance">
-                Sell Under Your Own Brand with{' '}
-                <span className="text-brand-gradient">One Reseller API Key</span>
-              </h1>
-              <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                Connect your Telegram bot, clone bot, or website directly to all three live servers.
-                Every API order automatically deducts from your website wallet with live stock and instant OTP delivery.
-              </p>
             </div>
 
-            <div className="glass-card rounded-2xl p-4 sm:p-5 min-w-[240px] shrink-0 space-y-2.5">
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">Monthly Reseller Pass</div>
+            <div className="rounded-2xl bg-slate-950/55 border border-white/18 backdrop-blur-md p-4 sm:p-5 min-w-[250px] shrink-0 space-y-3">
+              <div className="flex items-center justify-between text-xs font-semibold text-indigo-200/85">
+                <span>{isResellerUnlocked ? 'Active Reseller Plan' : 'Monthly Reseller Pass'}</span>
+                <span className="font-mono text-emerald-300">0% Margin</span>
+              </div>
+
               <div className="flex items-baseline gap-1.5">
-                <span className="font-display text-3xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
+                <span className="font-display text-3xl font-extrabold text-white tabular-nums">
                   {formatMoney(apiCfg.monthlyPrice)}
                 </span>
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">/ {apiCfg.durationDays} days</span>
+                <span className="text-xs font-medium text-indigo-200/75">/ {apiCfg.durationDays} days</span>
               </div>
-              <div className="text-xs text-slate-600 dark:text-slate-300">
-                Server 1 TG · Server 2 WhatsApp · Server 3 1000+ Apps
+
+              <div className="text-xs text-indigo-100/80 space-y-1">
+                <div>TG {benefits?.storeServer1Margin ?? 10}% → {benefits?.effectiveServer1Margin ?? 0}% · WA {benefits?.storeServer2Margin ?? 15}% → {benefits?.effectiveServer2Margin ?? 0}%</div>
+                <div>All App OTP {benefits?.storeServer3Margin ?? 12}% → {benefits?.effectiveServer3Margin ?? 0}% · SMM &amp; Digital Off</div>
               </div>
-              <div className="pt-1 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(baseUrl, 'Base URL copied')}
-                  className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/75 text-slate-800 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Copy className="w-3.5 h-3.5 text-emerald-600" />
-                  Copy Base URL
-                </button>
+
+              <div className="pt-1 flex flex-col gap-2">
+                {!isResellerUnlocked ? (
+                  currentUser.balance >= apiCfg.monthlyPrice ? (
+                    <button
+                      type="button"
+                      disabled={buyingKey || !apiCfg.enabled}
+                      onClick={handleUnlockReseller}
+                      className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-fuchsia-500 via-violet-500 to-sky-500 hover:brightness-110 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shadow-lg shadow-violet-600/35 transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    >
+                      <Crown className="w-4 h-4" />
+                      {buyingKey ? 'Unlocking…' : `Unlock Reseller · ${formatMoney(apiCfg.monthlyPrice)}`}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => navigateStore('deposit')}
+                      className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-white text-slate-950 hover:bg-indigo-50 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Wallet className="w-4 h-4 text-violet-700" />
+                      Add Funds (Need {formatMoney(apiCfg.monthlyPrice)})
+                    </button>
+                  )
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => copyToClipboard(baseUrl, 'Base URL copied')}
+                      className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/18 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Copy className="w-3.5 h-3.5 text-sky-300" />
+                      Copy URL
+                    </button>
+                    {apiCfg.enabled && resellerExpires && (
+                      <button
+                        type="button"
+                        disabled={renewingId === -1}
+                        onClick={() => {
+                          if (activeKey) {
+                            handleRenewKey(activeKey.id);
+                          } else {
+                            handleUnlockReseller();
+                          }
+                        }}
+                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-gradient-to-r from-violet-500 to-sky-500 hover:brightness-110 text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+                      >
+                        Extend +{apiCfg.durationDays}d
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </div>
+      </motion.section>
+
+      {/* Telegram-Premium-Style Unlocked Features Grid */}
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {[
+          {
+            title: 'Telegram Accounts',
+            accent: 'text-sky-600 dark:text-sky-400',
+            badge: `${benefits?.storeServer1Margin ?? 10}% → ${benefits?.effectiveServer1Margin ?? 0}%`,
+            desc: isResellerUnlocked
+              ? 'Owner margin removed! Buy ready accounts directly at wholesale provider cost.'
+              : 'Remove store margin completely and buy Server 1 TG accounts at wholesale rate.',
+          },
+          {
+            title: 'WhatsApp & App OTP',
+            accent: 'text-emerald-600 dark:text-emerald-400',
+            badge: `0% Owner Margin`,
+            desc: isResellerUnlocked
+              ? 'Server 2 WhatsApp & Server 3 1000+ apps unlocked with zero owner markup.'
+              : 'Direct wholesale pricing across WhatsApp & 1000+ global apps with auto-refund.',
+          },
+          {
+            title: 'SMM & Digital Shop',
+            accent: 'text-violet-600 dark:text-violet-400',
+            badge: `${Math.max(15, benefits?.digitalDiscountPct || 0)}% Wholesale Off`,
+            desc: isResellerUnlocked
+              ? 'Automatic reseller discount applied live across Digital Shop & SMM services.'
+              : 'Instant wholesale pricing on Digital products & Social Media growth services.',
+          },
+          {
+            title: 'Reseller API v1.6',
+            accent: 'text-fuchsia-600 dark:text-fuchsia-400',
+            badge: `${apiCfg.rateLimitPerMin} req/min`,
+            desc: isResellerUnlocked
+              ? 'Generate your own secret ats_ API keys anytime below for bots & websites.'
+              : 'Connect Python, Telethon & clone bots directly to your wallet balance.',
+          },
+        ].map((perk, idx) => (
+          <motion.div
+            key={perk.title}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.24, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+            className="glass-card rounded-2xl p-4 sm:p-5 space-y-2"
+          >
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+              <span className={perk.accent}>{perk.title}</span>
+              <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                {perk.badge}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{perk.desc}</p>
+          </motion.div>
+        ))}
       </div>
 
-      {/* Three Server Capabilities Row */}
-      <div className="grid sm:grid-cols-3 gap-4">
-        <div className="glass-card rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-sky-700 dark:text-sky-300">
-            <span>Server 1</span>
-            <span>country_code · item_id</span>
-          </div>
-          <h2 className="font-display font-bold text-base text-slate-900 dark:text-slate-100">Telegram Accounts</h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Ready Telegram accounts with phone, login code polling, 2FA password, and Telethon session string export.
-          </p>
-        </div>
-
-        <div className="glass-card rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-            <span>Server 2</span>
-            <span>Refundable OTP</span>
-          </div>
-          <h2 className="font-display font-bold text-base text-slate-900 dark:text-slate-100">WhatsApp OTP</h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Live virtual WhatsApp numbers across global countries with instant SMS polling and full auto-refund on cancel.
-          </p>
-        </div>
-
-        <div className="glass-card rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-violet-700 dark:text-violet-300">
-            <span>Server 3</span>
-            <span>1000+ Apps</span>
-          </div>
-          <h2 className="font-display font-bold text-base text-slate-900 dark:text-slate-100">All App OTP</h2>
-          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Instagram, Google, Facebook, Discord, Amazon, TikTok, Uber and 1000+ apps via unified `/v1/apps` &amp; `/v1/buy`.
-          </p>
-        </div>
-      </div>
-
-      {/* My Reseller API Key Management OR Purchase Gate */}
+      {/* Reseller API Key Management — Manual Generate API Key (Never Auto-Generated) */}
       <div className="glass-card rounded-3xl p-6 sm:p-7 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-500 via-indigo-500 to-sky-500 text-white flex items-center justify-center shadow-md shadow-violet-600/25 shrink-0">
               <KeyRound className="w-5 h-5" />
             </div>
             <div>
               <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100">
-                {userKeys.length > 0 ? 'Your Reseller API Keys' : 'Unlock Reseller API Access'}
+                {!isResellerUnlocked
+                  ? 'Unlock Reseller Pass First'
+                  : userKeys.length > 0
+                    ? 'Your Reseller API Keys'
+                    : 'Generate Your Reseller API Key'}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                API orders automatically debit from your website wallet ({formatMoney(currentUser.balance)} available)
+                {!isResellerUnlocked
+                  ? 'API keys unlock right after you activate Reseller Pass (never auto-generated until you click Generate)'
+                  : `API orders debit from your wallet (${formatMoney(currentUser.balance)} available) · Up to 5 keys included free`}
               </p>
             </div>
           </div>
 
-          {userKeys.length > 0 && apiCfg.enabled && (
+          {isResellerUnlocked && userKeys.length > 0 && userKeys.length < 5 && (
             <button
               type="button"
-              onClick={() => setShowBuyAnother((v) => !v)}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 dark:bg-emerald-500 hover:bg-slate-800 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              onClick={() => setShowGenerateAnother((v) => !v)}
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-sky-600 hover:brightness-110 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-all shadow-sm"
             >
               <Plus className="w-3.5 h-3.5" />
-              Buy Extra Key · {formatMoney(apiCfg.monthlyPrice)}
+              Generate API Key (Free)
             </button>
           )}
         </div>
 
-        {/* Purchase Form (when no keys OR when user clicks Buy Extra Key) */}
-        {(userKeys.length === 0 || showBuyAnother) && (
-          <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-500/30 bg-gradient-to-br from-emerald-50/80 via-white/80 to-cyan-50/70 dark:from-emerald-950/55 dark:via-slate-900/80 dark:to-cyan-950/50 p-5 space-y-4">
+        {/* Locked State: Purchase Gate */}
+        {!isResellerUnlocked && (
+          <div className="rounded-2xl border border-violet-200/80 dark:border-violet-500/30 bg-gradient-to-br from-violet-50/80 via-white/80 to-sky-50/70 dark:from-violet-950/50 dark:via-slate-900/80 dark:to-sky-950/50 p-5 space-y-4">
             {!apiCfg.enabled ? (
               <div className="flex items-start gap-3 text-sm text-amber-900 dark:text-amber-200">
                 <Lock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-bold">Self-Service Purchase Paused</div>
-                  <p className="text-xs text-amber-800/90 mt-0.5">
-                    Contact admin via Support to get your Reseller API key generated for your account.
+                  <div className="font-bold">Self-Service Reseller Purchase Paused</div>
+                  <p className="text-xs text-amber-800/90 dark:text-amber-200/80 mt-0.5">
+                    Contact admin via Support to activate Reseller status on your account.
                   </p>
                 </div>
               </div>
             ) : (
               <>
-                <div className="grid sm:grid-cols-2 gap-4 items-end">
-                  <div>
-                    <label htmlFor="reseller-key-label" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Key Label (optional)
-                    </label>
-                    <input
-                      id="reseller-key-label"
-                      type="text"
-                      maxLength={50}
-                      value={keyLabel}
-                      onChange={(e) => setKeyLabel(e.target.value)}
-                      placeholder="e.g. My Telegram Bot / Clone #1"
-                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/85 text-sm focus:border-emerald-600 focus:outline-none"
-                    />
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="font-display font-bold text-base text-slate-900 dark:text-white">
+                      Become a Verified Reseller · {formatMoney(apiCfg.monthlyPrice)} / {apiCfg.durationDays} Days
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                      Removes owner margin on all services immediately and unlocks the Generate API Key button below.
+                    </p>
                   </div>
-
-                  <div className="flex flex-wrap gap-2.5">
-                    {currentUser.balance >= apiCfg.monthlyPrice ? (
-                      <button
-                        type="button"
-                        disabled={buyingKey}
-                        onClick={handleBuyKey}
-                        className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl btn-premium text-white text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-60"
-                      >
-                        <Zap className="w-4 h-4" />
-                        {buyingKey
-                          ? 'Activating…'
-                          : `Buy Reseller API Key · ${formatMoney(apiCfg.monthlyPrice)} / ${apiCfg.durationDays}d`}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => navigateStore('deposit')}
-                        className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-emerald-500 hover:bg-slate-800 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
-                      >
-                        <Wallet className="w-4 h-4" />
-                        Add Funds (Need {formatMoney(apiCfg.monthlyPrice)})
-                      </button>
-                    )}
-                  </div>
+                  {currentUser.balance >= apiCfg.monthlyPrice ? (
+                    <button
+                      type="button"
+                      disabled={buyingKey}
+                      onClick={handleUnlockReseller}
+                      className="min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-sky-600 hover:brightness-110 text-white text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 shadow-md shadow-violet-600/25"
+                    >
+                      <Zap className="w-4 h-4" />
+                      {buyingKey ? 'Unlocking…' : `Unlock Reseller · ${formatMoney(apiCfg.monthlyPrice)}`}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => navigateStore('deposit')}
+                      className="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-emerald-500 hover:bg-slate-800 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <Wallet className="w-4 h-4" />
+                      Add Funds (Need {formatMoney(apiCfg.monthlyPrice)})
+                    </button>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300 pt-1">
                   <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    Instant automatic activation
+                    <ShieldCheck className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />
+                    0% owner margin across store &amp; API
                   </span>
                   <span>·</span>
-                  <span>Works with Python, Telethon &amp; Clone Bots</span>
+                  <span>Generate API key manually anytime</span>
                   <span>·</span>
-                  <span>{apiCfg.rateLimitPerMin} requests/min per key</span>
+                  <span>{apiCfg.rateLimitPerMin} requests/min</span>
                 </div>
               </>
             )}
+          </div>
+        )}
+
+        {/* Unlocked State: Manual Generate API Key Box (shown when 0 keys OR when clicking Generate Extra) */}
+        {isResellerUnlocked && (userKeys.length === 0 || showGenerateAnother) && (
+          <div className="rounded-2xl border border-violet-200/85 dark:border-violet-500/35 bg-gradient-to-br from-violet-50/85 via-white/85 to-sky-50/75 dark:from-violet-950/55 dark:via-slate-900/85 dark:to-sky-950/50 p-5 space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4 items-end">
+              <div>
+                <label
+                  htmlFor="reseller-key-label"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                >
+                  API Key Label (optional)
+                </label>
+                <input
+                  id="reseller-key-label"
+                  type="text"
+                  maxLength={50}
+                  value={keyLabel}
+                  onChange={(e) => setKeyLabel(e.target.value)}
+                  placeholder="e.g. My Telegram Bot / Clone #1"
+                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/85 text-sm text-slate-900 dark:text-white focus:border-violet-600 focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="button"
+                disabled={generatingKey}
+                onClick={() => void handleGenerateKey()}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 via-indigo-600 to-sky-600 hover:brightness-110 text-white text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-60 shadow-md shadow-violet-600/25 transition-all"
+              >
+                <KeyRound className="w-4 h-4" />
+                {generatingKey ? 'Generating Key…' : 'Generate API Key Now'}
+              </button>
+            </div>
+            <div className="text-xs text-slate-600 dark:text-slate-300">
+              Your key will be cryptographically generated with your active Reseller validity ({resellerExpires ? `until ${resellerExpires}` : 'Lifetime'}) and copied to your clipboard immediately.
+            </div>
           </div>
         )}
 
@@ -556,8 +763,8 @@ export const ResellerApiView: React.FC = () => {
                   onClick={() => setSelectedKeyId(k.id)}
                   className={`rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
                     isSelected
-                      ? 'border-emerald-300 dark:border-emerald-500/45 bg-white/95 shadow-sm'
-                      : 'border-slate-200/80 dark:border-slate-700/75 bg-white/70 dark:bg-slate-900/70 hover:bg-white/90'
+                      ? 'border-emerald-300 dark:border-emerald-500/45 bg-white/95 dark:bg-slate-900/90 shadow-sm'
+                      : 'border-slate-200/80 dark:border-slate-700/75 bg-white/70 dark:bg-slate-900/70 hover:bg-white/90 dark:hover:bg-slate-900/85'
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1110,6 +1317,123 @@ class ResellerAPI:
           </div>
         </div>
       )}
+
+      {/* Telegram-Premium-Style "Reseller Unlocked" Celebration Modal */}
+      <AnimatePresence>
+        {showCelebration && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4"
+            onClick={() => setShowCelebration(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 10 }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-lg rounded-3xl overflow-hidden border border-violet-400/45 shadow-[0_32px_80px_-20px_rgba(139,92,246,0.65)] text-white"
+            >
+              <LiveAmbientBackdrop variant="premium" className="absolute inset-0 w-full h-full" />
+              <div className="relative z-10 p-6 sm:p-8 bg-gradient-to-b from-[#13082e]/70 via-[#150d35]/75 to-[#0b1024]/92 backdrop-blur-xs space-y-6">
+                <button
+                  type="button"
+                  onClick={() => setShowCelebration(false)}
+                  className="absolute top-4 right-4 w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                  aria-label="Close celebration"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+
+                <div className="flex flex-col items-center text-center space-y-3 pt-2">
+                  <motion.div
+                    initial={{ scale: 0.5, rotate: -20 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+                  >
+                    <ResellerStarEmblem size="lg" />
+                  </motion.div>
+                  <div className="text-xs font-bold tracking-wide text-fuchsia-300">
+                    RESELLER PASS ACTIVE · {resellerExpires ? `VALID UNTIL ${resellerExpires}` : 'LIFETIME ACCESS'}
+                  </div>
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                    Reseller Unlocked
+                  </h2>
+                  <p className="text-xs sm:text-sm text-indigo-100/85 max-w-md">
+                    Owner margin has been removed across all store services and Reseller API. You now buy at direct wholesale provider rates.
+                  </p>
+                </div>
+
+                <div className="space-y-2.5">
+                  {[
+                    {
+                      title: '0% Owner Margin on Telegram Accounts',
+                      sub: 'Direct Server 1 wholesale pricing with instant session & 2FA delivery',
+                    },
+                    {
+                      title: '0% Owner Margin on WhatsApp & 1000+ App OTP',
+                      sub: 'Server 2 & Server 3 wholesale rates with automatic cancel refunds',
+                    },
+                    {
+                      title: 'Wholesale Off on SMM & Digital Shop',
+                      sub: 'Automatic reseller pricing applied across storefront catalog',
+                    },
+                    {
+                      title: 'Manual Reseller API Key Generator Unlocked',
+                      sub: 'Generate up to 5 secret ats_ API keys anytime with zero extra fee',
+                    },
+                  ].map((item, idx) => (
+                    <motion.div
+                      key={item.title}
+                      initial={{ opacity: 0, x: -12 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.1 + idx * 0.06, duration: 0.22 }}
+                      className="flex items-start gap-3 rounded-2xl bg-white/8 border border-white/12 px-4 py-3"
+                    >
+                      <div className="w-6 h-6 rounded-full bg-gradient-to-br from-fuchsia-500 to-sky-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <Check className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-white leading-snug">{item.title}</div>
+                        <div className="text-xs text-indigo-200/80 mt-0.5">{item.sub}</div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                  {userKeys.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowCelebration(false);
+                        void handleGenerateKey();
+                      }}
+                      className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-500 via-violet-500 to-sky-500 hover:brightness-110 text-white text-sm font-bold inline-flex items-center justify-center gap-2 shadow-lg shadow-violet-600/35 cursor-pointer whitespace-nowrap"
+                    >
+                      <KeyRound className="w-4 h-4" />
+                      Generate API Key Now
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCelebration(false);
+                      navigateStore('store');
+                    }}
+                    className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-white/95 hover:bg-white text-slate-950 text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                  >
+                    <ShoppingBag className="w-4 h-4 text-violet-700" />
+                    Shop Wholesale Store
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

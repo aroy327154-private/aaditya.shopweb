@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
 interface LiveAmbientBackdropProps {
-  variant?: 'ambient' | 'hero' | 'prism';
+  variant?: 'ambient' | 'hero' | 'prism' | 'premium';
   theme?: 'light' | 'dark';
   className?: string;
 }
@@ -76,11 +76,17 @@ export const LiveAmbientBackdrop: React.FC<LiveAmbientBackdropProps> = ({
     intersectionObserver?.observe(canvas);
 
     const isPrism = variant === 'prism';
+    const isPremium = variant === 'premium';
 
     const drawCinema = (t: number) => {
       // Rich luxury mixed-color dark cinema base
       const baseGrad = ctx.createLinearGradient(0, 0, width, height);
-      if (isPrism) {
+      if (isPremium) {
+        baseGrad.addColorStop(0, '#12072b');
+        baseGrad.addColorStop(0.42, '#221054');
+        baseGrad.addColorStop(0.76, '#0d2659');
+        baseGrad.addColorStop(1, '#1d0b3a');
+      } else if (isPrism) {
         baseGrad.addColorStop(0, '#0d0928');
         baseGrad.addColorStop(0.46, '#1a1447');
         baseGrad.addColorStop(1, '#092a42');
@@ -95,7 +101,45 @@ export const LiveAmbientBackdrop: React.FC<LiveAmbientBackdropProps> = ({
       const maxDim = Math.max(width, height);
 
       // 5 fluid mixed-color + radiant PURE WHITE GLOW volumetric blooms
-      const orbs = isPrism
+      const orbs = isPremium
+        ? [
+            {
+              x: width * (0.2 + 0.18 * Math.sin(t * 0.56)),
+              y: height * (0.22 + 0.22 * Math.cos(t * 0.44)),
+              r: maxDim * 0.6,
+              c0: 'rgba(168, 85, 247, 0.58)',
+              c1: 'rgba(168, 85, 247, 0)',
+            },
+            {
+              x: width * (0.82 + 0.15 * Math.cos(t * 0.48)),
+              y: height * (0.26 + 0.22 * Math.sin(t * 0.4)),
+              r: maxDim * 0.58,
+              c0: 'rgba(56, 189, 248, 0.54)',
+              c1: 'rgba(56, 189, 248, 0)',
+            },
+            {
+              x: width * (0.5 + 0.26 * Math.sin(t * 0.36 + 1.2)),
+              y: height * (0.84 + 0.14 * Math.cos(t * 0.38)),
+              r: maxDim * 0.58,
+              c0: 'rgba(236, 72, 153, 0.48)',
+              c1: 'rgba(236, 72, 153, 0)',
+            },
+            {
+              x: width * (0.24 + 0.22 * Math.cos(t * 0.32 + 2.1)),
+              y: height * (0.76 + 0.18 * Math.sin(t * 0.34)),
+              r: maxDim * 0.5,
+              c0: 'rgba(99, 102, 241, 0.46)',
+              c1: 'rgba(99, 102, 241, 0)',
+            },
+            {
+              x: width * (0.5 + 0.22 * Math.sin(t * 0.46 + 0.5)),
+              y: height * (0.4 + 0.18 * Math.cos(t * 0.42)),
+              r: maxDim * 0.4,
+              c0: 'rgba(255, 255, 255, 0.34)',
+              c1: 'rgba(255, 255, 255, 0)',
+            },
+          ]
+        : isPrism
         ? [
             {
               x: width * (0.18 + 0.16 * Math.sin(t * 0.48)),

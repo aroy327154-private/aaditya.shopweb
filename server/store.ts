@@ -2,6 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { maskSecret, validateExternalApiUrl } from './security.ts';
 
+export interface ServerUserServiceDiscounts {
+  server1ZeroMargin?: boolean;
+  server2ZeroMargin?: boolean;
+  server3ZeroMargin?: boolean;
+  smmZeroMargin?: boolean;
+  digitalZeroMargin?: boolean;
+  discountPercent?: number;
+}
+
 export interface ServerUser {
   id: number;
   name: string;
@@ -15,6 +24,10 @@ export interface ServerUser {
   frozen: boolean;
   avatar?: string;
   authProvider?: 'password' | 'google';
+  isReseller?: boolean;
+  resellerExpires?: string | null;
+  resellerGrantedBy?: 'purchase' | 'admin' | null;
+  serviceDiscounts?: ServerUserServiceDiscounts;
 }
 
 export interface ServerOrder {
@@ -597,7 +610,87 @@ export function saveDb(): void {
   fs.renameSync(tmpFile, DB_FILE);
 }
 
+function isIsoDateActive(isoDate: string | null | undefined): boolean {
+  if (!isoDate) return true; // null/empty means lifetime
+  const parsed = Date.parse(`${String(isoDate).trim()}T23:59:59Z`);
+  if (!Number.isFinite(parsed)) return false;
+  return Date.now() <= parsed;
+}
+
+export function isUserResellerActive(u: ServerUser): boolean {
+  if (u.isReseller === true) {
+    return isIsoDateActive(u.resellerExpires);
+  }
+  if (u.isReseller === false) {
+    return false;
+  }
+  // Backwards compatibility for accounts that purchased an API key before Reseller Pass split
+  return db.apikeys.some(
+    (k) => k.owner === u.id && k.status === 'active' && isIsoDateActive(k.expires),
+  );
+}
+
+export function getEffectiveUserServerMargin(
+  u: ServerUser,
+  serverNo: 1 | 2 | 3,
+  forApi = false,
+): number {
+  const srv = db.servers.find((s) => s.no === serverNo);
+  const storeMargin = Math.max(0, Number(srv?.margin) || 0);
+  const d = u.serviceDiscounts || {};
+  const zeroForServer =
+    (serverNo === 1 && Boolean(d.server1ZeroMargin)) ||
+    (serverNo === 2 && Boolean(d.server2ZeroMargin)) ||
+    (serverNo === 3 && Boolean(d.server3ZeroMargin));
+
+  // Admin explicitly removed owner margin for this user on this service -> 0% (break-even zero-loss)
+  if (zeroForServer) return 0;
+
+  if (forApi) {
+    const cfg = db.resellerApi;
+    const override =
+      serverNo === 1 ? cfg?.server1Margin : serverNo === 2 ? cfg?.server2Margin : cfg?.server3Margin;
+    if (typeof override === 'number' && Number.isFinite(override)) {
+      return Math.max(0, override);
+    }
+    if (isUserResellerActive(u)) return 0;
+  } else if (isUserResellerActive(u)) {
+    // Active Reseller gets 0% owner margin across all live servers on Storefront too (zero-loss guarded)
+    return 0;
+  }
+
+  // Optional manual discount % reduces ONLY the owner margin portion, never below 0% (zero loss)
+  const manualPct = Math.min(100, Math.max(0, Number(d.discountPercent) || 0));
+  if (manualPct > 0) {
+    return Math.max(0, Number((storeMargin * (1 - manualPct / 100)).toFixed(2)));
+  }
+
+  return storeMargin;
+}
+
+export function getEffectiveUserCatalogDiscountPct(
+  u: ServerUser,
+  kind: 'digital' | 'smm',
+): number {
+  const d = u.serviceDiscounts || {};
+  const manualPct = Math.min(50, Math.max(0, Number(d.discountPercent) || 0));
+  const zeroFlag = kind === 'digital' ? Boolean(d.digitalZeroMargin) : Boolean(d.smmZeroMargin);
+  if (isUserResellerActive(u) || zeroFlag) {
+    return Math.max(manualPct, 15);
+  }
+  return manualPct;
+}
+
+export function applyCatalogDiscount(basePrice: number, discountPct: number): number {
+  const safeBase = Math.max(0, Number(basePrice) || 0);
+  const safePct = Math.min(50, Math.max(0, Number(discountPct) || 0));
+  if (safeBase <= 0 || safePct <= 0) return Number(safeBase.toFixed(2));
+  return Math.max(1, Number((safeBase * (1 - safePct / 100)).toFixed(2)));
+}
+
 export function sanitizeUser(u: ServerUser) {
+  const resellerActive = isUserResellerActive(u);
+  const d = u.serviceDiscounts || {};
   return {
     id: u.id,
     name: u.name,
@@ -611,6 +704,18 @@ export function sanitizeUser(u: ServerUser) {
     avatar: u.avatar || '',
     hasPassword: Boolean(u.passwordHash),
     authProvider: u.authProvider || 'password',
+    isReseller: Boolean(u.isReseller ?? resellerActive),
+    isResellerActive: resellerActive,
+    resellerExpires: u.resellerExpires ?? null,
+    resellerGrantedBy: u.resellerGrantedBy ?? null,
+    serviceDiscounts: {
+      server1ZeroMargin: Boolean(d.server1ZeroMargin),
+      server2ZeroMargin: Boolean(d.server2ZeroMargin),
+      server3ZeroMargin: Boolean(d.server3ZeroMargin),
+      smmZeroMargin: Boolean(d.smmZeroMargin),
+      digitalZeroMargin: Boolean(d.digitalZeroMargin),
+      discountPercent: Math.min(50, Math.max(0, Number(d.discountPercent) || 0)),
+    },
   };
 }
 
@@ -724,15 +829,41 @@ export function getPublicUserPayload(user: ServerUser) {
       purchasedByUser: Boolean(k.purchasedByUser),
     }));
 
+  const resellerActive = isUserResellerActive(user);
+  const digitalDiscountPct = getEffectiveUserCatalogDiscountPct(user, 'digital');
+  const smmDiscountPct = getEffectiveUserCatalogDiscountPct(user, 'smm');
+  const storeS1 = Math.max(0, Number(db.servers.find((s) => s.no === 1)?.margin) || 0);
+  const storeS2 = Math.max(0, Number(db.servers.find((s) => s.no === 2)?.margin) || 0);
+  const storeS3 = Math.max(0, Number(db.servers.find((s) => s.no === 3)?.margin) || 0);
+  const effS1 = getEffectiveUserServerMargin(user, 1, false);
+  const effS2 = getEffectiveUserServerMargin(user, 2, false);
+  const effS3 = getEffectiveUserServerMargin(user, 3, false);
+
   return {
     user: sanitizeUser(user),
     orders: db.orders.filter((o) => o.userId === user.id).map(sanitizeOrderForUser),
     deposits: db.deposits.filter((d) => d.userId === user.id).map(sanitizeDepositForUser),
     tickets: db.tickets.filter((t) => t.userId === user.id).map(normalizeTicket),
-    digital: db.digital.filter((d) => d.active),
+    digital: db.digital
+      .filter((d) => d.active)
+      .map((item) => {
+        const discounted = applyCatalogDiscount(item.price, digitalDiscountPct);
+        return {
+          ...item,
+          price: discounted,
+          originalPrice: discounted < item.price ? item.price : undefined,
+        };
+      }),
     smm: {
       cats: db.smm.cats,
-      services: db.smm.services,
+      services: db.smm.services.map((svc) => {
+        const discounted = applyCatalogDiscount(svc.rate, smmDiscountPct);
+        return {
+          ...svc,
+          rate: discounted,
+          originalRate: discounted < svc.rate ? svc.rate : undefined,
+        };
+      }),
     },
     payments: sanitizePaymentsForUser(db.payments),
     settings: db.settings,
@@ -741,6 +872,18 @@ export function getPublicUserPayload(user: ServerUser) {
       monthlyPrice: Math.max(1, Number(db.resellerApi?.monthlyPrice) || 399),
       durationDays: Math.max(1, Number(db.resellerApi?.durationDays) || 30),
       rateLimitPerMin: Math.max(10, Number(db.resellerApi?.rateLimitPerMin) || 120),
+    },
+    pricingBenefits: {
+      isResellerActive: resellerActive,
+      resellerExpires: user.resellerExpires ?? null,
+      storeServer1Margin: storeS1,
+      storeServer2Margin: storeS2,
+      storeServer3Margin: storeS3,
+      effectiveServer1Margin: effS1,
+      effectiveServer2Margin: effS2,
+      effectiveServer3Margin: effS3,
+      digitalDiscountPct,
+      smmDiscountPct,
     },
     userApiKeys,
     imapAutoVerifyEnabled: Boolean(db.imap.enabled && db.imap.email && db.imap.appPassword),

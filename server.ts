@@ -16,11 +16,15 @@ import {
   verifySessionToken,
 } from './server/security.ts';
 import {
+  applyCatalogDiscount,
   exportFullDbBackup,
   getAdminPayload,
   getDb,
+  getEffectiveUserCatalogDiscountPct,
+  getEffectiveUserServerMargin,
   getPublicGoogleAuthConfig,
   getPublicUserPayload,
+  isUserResellerActive,
   normalizeTicket,
   normalizeUtr,
   restoreDbFromBackup,
@@ -833,10 +837,11 @@ app.get('/api/providers/apps', async (req, res) => {
   }
 
   try {
+    const effectiveMargin = getEffectiveUserServerMargin(user, 3, false);
     const apps = await fetchTigerServices(
       srv.url,
       apiKey,
-      srv.margin,
+      effectiveMargin,
       db.settings.usdtRate,
       srv.currency || 'auto',
     );
@@ -954,11 +959,12 @@ app.get('/api/providers/countries', async (req, res) => {
 
   if (srv.url && apiKey) {
     try {
+      const effectiveMargin = getEffectiveUserServerMargin(user, serverNo, false);
       if (serverNo === 1) {
         const apiItems = await fetchLolzteamCountries(
           srv.url,
           apiKey,
-          srv.margin,
+          effectiveMargin,
           db.settings.usdtRate,
           filters,
           srv.currency || 'auto',
@@ -969,7 +975,7 @@ app.get('/api/providers/countries', async (req, res) => {
           srv.url,
           apiKey,
           appCode,
-          srv.margin,
+          effectiveMargin,
           db.settings.usdtRate,
           srv.currency || 'auto',
         );
@@ -1102,10 +1108,11 @@ app.get('/api/providers/tg-accounts', async (req, res) => {
 
   if (srv.url && srv.key) {
     try {
+      const effectiveMargin = getEffectiveUserServerMargin(user, 1, false);
       const apiRes = await fetchLolzteamAccountsPage(
         srv.url,
         srv.key,
-        srv.margin,
+        effectiveMargin,
         db.settings.usdtRate,
         {
           countryCode: hasCountryFilter ? rawCountry || countryIso : undefined,
@@ -1281,13 +1288,14 @@ app.post('/api/orders/buy', async (req, res) => {
     // MANDATORY SERVER-SIDE LIVE PRICE & ZERO-LOSS VERIFICATION BEFORE BUYING
     // =========================================================================
     if (server === 1) {
+      const effectiveMargin = getEffectiveUserServerMargin(user, 1, false);
       let quote;
       try {
         quote = await resolveLolzteamBuyQuote(
           srv.url,
           apiKey,
           countryCode,
-          srv.margin,
+          effectiveMargin,
           db.settings.usdtRate,
           filters,
           itemId,
@@ -1355,6 +1363,7 @@ app.post('/api/orders/buy', async (req, res) => {
       }
     } else {
       const svc = serviceCode || (server === 2 ? 'wa' : 'tg');
+      const effectiveMargin = getEffectiveUserServerMargin(user, server, false);
       let quote;
       try {
         quote = await resolveTigerBuyQuote(
@@ -1362,7 +1371,7 @@ app.post('/api/orders/buy', async (req, res) => {
           apiKey,
           svc,
           countryCode,
-          srv.margin,
+          effectiveMargin,
           db.settings.usdtRate,
           srv.currency || 'auto',
         );
@@ -1685,18 +1694,20 @@ app.post('/api/orders/digital', (req, res) => {
   if (!Number.isFinite(product.price) || product.price <= 0) {
     return res.status(400).json({ error: 'Product price is currently unavailable' });
   }
-  if (user.balance < product.price) return res.status(400).json({ error: 'Insufficient wallet balance' });
+  const digitalDiscountPct = getEffectiveUserCatalogDiscountPct(user, 'digital');
+  const finalDigitalPrice = applyCatalogDiscount(product.price, digitalDiscountPct);
+  if (user.balance < finalDigitalPrice) return res.status(400).json({ error: 'Insufficient wallet balance' });
 
   inFlightUserBuys.add(user.id);
   try {
-    user.balance = Number((user.balance - product.price).toFixed(2));
+    user.balance = Number((user.balance - finalDigitalPrice).toFixed(2));
     const order: ServerOrder = {
       id: `DIG-${Date.now().toString(36).slice(-5).toUpperCase()}`,
       userId: user.id,
       kind: 'Digital',
       name: product.name,
       phone: 'Delivered to account & email',
-      price: product.price,
+      price: finalDigitalPrice,
       status: 'DELIVERED',
       date: nowTimestamp(),
     };
@@ -1729,11 +1740,12 @@ app.post('/api/orders/smm', async (req, res) => {
     return res.status(400).json({ error: `Quantity must be between ${svc.min} and ${svc.max}` });
   }
 
-  const total = Number(((qty / 1000) * svc.rate).toFixed(2));
-  if (!Number.isFinite(total) || total <= 0) {
+  const smmDiscountPct = getEffectiveUserCatalogDiscountPct(user, 'smm');
+  const effectiveRate = applyCatalogDiscount(svc.rate, smmDiscountPct);
+  const discountedTotal = Number(((qty / 1000) * effectiveRate).toFixed(2));
+  if (!Number.isFinite(discountedTotal) || discountedTotal <= 0) {
     return res.status(400).json({ error: 'This service price is currently updating. Please try again later.' });
   }
-  if (user.balance < total) return res.status(400).json({ error: 'Insufficient wallet balance' });
 
   if (!db.smm.url || !db.smm.key) {
     return res.status(400).json({ error: 'This service is temporarily unavailable. Please contact support.' });
@@ -1741,8 +1753,10 @@ app.post('/api/orders/smm', async (req, res) => {
 
   inFlightUserBuys.add(user.id);
   let balanceReserved = false;
+  let finalCharge = discountedTotal;
   try {
-    // MANDATORY ZERO-LOSS CHECK: Verify live upstream SMM provider cost in INR before placing order
+    // MANDATORY ZERO-LOSS CHECK: Verify live upstream SMM provider cost in INR before placing order.
+    // Even with Reseller zero-margin or Admin discount, charge NEVER drops below live provider cost!
     const costCheck = await verifySmmOrderCostInr(
       db.smm.url,
       db.smm.key,
@@ -1750,17 +1764,24 @@ app.post('/api/orders/smm', async (req, res) => {
       qty,
       db.settings.usdtRate,
     );
-    if (
-      !Number.isFinite(costCheck.providerCostInr) ||
-      costCheck.providerCostInr <= 0 ||
-      total < costCheck.providerCostInr
-    ) {
+    if (!Number.isFinite(costCheck.providerCostInr) || costCheck.providerCostInr <= 0) {
       return res.status(400).json({
         error: 'This service price is currently updating. Please try again later or contact support.',
       });
     }
+    const retailTotal = Number(((qty / 1000) * svc.rate).toFixed(2));
+    if (retailTotal < costCheck.providerCostInr) {
+      return res.status(400).json({
+        error: 'This service price is currently updating. Please try again later or contact support.',
+      });
+    }
+    const minBreakEven = Number((Math.ceil(costCheck.providerCostInr * 100) / 100).toFixed(2));
+    finalCharge = Math.max(discountedTotal, minBreakEven);
+    if (user.balance < finalCharge) {
+      return res.status(400).json({ error: 'Insufficient wallet balance' });
+    }
 
-    user.balance = Number((user.balance - total).toFixed(2));
+    user.balance = Number((user.balance - finalCharge).toFixed(2));
     balanceReserved = true;
     saveDb();
 
@@ -1773,7 +1794,7 @@ app.post('/api/orders/smm', async (req, res) => {
       phone: cleanLink,
       target: cleanLink,
       quantity: qty,
-      price: total,
+      price: finalCharge,
       status: 'DONE',
       provider: 'smm',
       providerOrderId: placed.orderId,
@@ -1784,7 +1805,7 @@ app.post('/api/orders/smm', async (req, res) => {
     return res.json({ order: sanitizeOrderForUser(order), state: getPublicUserPayload(user) });
   } catch (err) {
     if (balanceReserved) {
-      user.balance = Number((user.balance + total).toFixed(2));
+      user.balance = Number((user.balance + finalCharge).toFixed(2));
       saveDb();
     }
     return res.status(502).json({
@@ -1796,8 +1817,10 @@ app.post('/api/orders/smm', async (req, res) => {
 });
 
 // ============================================================
-// USER SELF-SERVICE RESELLER API KEY SUBSCRIPTION ROUTES
+// USER SELF-SERVICE RESELLER PASS & MANUAL API KEY GENERATION
 // ============================================================
+// Buying Reseller Pass unlocks 0% owner margin across ALL store services + Reseller API access.
+// Does NOT auto-generate an API key — user clicks "Generate API Key" when ready!
 app.post('/api/reseller/buy-key', (req, res) => {
   if (rejectIfMaintenance(req, res)) return;
   const user = requireUser(req, res);
@@ -1810,7 +1833,7 @@ app.post('/api/reseller/buy-key', (req, res) => {
   const db = getDb();
   const cfg = db.resellerApi;
   if (cfg && cfg.enabled === false) {
-    return res.status(403).json({ error: 'Self-service Reseller API purchase is currently paused. Contact admin.' });
+    return res.status(403).json({ error: 'Self-service Reseller Pass purchase is currently paused. Contact admin.' });
   }
 
   const price = Math.max(1, Number(cfg?.monthlyPrice) || 399);
@@ -1818,41 +1841,31 @@ app.post('/api/reseller/buy-key', (req, res) => {
 
   if (user.balance < price) {
     return res.status(400).json({
-      error: `Insufficient wallet balance. You need ₹${price.toLocaleString('en-IN')} to activate the Reseller API Key.`,
+      error: `Insufficient wallet balance. You need ₹${price.toLocaleString('en-IN')} to unlock the Reseller Pass.`,
     });
   }
-
-  const label = String((req.body as { label?: string })?.label || 'Reseller API Key')
-    .trim()
-    .slice(0, 50) || 'Reseller API Key';
 
   inFlightUserBuys.add(user.id);
   try {
     user.balance = Number((user.balance - price).toFixed(2));
-    const { fullKey, prefix } = generateSecureApiKey();
-    const nextId = db.apikeys.reduce((m, k) => Math.max(m, k.id), 0) + 1;
-    const expires = addDaysToIsoDate(undefined, days);
-    const createdItem = {
-      id: nextId,
-      owner: user.id,
-      label,
-      prefix,
-      fullKey,
-      status: 'active' as const,
-      expires,
-      createdAt: nowTimestamp(),
-      lastUsedAt: null,
-      totalRequests: 0,
-      purchasedByUser: true,
-    };
-    db.apikeys.unshift(createdItem);
+    const nextExpires = addDaysToIsoDate(user.resellerExpires || undefined, days);
+    user.isReseller = true;
+    user.resellerExpires = nextExpires;
+    user.resellerGrantedBy = 'purchase';
+
+    // Extend any existing non-suspended keys owned by the user to match the renewed pass
+    for (const k of db.apikeys) {
+      if (k.owner === user.id && k.status !== 'suspended') {
+        k.expires = nextExpires;
+      }
+    }
 
     const order: ServerOrder = {
-      id: `API-${Date.now().toString(36).slice(-5).toUpperCase()}`,
+      id: `RSL-${Date.now().toString(36).slice(-5).toUpperCase()}`,
       userId: user.id,
       kind: 'Digital',
-      name: `Reseller API Key (${days} Days)`,
-      phone: `Expires ${expires}`,
+      name: `Reseller Pass Unlocked (${days} Days · 0% Margin)`,
+      phone: `Valid until ${nextExpires}`,
       price,
       status: 'DELIVERED',
       date: nowTimestamp(),
@@ -1863,14 +1876,69 @@ app.post('/api/reseller/buy-key', (req, res) => {
     broadcastAdminUpdate();
 
     return res.json({
-      createdKey: fullKey,
-      keyId: nextId,
-      expires,
+      unlocked: true,
+      expires: nextExpires,
       state: getPublicUserPayload(user),
     });
   } finally {
     inFlightUserBuys.delete(user.id);
   }
+});
+
+// Manual API Key Generation for active Resellers (FREE — never auto-generated on purchase/grant)
+app.post('/api/reseller/generate-key', (req, res) => {
+  if (rejectIfMaintenance(req, res)) return;
+  const user = requireUser(req, res);
+  if (!user) return;
+  if (user.frozen) return res.status(403).json({ error: 'Your wallet is currently frozen' });
+  if (!isUserResellerActive(user)) {
+    return res.status(403).json({
+      error: 'Reseller Pass is required to generate an API key. Activate Reseller Pass first.',
+    });
+  }
+
+  const db = getDb();
+  const existingKeys = db.apikeys.filter((k) => k.owner === user.id);
+  if (existingKeys.length >= 5) {
+    return res.status(400).json({
+      error: 'Maximum of 5 API keys allowed per Reseller account. Rotate an existing key instead.',
+    });
+  }
+
+  const label =
+    String((req.body as { label?: string })?.label || 'Reseller API Key')
+      .trim()
+      .slice(0, 50) || 'Reseller API Key';
+
+  const { fullKey, prefix } = generateSecureApiKey();
+  const nextId = db.apikeys.reduce((m, k) => Math.max(m, k.id), 0) + 1;
+  const defaultDays = Math.max(1, Number(db.resellerApi?.durationDays) || 30);
+  const expires = user.resellerExpires || addDaysToIsoDate(undefined, 3650);
+
+  db.apikeys.unshift({
+    id: nextId,
+    owner: user.id,
+    label,
+    prefix,
+    fullKey,
+    status: 'active',
+    expires: expires || addDaysToIsoDate(undefined, defaultDays),
+    createdAt: nowTimestamp(),
+    lastUsedAt: null,
+    totalRequests: 0,
+    purchasedByUser: true,
+  });
+
+  saveDb();
+  broadcastUserState(user.id);
+  broadcastAdminUpdate();
+
+  return res.json({
+    createdKey: fullKey,
+    keyId: nextId,
+    expires,
+    state: getPublicUserPayload(user),
+  });
 });
 
 app.post('/api/reseller/renew-key', (req, res) => {
@@ -1885,7 +1953,7 @@ app.post('/api/reseller/renew-key', (req, res) => {
   const db = getDb();
   const cfg = db.resellerApi;
   if (cfg && cfg.enabled === false) {
-    return res.status(403).json({ error: 'Reseller API self-renewal is currently paused. Contact admin.' });
+    return res.status(403).json({ error: 'Reseller Pass self-renewal is currently paused. Contact admin.' });
   }
 
   const keyId = Number((req.body as { keyId?: number })?.keyId);
@@ -1893,10 +1961,7 @@ app.post('/api/reseller/renew-key', (req, res) => {
     ? db.apikeys.find((k) => k.id === keyId && k.owner === user.id)
     : db.apikeys.find((k) => k.owner === user.id);
 
-  if (!targetKey) {
-    return res.status(404).json({ error: 'No API key found for your account.' });
-  }
-  if (targetKey.status === 'suspended') {
+  if (targetKey && targetKey.status === 'suspended') {
     return res.status(403).json({ error: 'This API key was suspended by admin. Please contact support.' });
   }
 
@@ -1912,15 +1977,24 @@ app.post('/api/reseller/renew-key', (req, res) => {
   inFlightUserBuys.add(user.id);
   try {
     user.balance = Number((user.balance - price).toFixed(2));
-    targetKey.expires = addDaysToIsoDate(targetKey.expires, days);
-    targetKey.status = 'active';
+    const baseExpiry = targetKey?.expires || user.resellerExpires || undefined;
+    const nextExpires = addDaysToIsoDate(baseExpiry, days);
+    user.isReseller = true;
+    user.resellerExpires = nextExpires;
+    user.resellerGrantedBy = 'purchase';
+
+    for (const k of db.apikeys) {
+      if (k.owner === user.id && k.status !== 'suspended') {
+        k.expires = nextExpires;
+      }
+    }
 
     const order: ServerOrder = {
-      id: `API-${Date.now().toString(36).slice(-5).toUpperCase()}`,
+      id: `RSL-${Date.now().toString(36).slice(-5).toUpperCase()}`,
       userId: user.id,
       kind: 'Digital',
-      name: `Reseller API Renewal (+${days} Days)`,
-      phone: `Expires ${targetKey.expires}`,
+      name: `Reseller Pass Renewal (+${days} Days)`,
+      phone: `Expires ${nextExpires}`,
       price,
       status: 'DELIVERED',
       date: nowTimestamp(),
@@ -1931,8 +2005,8 @@ app.post('/api/reseller/renew-key', (req, res) => {
     broadcastAdminUpdate();
 
     return res.json({
-      keyId: targetKey.id,
-      expires: targetKey.expires,
+      keyId: targetKey?.id || 0,
+      expires: nextExpires,
       state: getPublicUserPayload(user),
     });
   } finally {
@@ -2549,6 +2623,74 @@ app.post('/api/admin/users/:id/balance', (req, res) => {
   u.balance = Number(u.balance.toFixed(2));
   saveDb();
   res.json({ data: getAdminPayload() });
+});
+
+// Admin: Set as Reseller & Manage Per-Service Margin Removal / Manual Discounts (Zero-Loss Safe)
+// NOTE: Setting a user as Reseller does NOT auto-generate an API key — user gets Reseller Unlocked & clicks Generate API Key.
+app.put('/api/admin/users/:id/benefits', (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const db = getDb();
+  const u = db.users.find((x) => x.id === Number(req.params.id));
+  if (!u) return res.status(404).json({ error: 'User not found' });
+
+  const body = (req.body || {}) as {
+    isReseller?: boolean;
+    resellerDays?: number | null; // null or 0 => lifetime when isReseller is true
+    serviceDiscounts?: {
+      server1ZeroMargin?: boolean;
+      server2ZeroMargin?: boolean;
+      server3ZeroMargin?: boolean;
+      smmZeroMargin?: boolean;
+      digitalZeroMargin?: boolean;
+      discountPercent?: number;
+    };
+  };
+
+  if (typeof body.isReseller === 'boolean') {
+    u.isReseller = body.isReseller;
+    if (body.isReseller) {
+      u.resellerGrantedBy = 'admin';
+      if (body.resellerDays === null || body.resellerDays === 0) {
+        u.resellerExpires = null; // Lifetime
+      } else if (typeof body.resellerDays === 'number' && Number.isFinite(body.resellerDays)) {
+        const clampedDays = Math.max(1, Math.min(3650, Math.floor(body.resellerDays)));
+        u.resellerExpires = addDaysToIsoDate(undefined, clampedDays);
+      } else if (!u.resellerExpires) {
+        u.resellerExpires = null;
+      }
+    } else {
+      u.resellerExpires = null;
+      u.resellerGrantedBy = null;
+    }
+  }
+
+  if (body.serviceDiscounts && typeof body.serviceDiscounts === 'object') {
+    const prev = u.serviceDiscounts || {};
+    const sd = body.serviceDiscounts;
+    const nextPct =
+      typeof sd.discountPercent === 'number' && Number.isFinite(sd.discountPercent)
+        ? Math.min(50, Math.max(0, Math.round(sd.discountPercent)))
+        : Math.min(50, Math.max(0, Number(prev.discountPercent) || 0));
+
+    u.serviceDiscounts = {
+      server1ZeroMargin:
+        typeof sd.server1ZeroMargin === 'boolean' ? sd.server1ZeroMargin : Boolean(prev.server1ZeroMargin),
+      server2ZeroMargin:
+        typeof sd.server2ZeroMargin === 'boolean' ? sd.server2ZeroMargin : Boolean(prev.server2ZeroMargin),
+      server3ZeroMargin:
+        typeof sd.server3ZeroMargin === 'boolean' ? sd.server3ZeroMargin : Boolean(prev.server3ZeroMargin),
+      smmZeroMargin:
+        typeof sd.smmZeroMargin === 'boolean' ? sd.smmZeroMargin : Boolean(prev.smmZeroMargin),
+      digitalZeroMargin:
+        typeof sd.digitalZeroMargin === 'boolean' ? sd.digitalZeroMargin : Boolean(prev.digitalZeroMargin),
+      discountPercent: nextPct,
+    };
+  }
+
+  saveDb();
+  broadcastUserState(u.id);
+  broadcastAdminUpdate();
+  return res.json({ data: getAdminPayload() });
 });
 
 app.post('/api/admin/deposits/:id/approve', (req, res) => {

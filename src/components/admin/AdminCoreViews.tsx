@@ -4,11 +4,13 @@ import {
   ArrowLeft,
   Check,
   CloudUpload,
+  Crown,
   Edit3,
   Eye,
   ImagePlus,
   Images,
   MessageSquare,
+  Percent,
   Plus,
   Search,
   Send,
@@ -310,12 +312,32 @@ export const AdminDashboardView: React.FC = () => {
 };
 
 export const AdminUsersView: React.FC = () => {
-  const { adminData, updateUser, adjustUserBalance, toggleBanUser, toggleFreezeUser, viewAsUser } = useStore();
+  const {
+    adminData,
+    updateUser,
+    updateUserBenefits,
+    adjustUserBalance,
+    toggleBanUser,
+    toggleFreezeUser,
+    viewAsUser,
+  } = useStore();
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'banned' | 'frozen'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'reseller' | 'active' | 'banned' | 'frozen'>('all');
   const [editing, setEditing] = useState<UserAccount | null>(null);
   const [balTarget, setBalTarget] = useState<UserAccount | null>(null);
   const [balExpr, setBalExpr] = useState('');
+
+  // Discount & Reseller Manager modal state
+  const [benefitTarget, setBenefitTarget] = useState<UserAccount | null>(null);
+  const [bReseller, setBReseller] = useState(false);
+  const [bDuration, setBDuration] = useState<'lifetime' | '30' | '90' | '365'>('lifetime');
+  const [bS1Zero, setBS1Zero] = useState(false);
+  const [bS2Zero, setBS2Zero] = useState(false);
+  const [bS3Zero, setBS3Zero] = useState(false);
+  const [bSmmZero, setBSmmZero] = useState(false);
+  const [bDigitalZero, setBDigitalZero] = useState(false);
+  const [bDiscountPct, setBDiscountPct] = useState(0);
+  const [bSaving, setBSaving] = useState(false);
 
   // Edit user form state
   const [eName, setEName] = useState('');
@@ -337,12 +359,26 @@ export const AdminUsersView: React.FC = () => {
     setEFrz(u.frozen);
   };
 
+  const openBenefits = (u: UserAccount) => {
+    const sd = u.serviceDiscounts;
+    setBenefitTarget(u);
+    setBReseller(Boolean(u.isResellerActive));
+    setBDuration(u.resellerExpires ? '30' : 'lifetime');
+    setBS1Zero(Boolean(sd?.server1ZeroMargin));
+    setBS2Zero(Boolean(sd?.server2ZeroMargin));
+    setBS3Zero(Boolean(sd?.server3ZeroMargin));
+    setBSmmZero(Boolean(sd?.smmZeroMargin));
+    setBDigitalZero(Boolean(sd?.digitalZeroMargin));
+    setBDiscountPct(Number(sd?.discountPercent) || 0);
+  };
+
   const users = adminData?.users || [];
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return users.filter((u) => {
       const matchesStatus =
         statusFilter === 'all' ||
+        (statusFilter === 'reseller' && Boolean(u.isResellerActive)) ||
         (statusFilter === 'banned' && u.banned) ||
         (statusFilter === 'frozen' && !u.banned && u.frozen) ||
         (statusFilter === 'active' && !u.banned && !u.frozen);
@@ -359,6 +395,10 @@ export const AdminUsersView: React.FC = () => {
 
   if (!adminData) return null;
 
+  const s1Margin = adminData.servers.find((s) => s.no === 1)?.margin ?? 10;
+  const s2Margin = adminData.servers.find((s) => s.no === 2)?.margin ?? 15;
+  const s3Margin = adminData.servers.find((s) => s.no === 3)?.margin ?? 12;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -367,17 +407,19 @@ export const AdminUsersView: React.FC = () => {
           <p className="text-sm text-slate-500 mt-0.5">Manage accounts, wallet balances, and storefront access</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl">
-            {(['all', 'active', 'frozen', 'banned'] as const).map((st) => (
+          <div className="flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl">
+            {(['all', 'reseller', 'active', 'frozen', 'banned'] as const).map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setStatusFilter(st)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium capitalize transition-colors ${
-                  statusFilter === st ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium capitalize transition-colors cursor-pointer ${
+                  statusFilter === st
+                    ? 'bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                {st}
+                {st === 'reseller' ? 'Resellers' : st}
               </button>
             ))}
           </div>
@@ -414,12 +456,22 @@ export const AdminUsersView: React.FC = () => {
                 </td>
               </tr>
             ) : (
-              filtered.map((u) => (
-                <tr key={u.id} className="hover:bg-slate-50/70">
-                  <td className="py-3 px-4 font-mono text-xs text-slate-600 tabular-nums">{u.id}</td>
+              filtered.map((u) => {
+                const sd = u.serviceDiscounts;
+                const removedCount = [
+                  sd?.server1ZeroMargin,
+                  sd?.server2ZeroMargin,
+                  sd?.server3ZeroMargin,
+                  sd?.smmZeroMargin,
+                  sd?.digitalZeroMargin,
+                ].filter(Boolean).length;
+                const hasCustomDiscount = removedCount > 0 || (sd?.discountPercent || 0) > 0;
+                return (
+                <tr key={u.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/45">
+                  <td className="py-3 px-4 font-mono text-xs text-slate-600 dark:text-slate-400 tabular-nums">{u.id}</td>
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg overflow-hidden bg-emerald-100 text-emerald-700 flex items-center justify-center font-display text-xs font-bold shrink-0">
+                      <div className="w-8 h-8 rounded-lg overflow-hidden bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-display text-xs font-bold shrink-0">
                         {u.avatar ? (
                           <img
                             src={u.avatar}
@@ -432,41 +484,72 @@ export const AdminUsersView: React.FC = () => {
                         )}
                       </div>
                       <div className="min-w-0">
-                        <div className="font-semibold text-slate-900 truncate">{u.name || '—'}</div>
-                        <div className="text-xs text-slate-500 truncate">
+                        <div className="font-semibold text-slate-900 dark:text-slate-100 truncate flex items-center gap-1.5">
+                          <span className="truncate">{u.name || '—'}</span>
+                          {u.isResellerActive && (
+                            <span className="text-[11px] font-bold text-violet-600 dark:text-violet-400 shrink-0">
+                              · Reseller
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
                           @{u.username || '—'} · {u.email}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 px-4 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                  <td className="py-3 px-4 text-right font-mono font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                     {formatMoney(u.balance)}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono text-slate-500 tabular-nums">
+                  <td className="py-3 px-4 text-right font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                     {formatMoney(u.deposited)}
                   </td>
                   <td className="py-3 px-4">
-                    <span
-                      className={`text-xs font-semibold ${
-                        u.banned ? 'text-red-600' : u.frozen ? 'text-amber-600' : 'text-emerald-700'
-                      }`}
-                    >
-                      {u.banned ? 'Banned' : u.frozen ? 'Frozen' : 'Active'}
-                    </span>
+                    <div className="space-y-0.5">
+                      <span
+                        className={`text-xs font-semibold block ${
+                          u.banned ? 'text-red-600 dark:text-red-400' : u.frozen ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'
+                        }`}
+                      >
+                        {u.banned ? 'Banned' : u.frozen ? 'Frozen' : 'Active'}
+                      </span>
+                      {(u.isResellerActive || hasCustomDiscount) && (
+                        <span className="text-[11px] font-medium text-violet-600 dark:text-violet-400 block">
+                          {u.isResellerActive
+                            ? u.resellerExpires
+                              ? `Reseller · ${u.resellerExpires}`
+                              : 'Reseller · Lifetime'
+                            : `${removedCount > 0 ? `${removedCount} srv 0%` : `${sd?.discountPercent}% off`}`}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex items-center justify-end gap-1.5 flex-wrap">
                       <button
                         type="button"
+                        onClick={() => openBenefits(u)}
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                          u.isResellerActive || hasCustomDiscount
+                            ? 'bg-violet-600 hover:bg-violet-700 text-white'
+                            : 'bg-violet-50 dark:bg-violet-950/60 hover:bg-violet-100 dark:hover:bg-violet-900/70 text-violet-700 dark:text-violet-300 border border-violet-200/80 dark:border-violet-700/60'
+                        }`}
+                        title="Set as Reseller or remove owner margin per service"
+                      >
+                        <Percent className="w-3 h-3" />
+                        Discount / Reseller
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => openEdit(u)}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium"
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 text-white text-xs font-medium cursor-pointer"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => void viewAsUser(u.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-medium inline-flex items-center gap-1"
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Eye className="w-3 h-3" />
                         View
@@ -477,17 +560,17 @@ export const AdminUsersView: React.FC = () => {
                           setBalTarget(u);
                           setBalExpr('+100');
                         }}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium"
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium cursor-pointer"
                       >
                         Balance
                       </button>
                       <button
                         type="button"
                         onClick={() => void toggleBanUser(u.id)}
-                        className={`px-2.5 py-1.5 rounded-lg text-xs font-medium ${
+                        className={`px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${
                           u.banned
-                            ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                            : 'bg-red-50 text-red-700 hover:bg-red-100'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100'
+                            : 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 hover:bg-red-100'
                         }`}
                       >
                         {u.banned ? 'Unban' : 'Ban'}
@@ -495,18 +578,297 @@ export const AdminUsersView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => void toggleFreezeUser(u.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium"
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium cursor-pointer"
                       >
                         {u.frozen ? 'Unfreeze' : 'Freeze'}
                       </button>
                     </div>
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>
       </div>
+
+      {/* Discount & Set as Reseller Modal */}
+      <AnimatePresence>
+        {benefitTarget && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => !bSaving && setBenefitTarget(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl flex flex-col overflow-hidden"
+            >
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+                <div className="min-w-0">
+                  <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white truncate">
+                    Discounts &amp; Reseller · {benefitTarget.name}
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    @{benefitTarget.username || '—'} · ID #{benefitTarget.id} · Zero-loss floor enforced on all services
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={bSaving}
+                  onClick={() => setBenefitTarget(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  aria-label="Close modal"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-5 overflow-y-auto space-y-5">
+                {/* 1. Set as Reseller Toggle */}
+                <div
+                  className={`rounded-2xl border p-4 space-y-3 transition-colors ${
+                    bReseller
+                      ? 'border-violet-400/70 bg-violet-50/75 dark:bg-violet-950/40'
+                      : 'border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-fuchsia-500 to-violet-600 text-white flex items-center justify-center shrink-0">
+                        <Crown className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-display font-bold text-sm text-slate-900 dark:text-white">
+                          Set as Reseller
+                        </div>
+                        <div className="text-xs text-slate-600 dark:text-slate-300">
+                          Removes owner margin on all services &amp; unlocks Reseller features (no auto API key)
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setBReseller((v) => !v)}
+                      className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        bReseller
+                          ? 'bg-violet-600 hover:bg-violet-700 text-white'
+                          : 'bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white'
+                      }`}
+                    >
+                      {bReseller ? 'Reseller ON' : 'Enable Reseller'}
+                    </button>
+                  </div>
+
+                  {bReseller && (
+                    <div className="pt-2 border-t border-violet-200/70 dark:border-violet-800/60 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-violet-900 dark:text-violet-200">
+                        Reseller Validity:
+                      </span>
+                      <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-slate-900 border border-violet-200/80 dark:border-violet-700/60">
+                        {(
+                          [
+                            { k: '30', label: '30 Days' },
+                            { k: '90', label: '90 Days' },
+                            { k: '365', label: '1 Year' },
+                            { k: 'lifetime', label: 'Lifetime' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.k}
+                            type="button"
+                            onClick={() => setBDuration(opt.k)}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                              bDuration === opt.k
+                                ? 'bg-violet-600 text-white'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* 2. All Services — Click to Remove Owner Margin */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                        All Services — Click to Remove Margin
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Click any service below to set 0% owner margin for this user (strictly zero-loss protected)
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const allOn = bS1Zero && bS2Zero && bS3Zero && bSmmZero && bDigitalZero;
+                        setBS1Zero(!allOn);
+                        setBS2Zero(!allOn);
+                        setBS3Zero(!allOn);
+                        setBSmmZero(!allOn);
+                        setBDigitalZero(!allOn);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap cursor-pointer"
+                    >
+                      {bS1Zero && bS2Zero && bS3Zero && bSmmZero && bDigitalZero
+                        ? 'Restore All Margins'
+                        : 'Remove All Margins'}
+                    </button>
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-2.5">
+                    {[
+                      {
+                        label: 'Telegram Accounts (Server 1)',
+                        base: `Store margin ${s1Margin}%`,
+                        active: bS1Zero || bReseller,
+                        lockedByReseller: bReseller,
+                        toggle: () => setBS1Zero((v) => !v),
+                      },
+                      {
+                        label: 'WhatsApp OTP (Server 2)',
+                        base: `Store margin ${s2Margin}%`,
+                        active: bS2Zero || bReseller,
+                        lockedByReseller: bReseller,
+                        toggle: () => setBS2Zero((v) => !v),
+                      },
+                      {
+                        label: 'All App OTP (Server 3)',
+                        base: `Store margin ${s3Margin}%`,
+                        active: bS3Zero || bReseller,
+                        lockedByReseller: bReseller,
+                        toggle: () => setBS3Zero((v) => !v),
+                      },
+                      {
+                        label: 'Social Media Services (SMM)',
+                        base: 'Wholesale 15% off · Zero-loss floor',
+                        active: bSmmZero || bReseller,
+                        lockedByReseller: bReseller,
+                        toggle: () => setBSmmZero((v) => !v),
+                      },
+                      {
+                        label: 'Digital Shop Products',
+                        base: 'Wholesale 15% off catalog',
+                        active: bDigitalZero || bReseller,
+                        lockedByReseller: bReseller,
+                        toggle: () => setBDigitalZero((v) => !v),
+                      },
+                    ].map((svc) => (
+                      <button
+                        key={svc.label}
+                        type="button"
+                        onClick={svc.toggle}
+                        className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-start justify-between gap-2.5 ${
+                          svc.active
+                            ? 'border-emerald-400 dark:border-emerald-500/60 bg-emerald-50/80 dark:bg-emerald-950/45'
+                            : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/60 hover:border-slate-300 dark:hover:border-slate-600'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 dark:text-white leading-snug">
+                            {svc.label}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            {svc.active
+                              ? svc.lockedByReseller
+                                ? '0% Margin (via Reseller)'
+                                : 'Margin Removed (0%)'
+                              : svc.base}
+                          </div>
+                        </div>
+                        <div
+                          className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${
+                            svc.active
+                              ? 'bg-emerald-600 text-white'
+                              : 'border border-slate-300 dark:border-slate-600'
+                          }`}
+                        >
+                          {svc.active && <Check className="w-3.5 h-3.5" />}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 3. Optional Manual Discount % (Safe — reduces only owner margin / catalog discount) */}
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50 p-4 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="admin-user-discount-pct" className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                      Manual Extra Discount % (0% – 50%)
+                    </label>
+                    <span className="font-mono tabular-nums text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                      {bDiscountPct}% OFF
+                    </span>
+                  </div>
+                  <input
+                    id="admin-user-discount-pct"
+                    type="range"
+                    min={0}
+                    max={50}
+                    step={5}
+                    value={bDiscountPct}
+                    onChange={(e) => setBDiscountPct(Number(e.target.value) || 0)}
+                    className="w-full accent-emerald-600"
+                  />
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    On Servers 1–3, this trims only owner margin (never drops below 0% provider cost). On SMM, live provider cost floor is enforced automatically.
+                  </p>
+                </div>
+              </div>
+
+              <div className="px-5 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/80 flex items-center justify-end gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={bSaving}
+                  onClick={() => setBenefitTarget(null)}
+                  className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={bSaving}
+                  onClick={async () => {
+                    setBSaving(true);
+                    const ok = await updateUserBenefits(benefitTarget.id, {
+                      isReseller: bReseller,
+                      resellerDays: bReseller
+                        ? bDuration === 'lifetime'
+                          ? null
+                          : Number(bDuration)
+                        : null,
+                      serviceDiscounts: {
+                        server1ZeroMargin: bS1Zero,
+                        server2ZeroMargin: bS2Zero,
+                        server3ZeroMargin: bS3Zero,
+                        smmZeroMargin: bSmmZero,
+                        digitalZeroMargin: bDigitalZero,
+                        discountPercent: bDiscountPct,
+                      },
+                    });
+                    setBSaving(false);
+                    if (ok) setBenefitTarget(null);
+                  }}
+                  className="min-h-[40px] px-5 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-emerald-600 hover:brightness-110 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+                >
+                  {bSaving ? 'Saving…' : 'Save Discount & Reseller'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Edit User Modal */}
       <AnimatePresence>

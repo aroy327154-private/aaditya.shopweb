@@ -40,6 +40,28 @@ export type AdminPage =
   | 'settings'
   | 'stats';
 
+export interface UserServiceDiscounts {
+  server1ZeroMargin: boolean;
+  server2ZeroMargin: boolean;
+  server3ZeroMargin: boolean;
+  smmZeroMargin: boolean;
+  digitalZeroMargin: boolean;
+  discountPercent: number;
+}
+
+export interface UserPricingBenefits {
+  isResellerActive: boolean;
+  resellerExpires: string | null;
+  storeServer1Margin: number;
+  storeServer2Margin: number;
+  storeServer3Margin: number;
+  effectiveServer1Margin: number;
+  effectiveServer2Margin: number;
+  effectiveServer3Margin: number;
+  digitalDiscountPct: number;
+  smmDiscountPct: number;
+}
+
 export interface UserAccount {
   id: number;
   name: string;
@@ -53,6 +75,11 @@ export interface UserAccount {
   avatar?: string;
   hasPassword?: boolean;
   authProvider?: 'password' | 'google';
+  isReseller?: boolean;
+  isResellerActive?: boolean;
+  resellerExpires?: string | null;
+  resellerGrantedBy?: 'purchase' | 'admin' | null;
+  serviceDiscounts?: UserServiceDiscounts;
 }
 
 export type OrderKind = 'TG' | 'WhatsApp' | 'AppOTP' | 'Digital' | 'SMM';
@@ -135,6 +162,7 @@ export interface DigitalProduct {
   name: string;
   desc: string;
   price: number;
+  originalPrice?: number;
   active: boolean;
   images?: string[];
 }
@@ -222,6 +250,7 @@ export interface SmmService {
   cat: number;
   name: string;
   rate: number;
+  originalRate?: number;
   min: number;
   max: number;
   desc: string;
@@ -458,6 +487,7 @@ export interface PublicStoreState {
   payments: PaymentSettings;
   settings: StoreSettings;
   resellerApi?: ResellerApiPublicConfig;
+  pricingBenefits?: UserPricingBenefits;
   userApiKeys?: UserApiKeyRecord[];
   imapAutoVerifyEnabled?: boolean;
   bharatpeAutoVerifyEnabled?: boolean;
