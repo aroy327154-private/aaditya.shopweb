@@ -13,6 +13,7 @@ export interface ServerUser {
   joined: string;
   banned: boolean;
   frozen: boolean;
+  avatar?: string;
   authProvider?: 'password' | 'google';
 }
 
@@ -607,6 +608,7 @@ export function sanitizeUser(u: ServerUser) {
     joined: u.joined,
     banned: u.banned,
     frozen: u.frozen,
+    avatar: u.avatar || '',
     hasPassword: Boolean(u.passwordHash),
     authProvider: u.authProvider || 'password',
   };

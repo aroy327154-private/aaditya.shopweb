@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import {
   ArrowLeft,
   ArrowRight,
+  Camera,
   Check,
   Copy,
   CreditCard,
@@ -286,20 +287,20 @@ export const DepositView: React.FC = () => {
           className="w-11 h-11 rounded-xl glass-card glass-card-interactive flex items-center justify-center shrink-0"
           aria-label="Back to wallet"
         >
-          <ArrowLeft className="w-5 h-5 text-slate-700" />
+          <ArrowLeft className="w-5 h-5 text-slate-700 dark:text-slate-300" />
         </button>
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">Add Funds</h1>
-          <p className="text-sm text-slate-500">Scan QR or copy payment ID and submit your UTR / TXID</p>
+          <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-slate-100">Add Funds</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Scan QR or copy payment ID and submit your UTR / TXID</p>
         </div>
       </div>
 
       {enabledMethods.length === 0 ? (
         <div className="glass-card rounded-2xl p-8 text-center space-y-4">
-          <div className="font-display text-lg font-bold text-slate-900">
+          <div className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
             No payment methods are active right now
           </div>
-          <p className="text-sm text-slate-500 max-w-md mx-auto">
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             Deposits are temporarily paused by the store admin. You can redeem a gift code or reach out to support.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -313,7 +314,7 @@ export const DepositView: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateStore('support')}
-              className="min-h-[42px] px-5 py-2 rounded-xl glass-card hover:bg-white text-slate-700 text-sm font-semibold"
+              className="min-h-[42px] px-5 py-2 rounded-xl glass-card hover:bg-white dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-semibold"
             >
               Contact Support
             </button>
@@ -332,7 +333,7 @@ export const DepositView: React.FC = () => {
                   onClick={() => handleSelectMethod(m)}
                   className={`w-full rounded-2xl p-4 text-left flex items-center gap-3.5 transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-gradient-to-br from-emerald-50/90 via-white/85 to-teal-50/75 backdrop-blur-xl border border-emerald-500/80 shadow-[0_14px_30px_-14px_rgba(5,150,105,0.35)]'
+                      ? 'bg-gradient-to-br from-emerald-50/90 via-white/85 to-teal-50/75 dark:from-emerald-950/70 dark:via-slate-900/90 dark:to-teal-950/70 backdrop-blur-xl border border-emerald-500/80 shadow-[0_14px_30px_-14px_rgba(5,150,105,0.35)]'
                       : 'glass-card glass-card-interactive'
                   }`}
                 >
@@ -340,14 +341,14 @@ export const DepositView: React.FC = () => {
                     className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                       isSelected
                         ? 'bg-gradient-to-br from-emerald-600 to-teal-600 text-white shadow-sm'
-                        : 'bg-slate-900/5 text-slate-700'
+                        : 'bg-slate-900/5 dark:bg-slate-800/75 text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     <Icon className="w-5 h-5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-sm text-slate-900">{m.title}</div>
-                    <div className="text-xs text-slate-500 mt-0.5 truncate">{m.sub}</div>
+                    <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">{m.title}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">{m.sub}</div>
                     <div className="text-[11px] font-mono text-emerald-700/90 mt-1 tabular-nums">
                       Min {formatMoneyCompact(m.min)} · Max {formatMoneyCompact(m.max)}
                     </div>
@@ -360,9 +361,9 @@ export const DepositView: React.FC = () => {
           <form onSubmit={handleSubmit} className="md:col-span-7 glass-card rounded-2xl p-6 space-y-5">
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
-                <label className="block text-sm font-medium text-slate-700">Amount (₹)</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Amount (₹)</label>
                 {activeMethod && (
-                  <span className="text-xs font-mono text-emerald-700 tabular-nums">
+                  <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400 tabular-nums">
                     Min {formatMoneyCompact(activeMethod.min)} · Max {formatMoneyCompact(activeMethod.max)}
                   </span>
                 )}
@@ -376,7 +377,7 @@ export const DepositView: React.FC = () => {
                     className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${
                       amount === preset
                         ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_8px_18px_-6px_rgba(5,150,105,0.5)]'
-                        : 'bg-white/75 border border-white/90 text-slate-700 hover:bg-white'
+                        : 'bg-white/75 dark:bg-slate-900/75 border border-white/90 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
                     }`}
                   >
                     ₹{preset}
@@ -391,20 +392,20 @@ export const DepositView: React.FC = () => {
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder={`Enter amount (${formatMoneyCompact(activeMethod?.min ?? 10)} – ${formatMoneyCompact(activeMethod?.max ?? 50000)})`}
-                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl glass-input border border-slate-200/90 text-sm font-mono focus:border-emerald-600 focus:outline-none"
+                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl glass-input border border-slate-200/90 dark:border-slate-700/75 text-sm font-mono focus:border-emerald-600 focus:outline-none"
               />
             </div>
 
             {activeQrSrc && (
-              <div className="rounded-2xl border border-white/90 bg-white/55 backdrop-blur-md p-4 flex flex-col items-center text-center gap-3 shadow-2xs">
-                <div className="bg-white p-2.5 rounded-xl border border-slate-200/80 shadow-xs">
+              <div className="rounded-2xl border border-white/90 bg-white/55 dark:bg-slate-900/60 backdrop-blur-md p-4 flex flex-col items-center text-center gap-3 shadow-2xs">
+                <div className="bg-white dark:bg-slate-900/85 p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700/75 shadow-xs">
                   <img
                     src={activeQrSrc}
                     alt={`${activeMethod?.title} QR Code`}
                     className="w-44 h-44 object-contain"
                   />
                 </div>
-                <div className="flex items-center justify-between w-full gap-2 text-xs text-slate-500">
+                <div className="flex items-center justify-between w-full gap-2 text-xs text-slate-500 dark:text-slate-400">
                   <span>
                     {activeMethod?.customQr
                       ? 'Scan QR code to pay'
@@ -413,7 +414,7 @@ export const DepositView: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleDownloadQr}
-                    className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold inline-flex items-center gap-1 shrink-0"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-700/85 text-slate-700 dark:text-slate-300 font-semibold inline-flex items-center gap-1 shrink-0"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Save QR
@@ -422,23 +423,23 @@ export const DepositView: React.FC = () => {
               </div>
             )}
 
-            <div className="rounded-xl border border-white/85 bg-white/60 backdrop-blur-md p-4 space-y-2.5 text-sm">
+            <div className="rounded-xl border border-white/85 bg-white/60 dark:bg-slate-900/65 backdrop-blur-md p-4 space-y-2.5 text-sm">
               {activeMethod?.id === 'upi' && (
                 <>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-500">UPI ID</span>
+                    <span className="text-slate-500 dark:text-slate-400">UPI ID</span>
                     <button
                       type="button"
                       onClick={() => copyDetail(p?.manualUpi || '', 'UPI ID')}
-                      className="font-mono font-semibold text-slate-900 inline-flex items-center gap-1.5 hover:text-emerald-700"
+                      className="font-mono font-semibold text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5 hover:text-emerald-700"
                     >
                       {p?.manualUpi || 'Not configured in Admin'}
                       {p?.manualUpi && <Copy className="w-3.5 h-3.5 text-slate-400" />}
                     </button>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-500">Beneficiary</span>
-                    <span className="font-medium text-slate-900">{p?.manualName || '—'}</span>
+                    <span className="text-slate-500 dark:text-slate-400">Beneficiary</span>
+                    <span className="font-medium text-slate-900 dark:text-slate-100">{p?.manualName || '—'}</span>
                   </div>
                 </>
               )}
@@ -446,19 +447,19 @@ export const DepositView: React.FC = () => {
               {activeMethod?.id === 'fampay' && (
                 <>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-500">Fampay UPI</span>
+                    <span className="text-slate-500 dark:text-slate-400">Fampay UPI</span>
                     <button
                       type="button"
                       onClick={() => copyDetail(p?.fampayUpi || '', 'Fampay UPI')}
-                      className="font-mono font-semibold text-slate-900 inline-flex items-center gap-1.5 hover:text-emerald-700"
+                      className="font-mono font-semibold text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5 hover:text-emerald-700"
                     >
                       {p?.fampayUpi || 'Not configured in Admin'}
                       {p?.fampayUpi && <Copy className="w-3.5 h-3.5 text-slate-400" />}
                     </button>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-500">Display Name</span>
-                    <span className="font-medium text-slate-900">{p?.fampayName || '—'}</span>
+                    <span className="text-slate-500 dark:text-slate-400">Display Name</span>
+                    <span className="font-medium text-slate-900 dark:text-slate-100">{p?.fampayName || '—'}</span>
                   </div>
                 </>
               )}
@@ -466,19 +467,19 @@ export const DepositView: React.FC = () => {
               {activeMethod?.id === 'bharatpe' && (
                 <>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-500">BharatPe UPI</span>
+                    <span className="text-slate-500 dark:text-slate-400">BharatPe UPI</span>
                     <button
                       type="button"
                       onClick={() => copyDetail(p?.bharatpeUpi || '', 'BharatPe UPI')}
-                      className="font-mono font-semibold text-slate-900 inline-flex items-center gap-1.5 hover:text-emerald-700"
+                      className="font-mono font-semibold text-slate-900 dark:text-slate-100 inline-flex items-center gap-1.5 hover:text-emerald-700"
                     >
                       {p?.bharatpeUpi || 'Not configured'}
                       {p?.bharatpeUpi && <Copy className="w-3.5 h-3.5 text-slate-400" />}
                     </button>
                   </div>
-                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                     <span>Merchant ID</span>
-                    <span className="font-mono font-semibold text-slate-800">{p?.bharatpeMid || '—'}</span>
+                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{p?.bharatpeMid || '—'}</span>
                   </div>
                 </>
               )}
@@ -486,19 +487,19 @@ export const DepositView: React.FC = () => {
               {activeMethod?.id === 'usdt' && (
                 <>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-500 shrink-0">Address ({p?.usdtNet || 'TRC20'})</span>
+                    <span className="text-slate-500 dark:text-slate-400 shrink-0">Address ({p?.usdtNet || 'TRC20'})</span>
                     <button
                       type="button"
                       onClick={() => copyDetail(p?.usdtAddr || '', 'USDT Address')}
-                      className="font-mono text-xs font-semibold text-slate-900 truncate inline-flex items-center gap-1.5 hover:text-emerald-700"
+                      className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100 truncate inline-flex items-center gap-1.5 hover:text-emerald-700"
                     >
                       {p?.usdtAddr || 'Not set'}
                       {p?.usdtAddr && <Copy className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
                     </button>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-slate-500">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                     <span>Estimated USDT</span>
-                    <span className="font-mono font-semibold text-slate-800">
+                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
                       {((parseFloat(amount) || 0) / usdtRate).toFixed(2)} USDT
                     </span>
                   </div>
@@ -507,7 +508,7 @@ export const DepositView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 {activeMethod?.id === 'usdt'
                   ? 'Transaction Hash (TXID)'
                   : activeMethod?.id === 'fampay'
@@ -526,12 +527,12 @@ export const DepositView: React.FC = () => {
                       ? 'Enter 12-digit UTR or FamPay Payment ID (e.g. FMP...)'
                       : 'Enter 12-digit UTR number'
                 }
-                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl glass-input border border-slate-200/90 text-sm font-mono focus:border-emerald-600 focus:outline-none"
+                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl glass-input border border-slate-200/90 dark:border-slate-700/75 text-sm font-mono focus:border-emerald-600 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                 Payment Screenshot <span className="text-xs font-normal text-slate-400">(Proof of payment)</span>
               </label>
               <input
@@ -542,17 +543,17 @@ export const DepositView: React.FC = () => {
                 className="hidden"
               />
               {screenshot ? (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 flex items-center gap-3">
+                <div className="rounded-xl border border-emerald-200 dark:border-emerald-500/35 bg-emerald-50/40 dark:bg-emerald-500/15 p-3 flex items-center gap-3">
                   <img
                     src={screenshot}
                     alt="Payment screenshot preview"
-                    className="w-16 h-16 rounded-lg object-cover border border-slate-200 bg-white shrink-0"
+                    className="w-16 h-16 rounded-lg object-cover border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/85 shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-slate-900 truncate">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                       {screenshotName || 'Payment screenshot attached'}
                     </div>
-                    <div className="text-[11px] text-emerald-700 mt-0.5">
+                    <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">
                       Ready to submit with your UTR
                     </div>
                   </div>
@@ -560,7 +561,7 @@ export const DepositView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => shotInputRef.current?.click()}
-                      className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
                     >
                       Change
                     </button>
@@ -571,7 +572,7 @@ export const DepositView: React.FC = () => {
                         setScreenshotName('');
                         if (shotInputRef.current) shotInputRef.current.value = '';
                       }}
-                      className="p-1.5 rounded-lg bg-white border border-red-200 hover:bg-red-50 text-red-600 cursor-pointer"
+                      className="p-1.5 rounded-lg bg-white dark:bg-slate-900/85 border border-red-200 dark:border-red-500/35 hover:bg-red-50 dark:hover:bg-red-500/20 text-red-600 dark:text-red-400 cursor-pointer"
                       aria-label="Remove screenshot"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -583,7 +584,7 @@ export const DepositView: React.FC = () => {
                   type="button"
                   disabled={compressingShot}
                   onClick={() => shotInputRef.current?.click()}
-                  className="w-full min-h-[54px] px-4 py-3 rounded-xl border border-dashed border-slate-300 hover:border-emerald-500 bg-white/70 hover:bg-emerald-50/40 text-slate-600 hover:text-emerald-800 text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="w-full min-h-[54px] px-4 py-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-600/80 hover:border-emerald-500 bg-white/70 dark:bg-slate-900/70 hover:bg-emerald-50/40 text-slate-600 dark:text-slate-300 hover:text-emerald-800 text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <ImagePlus className="w-4 h-4 text-emerald-600" />
                   <span>{compressingShot ? 'Processing screenshot…' : 'Upload Payment Screenshot'}</span>
@@ -592,15 +593,15 @@ export const DepositView: React.FC = () => {
             </div>
 
             {activeMethod?.id === 'fampay' && isFampayAuto ? (
-              <div className="rounded-xl bg-emerald-50/85 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-800">
+              <div className="rounded-xl bg-emerald-50/85 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/35 px-3.5 py-2.5 text-xs text-emerald-800 dark:text-emerald-300">
                 FamPay Instant Auto-Verification is active — pay the exact amount and enter your 12-digit UTR or FamPay Payment ID. Your wallet will credit automatically once verified (one-time per payment).
               </div>
             ) : activeMethod?.id === 'bharatpe' && isBharatpeAuto ? (
-              <div className="rounded-xl bg-emerald-50/85 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-800">
+              <div className="rounded-xl bg-emerald-50/85 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/35 px-3.5 py-2.5 text-xs text-emerald-800 dark:text-emerald-300">
                 BharatPe Instant Auto-Verification is active — enter your exact 12-digit UTR after paying and your wallet will credit automatically once confirmed.
               </div>
             ) : activeMethod?.id === 'upi' || activeMethod?.id === 'usdt' ? (
-              <div className="rounded-xl bg-slate-50/90 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-700">
+              <div className="rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 px-3.5 py-2.5 text-xs text-slate-700 dark:text-slate-300">
                 Manual Admin Verification — after paying, enter your UTR / TXID and upload your payment screenshot. Our admin team will verify and credit your wallet shortly.
               </div>
             ) : null}
@@ -716,8 +717,8 @@ export const WalletView: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">Wallet</h1>
-        <p className="text-sm text-slate-500 mt-0.5">Balance and complete transaction ledger</p>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">Wallet</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Balance and complete transaction ledger</p>
       </div>
 
       <div className="glass-hero-shell rounded-3xl text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -742,7 +743,7 @@ export const WalletView: React.FC = () => {
       </div>
 
       <div className="space-y-3.5">
-        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-white/60 backdrop-blur-md border border-white/80 shadow-2xs max-w-full overflow-x-auto no-scrollbar">
+        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-white/60 dark:bg-slate-900/65 backdrop-blur-md border border-white/80 dark:border-slate-700/75 shadow-2xs max-w-full overflow-x-auto no-scrollbar">
           {(
             [
               ['all', 'All'],
@@ -757,8 +758,8 @@ export const WalletView: React.FC = () => {
               onClick={() => setFilter(key)}
               className={`min-h-[38px] px-4 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                 filter === key
-                  ? 'bg-white text-emerald-800 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900/85 text-emerald-800 dark:text-emerald-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {label}
@@ -766,15 +767,15 @@ export const WalletView: React.FC = () => {
           ))}
         </div>
 
-        <div className="glass-card rounded-2xl overflow-hidden divide-y divide-slate-200/60">
+        <div className="glass-card rounded-2xl overflow-hidden divide-y divide-slate-200/60 dark:divide-slate-700/75">
           {items.length === 0 ? (
-            <div className="px-6 py-12 text-center text-sm text-slate-500">No transactions yet</div>
+            <div className="px-6 py-12 text-center text-sm text-slate-500 dark:text-slate-400">No transactions yet</div>
           ) : (
             items.map((item) => (
               <div key={item.id} className="px-5 py-4 flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <div className="font-semibold text-sm text-slate-900 truncate">{item.label}</div>
-                  <div className="text-xs text-slate-500 mt-0.5 font-mono">
+                  <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">{item.label}</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
                     {item.date} · {item.status}
                     {item.hasScreenshot ? ' · Proof attached' : ''}
                     {item.kind === 'recharge' && !item.isRedeem && item.status === 'pending'
@@ -787,7 +788,7 @@ export const WalletView: React.FC = () => {
                 <div className="flex items-center gap-3 shrink-0">
                   <div
                     className={`font-mono font-bold text-sm tabular-nums ${
-                      item.amount > 0 ? 'text-emerald-700' : 'text-slate-900'
+                      item.amount > 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-900 dark:text-slate-100'
                     }`}
                   >
                     {item.amount > 0 ? '+' : '-'}
@@ -815,11 +816,11 @@ export const OrdersView: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">My Orders</h1>
-        <p className="text-sm text-slate-500 mt-0.5">All purchases and live OTP activations</p>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">My Orders</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">All purchases and live OTP activations</p>
       </div>
 
-      <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-200/65 max-w-full overflow-x-auto no-scrollbar">
+      <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-200/65 dark:bg-slate-700/65 max-w-full overflow-x-auto no-scrollbar">
         {(
           [
             ['all', 'All'],
@@ -836,8 +837,8 @@ export const OrdersView: React.FC = () => {
             onClick={() => setFilter(key)}
             className={`min-h-[38px] px-4 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               filter === key
-                ? 'bg-white text-emerald-800 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-900/85 text-emerald-800 dark:text-emerald-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             {label}
@@ -845,9 +846,9 @@ export const OrdersView: React.FC = () => {
         ))}
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] overflow-hidden divide-y divide-slate-100">
+      <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200/90 dark:border-slate-700/75 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.05)] overflow-hidden divide-y divide-slate-100 dark:divide-slate-800/80">
         {orders.length === 0 ? (
-          <div className="px-6 py-12 text-center text-sm text-slate-500">No orders in this category</div>
+          <div className="px-6 py-12 text-center text-sm text-slate-500 dark:text-slate-400">No orders in this category</div>
         ) : (
           orders.map((o) => (
             <button
@@ -857,26 +858,26 @@ export const OrdersView: React.FC = () => {
                 setSelectedOrderId(o.id);
                 navigateStore('order-result');
               }}
-              className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-slate-50 text-left transition-colors"
+              className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/85 text-left transition-colors"
             >
               <div className="min-w-0">
-                <div className="font-semibold text-sm text-slate-900 truncate">
+                <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
                   {o.country || o.name || o.kind}
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5 font-mono truncate">
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono truncate">
                   {o.id} · {o.phone || '—'} · {o.date}
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <div className="font-mono font-bold text-sm text-slate-900 tabular-nums">
+                <div className="font-mono font-bold text-sm text-slate-900 dark:text-slate-100 tabular-nums">
                   {formatMoneyCompact(o.price)}
                 </div>
                 <div
                   className={`text-xs font-semibold mt-0.5 ${
                     o.status === 'DONE' || o.status === 'DELIVERED'
-                      ? 'text-emerald-700'
+                      ? 'text-emerald-700 dark:text-emerald-400'
                       : o.status === 'CANCELLED'
-                        ? 'text-red-600'
+                        ? 'text-red-600 dark:text-red-400'
                         : 'text-amber-600'
                   }`}
                 >
@@ -913,23 +914,23 @@ export const RedeemView: React.FC = () => {
         <button
           type="button"
           onClick={() => navigateStore('home')}
-          className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center shrink-0"
+          className="w-11 h-11 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 flex items-center justify-center shrink-0"
           aria-label="Back home"
         >
-          <ArrowLeft className="w-5 h-5 text-slate-700" />
+          <ArrowLeft className="w-5 h-5 text-slate-700 dark:text-slate-300" />
         </button>
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">Redeem Code</h1>
-          <p className="text-sm text-slate-500">Enter a gift or promo code to credit your wallet</p>
+          <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-slate-100">Redeem Code</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Enter a gift or promo code to credit your wallet</p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-        <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+      <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-6 space-y-4">
+        <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
           <Gift className="w-6 h-6" />
         </div>
         <div>
-          <label htmlFor="redeem-input" className="block text-sm font-medium text-slate-700 mb-1.5">
+          <label htmlFor="redeem-input" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
             Promo Code
           </label>
           <input
@@ -939,7 +940,7 @@ export const RedeemView: React.FC = () => {
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="ENTER CODE"
-            className="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-200 font-mono text-sm tracking-widest uppercase focus:border-emerald-600 focus:outline-none"
+            className="w-full min-h-[48px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 font-mono text-sm tracking-widest uppercase focus:border-emerald-600 focus:outline-none"
           />
         </div>
         <button
@@ -971,10 +972,10 @@ export const SupportView: React.FC = () => {
     <div className="max-w-2xl mx-auto space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">Support</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Open any ticket for live chat with our support team</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">Support</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Open any ticket for live chat with our support team</p>
         </div>
-        <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600">
+        <div className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
           <span
             className={`w-2 h-2 rounded-full ${
               supportAdminOnline
@@ -994,10 +995,10 @@ export const SupportView: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 flex items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 flex items-center justify-between gap-4">
         <div>
-          <div className="text-xs text-slate-500">Your User ID (attach when contacting support)</div>
-          <div className="font-mono font-bold text-lg text-slate-900 mt-0.5">#{currentUser?.id}</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">Your User ID (attach when contacting support)</div>
+          <div className="font-mono font-bold text-lg text-slate-900 dark:text-slate-100 mt-0.5">#{currentUser?.id}</div>
         </div>
         <button
           type="button"
@@ -1005,7 +1006,7 @@ export const SupportView: React.FC = () => {
             navigator.clipboard?.writeText(String(currentUser?.id || ''));
             showToast('User ID copied');
           }}
-          className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-sm font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
         >
           <Copy className="w-4 h-4" />
           Copy ID
@@ -1026,18 +1027,18 @@ export const SupportView: React.FC = () => {
             href={supportUrl}
             target="_blank"
             rel="noreferrer"
-            className="min-h-[48px] px-5 py-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-sm inline-flex items-center justify-center whitespace-nowrap shrink-0"
+            className="min-h-[48px] px-5 py-3 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 text-slate-700 dark:text-slate-300 font-semibold text-sm inline-flex items-center justify-center whitespace-nowrap shrink-0"
           >
             Telegram Support
           </a>
         )}
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden divide-y divide-slate-100">
+      <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800/80">
         {tickets.length === 0 ? (
           <div className="px-6 py-12 text-center space-y-2">
-            <div className="text-sm font-medium text-slate-700">No support chats yet</div>
-            <p className="text-xs text-slate-500">
+            <div className="text-sm font-medium text-slate-700 dark:text-slate-300">No support chats yet</div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Start a new ticket to open a live chat directly with an admin.
             </p>
           </div>
@@ -1059,14 +1060,14 @@ export const SupportView: React.FC = () => {
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-sm text-slate-900 truncate">{t.subject}</span>
+                    <span className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">{t.subject}</span>
                     {unread > 0 && (
                       <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold tabular-nums">
                         {unread} new
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-slate-600 truncate">{previewText}</div>
+                  <div className="text-xs text-slate-600 dark:text-slate-300 truncate">{previewText}</div>
                   <div className="text-xs text-slate-400">
                     #{t.id} · {t.cat} · {messages.length || 1} msg{(messages.length || 1) === 1 ? '' : 's'} ·{' '}
                     {t.lastMessageAt || t.date}
@@ -1075,12 +1076,12 @@ export const SupportView: React.FC = () => {
                 <div className="flex flex-col items-end gap-1.5 shrink-0">
                   <span
                     className={`text-xs font-semibold capitalize ${
-                      t.status === 'open' ? 'text-emerald-700' : 'text-slate-400'
+                      t.status === 'open' ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400'
                     }`}
                   >
                     {t.status}
                   </span>
-                  <span className="text-xs font-semibold text-emerald-700 inline-flex items-center gap-1 whitespace-nowrap">
+                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1 whitespace-nowrap">
                     Open Chat
                     <ArrowRight className="w-3.5 h-3.5" />
                   </span>
@@ -1176,13 +1177,13 @@ export const TicketChatView: React.FC = () => {
         <button
           type="button"
           onClick={() => navigateStore('support')}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Support
         </button>
-        <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
-          <div className="font-semibold text-slate-900">Ticket not found</div>
+        <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-10 text-center space-y-3">
+          <div className="font-semibold text-slate-900 dark:text-slate-100">Ticket not found</div>
           <button
             type="button"
             onClick={() => navigateStore('new-ticket')}
@@ -1232,30 +1233,30 @@ export const TicketChatView: React.FC = () => {
 
   return (
     <div className="max-w-3xl mx-auto">
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col h-[calc(100dvh-11.5rem)] md:h-[calc(100dvh-9.5rem)] min-h-[460px]">
+      <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 overflow-hidden flex flex-col h-[calc(100dvh-11.5rem)] md:h-[calc(100dvh-9.5rem)] min-h-[460px]">
         {/* Chat Header */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 bg-white shrink-0">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-3 bg-white dark:bg-slate-900/85 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => navigateStore('support')}
-              className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center shrink-0 transition-colors"
+              className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200 flex items-center justify-center shrink-0 transition-colors"
               aria-label="Back to support"
             >
-              <ArrowLeft className="w-4 h-4 text-slate-700" />
+              <ArrowLeft className="w-4 h-4 text-slate-700 dark:text-slate-300" />
             </button>
             <div className="min-w-0">
-              <div className="font-display font-bold text-sm sm:text-base text-slate-900 truncate">
+              <div className="font-display font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 truncate">
                 {ticket.subject}
               </div>
-              <div className="text-xs text-slate-500 flex items-center gap-2 flex-wrap">
+              <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 flex-wrap">
                 <span className="font-mono">#{ticket.id}</span>
                 <span>·</span>
                 <span className="capitalize">{ticket.cat}</span>
                 <span>·</span>
                 <span
                   className={`font-semibold capitalize ${
-                    ticket.status === 'open' ? 'text-emerald-700' : 'text-slate-400'
+                    ticket.status === 'open' ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400'
                   }`}
                 >
                   {ticket.status}
@@ -1264,7 +1265,7 @@ export const TicketChatView: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 text-xs font-semibold text-slate-600">
+          <div className="flex items-center gap-2 shrink-0 text-xs font-semibold text-slate-600 dark:text-slate-300">
             <span
               className={`w-2 h-2 rounded-full ${
                 supportAdminOnline
@@ -1281,7 +1282,7 @@ export const TicketChatView: React.FC = () => {
         </div>
 
         {/* Scrollable Message History */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-3 bg-slate-50/70">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-3 bg-slate-50/70 dark:bg-slate-800/60">
           {messages.map((m) => {
             const isUser = m.sender === 'user';
             return (
@@ -1290,11 +1291,11 @@ export const TicketChatView: React.FC = () => {
                   className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-2.5 text-sm space-y-1 ${
                     isUser
                       ? 'bg-emerald-600 text-white rounded-br-sm'
-                      : 'bg-white border border-slate-200 text-slate-900 rounded-bl-sm'
+                      : 'bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 rounded-bl-sm'
                   }`}
                 >
                   {!isUser && (
-                    <div className="text-[11px] font-semibold text-emerald-700">
+                    <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                       Support Team
                     </div>
                   )}
@@ -1313,7 +1314,7 @@ export const TicketChatView: React.FC = () => {
 
           {adminTyping && (
             <div className="flex justify-start">
-              <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-4 py-2.5 text-xs text-slate-500 italic">
+              <div className="bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 rounded-2xl rounded-bl-sm px-4 py-2.5 text-xs text-slate-500 dark:text-slate-400 italic">
                 Support Team is typing…
               </div>
             </div>
@@ -1324,8 +1325,8 @@ export const TicketChatView: React.FC = () => {
 
         {/* Bottom Composer */}
         {ticket.status === 'closed' ? (
-          <div className="px-4 sm:px-5 py-3.5 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
-            <div className="text-xs text-slate-600">
+          <div className="px-4 sm:px-5 py-3.5 border-t border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/85 flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div className="text-xs text-slate-600 dark:text-slate-300">
               This ticket is closed. Reopen it to send more messages.
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -1344,7 +1345,7 @@ export const TicketChatView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigateStore('new-ticket')}
-                className="min-h-[38px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold whitespace-nowrap"
+                className="min-h-[38px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-xs font-semibold whitespace-nowrap"
               >
                 New Ticket
               </button>
@@ -1353,7 +1354,7 @@ export const TicketChatView: React.FC = () => {
         ) : (
           <form
             onSubmit={handleSend}
-            className="p-3 sm:p-4 border-t border-slate-200 bg-white flex items-end gap-2.5 shrink-0"
+            className="p-3 sm:p-4 border-t border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/85 flex items-end gap-2.5 shrink-0"
           >
             <textarea
               rows={1}
@@ -1367,7 +1368,7 @@ export const TicketChatView: React.FC = () => {
                 }
               }}
               placeholder={isViewAs ? 'Read-only preview mode' : 'Type a message to Support…'}
-              className="flex-1 min-h-[44px] max-h-28 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none resize-none"
+              className="flex-1 min-h-[44px] max-h-28 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 text-sm focus:border-emerald-600 focus:outline-none resize-none"
             />
             <button
               type="submit"
@@ -1406,17 +1407,17 @@ export const NewTicketView: React.FC = () => {
         <button
           type="button"
           onClick={() => navigateStore('support')}
-          className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center shrink-0"
+          className="w-11 h-11 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 flex items-center justify-center shrink-0"
           aria-label="Back to support"
         >
-          <ArrowLeft className="w-5 h-5 text-slate-700" />
+          <ArrowLeft className="w-5 h-5 text-slate-700 dark:text-slate-300" />
         </button>
-        <h1 className="font-display text-2xl font-bold text-slate-900">Start Support Chat</h1>
+        <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-slate-100">Start Support Chat</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
+      <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-6 space-y-5">
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">Category</label>
+          <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Category</label>
           <div className="flex flex-wrap gap-2">
             {(
               [
@@ -1433,7 +1434,7 @@ export const NewTicketView: React.FC = () => {
                 className={`min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
                   cat === key
                     ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    : 'bg-slate-100 dark:bg-slate-800/85 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
                 }`}
               >
                 {label}
@@ -1443,7 +1444,7 @@ export const NewTicketView: React.FC = () => {
         </div>
 
         <div>
-          <label htmlFor="ticket-msg" className="block text-sm font-medium text-slate-700 mb-1.5">
+          <label htmlFor="ticket-msg" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
             First message
           </label>
           <textarea
@@ -1453,7 +1454,7 @@ export const NewTicketView: React.FC = () => {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Describe your issue (include order ID or UTR number if applicable)..."
-            className="w-full p-3.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none"
+            className="w-full p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 text-sm focus:border-emerald-600 focus:outline-none"
           />
         </div>
 
@@ -1470,6 +1471,37 @@ export const NewTicketView: React.FC = () => {
   );
 };
 
+function compressProfileAvatar(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file'));
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Canvas not supported'));
+          return;
+        }
+        // Center-crop to a crisp square avatar
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        const out = canvas.toDataURL('image/jpeg', 0.85);
+        resolve(out);
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export const ProfileView: React.FC = () => {
   const {
     currentUser,
@@ -1479,6 +1511,7 @@ export const ProfileView: React.FC = () => {
     isViewAs,
     exitViewAs,
     updateProfile,
+    updateProfileAvatar,
     changeUserPassword,
     showToast,
   } = useStore();
@@ -1487,6 +1520,10 @@ export const ProfileView: React.FC = () => {
   const [username, setUsername] = useState(currentUser?.username || '');
   const [email, setEmail] = useState(currentUser?.email || '');
   const [savingProfile, setSavingProfile] = useState(false);
+
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarLoadErr, setAvatarLoadErr] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -1500,6 +1537,10 @@ export const ProfileView: React.FC = () => {
       setEmail(currentUser.email || '');
     }
   }, [currentUser]);
+
+  useEffect(() => {
+    setAvatarLoadErr(false);
+  }, [currentUser?.avatar]);
 
   if (!currentUser) return null;
 
@@ -1517,6 +1558,44 @@ export const ProfileView: React.FC = () => {
   );
   const monthlyPrice = resellerConfig?.monthlyPrice ?? 399;
   const durationDays = resellerConfig?.durationDays ?? 30;
+  const hasAvatar = Boolean(currentUser.avatar && !avatarLoadErr);
+
+  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (isViewAs) {
+      showToast('Exit Admin preview to change this user photo', 'err');
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select a valid JPG, PNG, or WebP photo', 'err');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      showToast('Image is too large (max 8 MB)', 'err');
+      return;
+    }
+    try {
+      setUploadingAvatar(true);
+      const compressed = await compressProfileAvatar(file);
+      await updateProfileAvatar(compressed);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to process photo', 'err');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (isViewAs) {
+      showToast('Exit Admin preview to change this user photo', 'err');
+      return;
+    }
+    setUploadingAvatar(true);
+    await updateProfileAvatar(null);
+    setUploadingAvatar(false);
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1562,52 +1641,109 @@ export const ProfileView: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">Account Settings</h1>
-        <p className="text-sm text-slate-500 mt-0.5">Manage your profile details, Gmail, reseller API, and password</p>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">Account Settings</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          Manage your profile photo, details, Gmail, reseller API, and password
+        </p>
       </div>
 
-      {/* Overview Header Card */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Overview Header Card with Profile Photo Uploader */}
+      <div className="glass-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div className="flex items-center gap-4 min-w-0">
-          <div className="w-16 h-16 rounded-2xl bg-emerald-600 text-white flex items-center justify-center font-display text-2xl font-bold shrink-0">
-            {(currentUser.name || currentUser.email || 'A')[0].toUpperCase()}
+          <div className="relative shrink-0">
+            <div className="w-[72px] h-[72px] rounded-2xl overflow-hidden bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 text-white flex items-center justify-center font-display text-2xl font-bold shadow-md ring-2 ring-white/80 dark:ring-slate-700/80">
+              {hasAvatar ? (
+                <img
+                  src={currentUser.avatar}
+                  alt={currentUser.name || 'Profile photo'}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarLoadErr(true)}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                (currentUser.name || currentUser.email || 'A')[0].toUpperCase()
+              )}
+            </div>
+            <button
+              type="button"
+              disabled={uploadingAvatar}
+              onClick={() => avatarInputRef.current?.click()}
+              aria-label="Upload profile photo"
+              title="Change profile photo"
+              className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-xl bg-slate-900 dark:bg-emerald-500 hover:bg-slate-800 dark:hover:bg-emerald-400 text-white dark:text-slate-950 flex items-center justify-center shadow-md ring-2 ring-white dark:ring-slate-900 transition-transform active:scale-95 cursor-pointer disabled:opacity-60"
+            >
+              <Camera className="w-4 h-4" />
+            </button>
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => void handleAvatarFileChange(e)}
+              className="hidden"
+            />
           </div>
+
           <div className="min-w-0">
-            <div className="font-display font-bold text-xl text-slate-900 truncate">{currentUser.name}</div>
-            <div className="text-sm text-slate-500 truncate">{currentUser.email}</div>
-            <div className="text-xs font-semibold text-emerald-700 mt-1">
+            <div className="font-display font-bold text-xl text-slate-900 dark:text-white truncate">
+              {currentUser.name}
+            </div>
+            <div className="text-sm text-slate-500 dark:text-slate-400 truncate">{currentUser.email}</div>
+            <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mt-1">
               {tier} · ID #{currentUser.id} · Joined {currentUser.joined}
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={uploadingAvatar}
+                onClick={() => avatarInputRef.current?.click()}
+                className="min-h-[32px] px-3 py-1 rounded-lg bg-slate-900/90 dark:bg-white/10 hover:bg-slate-900 dark:hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <ImagePlus className="w-3.5 h-3.5" />
+                <span>{uploadingAvatar ? 'Uploading…' : hasAvatar ? 'Change Photo' : 'Set Profile Photo'}</span>
+              </button>
+              {hasAvatar && (
+                <button
+                  type="button"
+                  disabled={uploadingAvatar}
+                  onClick={() => void handleRemoveAvatar()}
+                  className="min-h-[32px] px-2.5 py-1 rounded-lg border border-red-200 dark:border-red-500/30 hover:bg-red-50 dark:hover:bg-red-950/50 text-red-600 dark:text-red-400 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Remove</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
+
         <div className="text-left sm:text-right shrink-0">
-          <div className="text-xs text-slate-500">Wallet Balance</div>
-          <div className="font-display text-2xl font-bold text-slate-900 tabular-nums">
+          <div className="text-xs text-slate-500 dark:text-slate-400">Wallet Balance</div>
+          <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
             {formatMoney(currentUser.balance)}
           </div>
         </div>
       </div>
 
       {/* Reseller API Key Portal Card */}
-      <div className="relative overflow-hidden rounded-2xl border border-white/80 bg-white/85 shadow-[0_14px_38px_-18px_rgba(37,99,235,0.28)]">
+      <div className="relative overflow-hidden rounded-2xl border border-white/80 dark:border-slate-700/80 bg-white/85 dark:bg-slate-900/85 shadow-[0_14px_38px_-18px_rgba(37,99,235,0.28)]">
         <LiveAmbientBackdrop variant="prism" />
-        <div className="relative z-10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/60 backdrop-blur-md">
+        <div className="relative z-10 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/60 dark:bg-slate-950/65 backdrop-blur-md">
           <div className="flex items-start gap-3.5 min-w-0">
             <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 via-indigo-500 to-emerald-500 text-white flex items-center justify-center shadow-sm shrink-0">
               <KeyRound className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display font-bold text-base sm:text-lg text-slate-900">
+                <h2 className="font-display font-bold text-base sm:text-lg text-slate-900 dark:text-white">
                   Reseller API Key
                 </h2>
                 <span
                   className={`text-xs font-semibold ${
                     isPrimaryKeyActive
-                      ? 'text-emerald-700'
+                      ? 'text-emerald-700 dark:text-emerald-300'
                       : primaryApiKey
-                        ? 'text-amber-700'
-                        : 'text-indigo-700'
+                        ? 'text-amber-700 dark:text-amber-300'
+                        : 'text-indigo-700 dark:text-sky-300'
                   }`}
                 >
                   {isPrimaryKeyActive
@@ -1619,14 +1755,14 @@ export const ProfileView: React.FC = () => {
                       : `${formatMoneyCompact(monthlyPrice)} / ${durationDays} days`}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
                 Connect your bot or site to fetch Telegram Accounts, WhatsApp OTP, and All App OTP (1000+ apps) directly from your wallet balance.
               </p>
               {primaryApiKey && (
-                <div className="mt-2 font-mono text-xs text-slate-700">
-                  Key: <span className="font-semibold text-slate-900">{primaryApiKey.prefix}</span>
+                <div className="mt-2 font-mono text-xs text-slate-700 dark:text-slate-300">
+                  Key: <span className="font-semibold text-slate-900 dark:text-white">{primaryApiKey.prefix}</span>
                   {typeof primaryApiKey.totalRequests === 'number' && (
-                    <span className="text-slate-500"> · {primaryApiKey.totalRequests} API calls</span>
+                    <span className="text-slate-500 dark:text-slate-400"> · {primaryApiKey.totalRequests} API calls</span>
                   )}
                 </div>
               )}
@@ -1636,9 +1772,9 @@ export const ProfileView: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateStore('reseller-api')}
-            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap shadow-sm transition-colors"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-emerald-500 hover:bg-slate-800 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-sm font-semibold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap shadow-sm transition-colors cursor-pointer"
           >
-            <Zap className="w-4 h-4 text-amber-300" />
+            <Zap className="w-4 h-4 text-amber-300 dark:text-slate-950" />
             <span>{primaryApiKey ? 'Manage API Key' : 'Get API Key'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
@@ -1648,19 +1784,19 @@ export const ProfileView: React.FC = () => {
       {/* Two-Column Edit Profile & Change Password */}
       <div className="grid md:grid-cols-2 gap-5">
         {/* Edit Name & Gmail */}
-        <form onSubmit={handleSaveProfile} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <form onSubmit={handleSaveProfile} className="glass-card rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
               <UserIcon className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="font-display font-bold text-base text-slate-900">Profile &amp; Gmail</h2>
-              <p className="text-xs text-slate-500">Update your display name, username, or email</p>
+              <h2 className="font-display font-bold text-base text-slate-900 dark:text-white">Profile &amp; Gmail</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Update your display name, username, or email</p>
             </div>
           </div>
 
           <div>
-            <label htmlFor="prof-name" className="block text-xs font-medium text-slate-600 mb-1">
+            <label htmlFor="prof-name" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
               Full Name
             </label>
             <input
@@ -1670,12 +1806,12 @@ export const ProfileView: React.FC = () => {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your name"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl glass-input text-sm focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="prof-username" className="block text-xs font-medium text-slate-600 mb-1">
+            <label htmlFor="prof-username" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
               Username
             </label>
             <input
@@ -1684,12 +1820,12 @@ export const ProfileView: React.FC = () => {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="username"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-mono focus:border-emerald-600 focus:outline-none"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl glass-input text-sm font-mono focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="prof-email" className="block text-xs font-medium text-slate-600 mb-1">
+            <label htmlFor="prof-email" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
               Gmail / Email Address
             </label>
             <input
@@ -1699,14 +1835,14 @@ export const ProfileView: React.FC = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@gmail.com"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl glass-input text-sm focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={savingProfile}
-            className="w-full min-h-[46px] py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+            className="w-full min-h-[46px] py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
           >
             <Check className="w-4 h-4" />
             {savingProfile ? 'Saving…' : 'Save Profile'}
@@ -1714,16 +1850,16 @@ export const ProfileView: React.FC = () => {
         </form>
 
         {/* Change Password (Old + New + Confirm, or Set Password for Google users) */}
-        <form onSubmit={handleChangePassword} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <form onSubmit={handleChangePassword} className="glass-card rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0">
               <KeyRound className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="font-display font-bold text-base text-slate-900">
+              <h2 className="font-display font-bold text-base text-slate-900 dark:text-white">
                 {hasExistingPassword ? 'Change Password' : 'Set Account Password'}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {hasExistingPassword
                   ? 'Verify your old password before setting a new one'
                   : 'Optional: set a password to also sign in with email'}
@@ -1733,7 +1869,7 @@ export const ProfileView: React.FC = () => {
 
           {hasExistingPassword && (
             <div>
-              <label htmlFor="old-pass" className="block text-xs font-medium text-slate-600 mb-1">
+              <label htmlFor="old-pass" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
                 Old Password
               </label>
               <input
@@ -1744,13 +1880,13 @@ export const ProfileView: React.FC = () => {
                 onChange={(e) => setOldPassword(e.target.value)}
                 placeholder="Enter current password"
                 autoComplete="current-password"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl glass-input text-sm focus:outline-none"
               />
             </div>
           )}
 
           <div>
-            <label htmlFor="new-pass" className="block text-xs font-medium text-slate-600 mb-1">
+            <label htmlFor="new-pass" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
               New Password
             </label>
             <input
@@ -1762,12 +1898,12 @@ export const ProfileView: React.FC = () => {
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Minimum 6 characters"
               autoComplete="new-password"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl glass-input text-sm focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="confirm-pass" className="block text-xs font-medium text-slate-600 mb-1">
+            <label htmlFor="confirm-pass" className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
               Confirm New Password
             </label>
             <input
@@ -1779,14 +1915,14 @@ export const ProfileView: React.FC = () => {
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Re-enter new password"
               autoComplete="new-password"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl glass-input text-sm focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={savingPassword}
-            className="w-full min-h-[46px] py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white font-semibold text-sm transition-all active:scale-[0.98]"
+            className="w-full min-h-[46px] py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white disabled:opacity-60 text-white dark:text-slate-950 font-semibold text-sm transition-all active:scale-[0.98] cursor-pointer"
           >
             {savingPassword ? 'Updating Password…' : hasExistingPassword ? 'Update Password' : 'Set Password'}
           </button>
@@ -1797,7 +1933,7 @@ export const ProfileView: React.FC = () => {
         <button
           type="button"
           onClick={() => navigateStore('support')}
-          className="min-h-[48px] px-5 py-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 font-semibold text-sm transition-colors"
+          className="min-h-[48px] px-5 py-3 rounded-xl glass-card hover:bg-white/95 dark:hover:bg-slate-800/90 text-slate-800 dark:text-slate-100 font-semibold text-sm transition-colors cursor-pointer"
         >
           Help &amp; Support
         </button>
@@ -1805,7 +1941,7 @@ export const ProfileView: React.FC = () => {
           <button
             type="button"
             onClick={exitViewAs}
-            className="min-h-[48px] px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+            className="min-h-[48px] px-5 py-3 rounded-xl bg-slate-900 dark:bg-emerald-500 hover:bg-slate-800 dark:hover:bg-emerald-400 text-white dark:text-slate-950 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             Exit Admin Preview
           </button>
@@ -1816,7 +1952,7 @@ export const ProfileView: React.FC = () => {
         <button
           type="button"
           onClick={logoutUser}
-          className="w-full min-h-[48px] py-3 rounded-xl border border-red-200 hover:bg-red-50 text-red-600 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+          className="w-full min-h-[48px] py-3 rounded-xl border border-red-200 dark:border-red-500/30 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-600 dark:text-red-400 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
           Sign Out

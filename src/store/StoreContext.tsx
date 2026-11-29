@@ -49,6 +49,9 @@ interface StoreContextValue {
   navigateStore: (page: StorePage) => void;
   adminPage: AdminPage;
   navigateAdmin: (page: AdminPage) => void;
+  theme: 'light' | 'dark';
+  setTheme: (next: 'light' | 'dark') => void;
+  toggleTheme: () => void;
 
   booting: boolean;
   adminSetupRequired: boolean;
@@ -106,6 +109,7 @@ interface StoreContextValue {
   loginWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
   logoutUser: () => void;
   updateProfile: (name: string, username: string, email: string) => Promise<boolean>;
+  updateProfileAvatar: (avatar: string | null) => Promise<boolean>;
   changeUserPassword: (oldPassword: string, newPassword: string, confirmPassword: string) => Promise<boolean>;
   refreshUserState: () => Promise<void>;
 
@@ -320,6 +324,34 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [mode, setModeState] = useState<AppMode>(getInitialModeFromUrl);
   const [storePage, setStorePage] = useState<StorePage>('landing');
   const [adminPage, setAdminPage] = useState<AdminPage>('dashboard');
+  const [theme, setThemeState] = useState<'light' | 'dark'>(() => {
+    if (typeof window === 'undefined') return 'light';
+    try {
+      return window.localStorage.getItem('aaditya_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    try {
+      window.localStorage.setItem('aaditya_theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  const setTheme = useCallback((next: 'light' | 'dark') => {
+    setThemeState(next);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   const setMode = useCallback((nextMode: AppMode) => {
     setModeState(nextMode);
@@ -913,6 +945,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       setUserState((prev) => (prev ? { ...prev, user: res.data.user } : prev));
       showToast('Profile details updated');
+      return true;
+    },
+    [userToken, showToast],
+  );
+
+  const updateProfileAvatar = useCallback(
+    async (avatar: string | null): Promise<boolean> => {
+      if (!userToken) return false;
+      const res = await apiRequest<{ user: UserAccount }>(
+        '/api/account/profile',
+        { method: 'PUT', body: JSON.stringify({ avatar }) },
+        userToken,
+      );
+      if (!res.ok) {
+        showToast(res.data.error || 'Could not update profile photo', 'err');
+        return false;
+      }
+      setUserState((prev) => (prev ? { ...prev, user: res.data.user } : prev));
+      showToast(avatar ? 'Profile photo updated' : 'Profile photo removed');
       return true;
     },
     [userToken, showToast],
@@ -2359,6 +2410,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     navigateStore,
     adminPage,
     navigateAdmin,
+    theme,
+    setTheme,
+    toggleTheme,
     booting,
     adminSetupRequired,
     maintenance,
@@ -2409,6 +2463,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     loginWithGoogle,
     logoutUser,
     updateProfile,
+    updateProfileAvatar,
     changeUserPassword,
     refreshUserState,
     fetchServerApps,

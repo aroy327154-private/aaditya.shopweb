@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Store,
+  Trophy,
   Users,
   Wallet,
   Wrench,
@@ -37,6 +38,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     label: 'Operations',
     items: [
       { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { key: 'leaderboard', label: 'Leaderboard', icon: Trophy },
       { key: 'users', label: 'Users', icon: Users },
       { key: 'orders', label: 'Orders', icon: Package },
       { key: 'deposits', label: 'Deposits', icon: Wallet },

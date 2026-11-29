@@ -345,23 +345,23 @@ export const ResellerApiView: React.FC = () => {
         <button
           type="button"
           onClick={() => navigateStore('profile')}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Account
         </button>
-        <div className="text-xs font-medium text-slate-500 tabular-nums">
-          Wallet: <strong className="font-mono text-emerald-700">{formatMoney(currentUser.balance)}</strong>
+        <div className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+          Wallet: <strong className="font-mono text-emerald-700 dark:text-emerald-400">{formatMoney(currentUser.balance)}</strong>
         </div>
       </div>
 
       {/* Live Video-Style Cinema Animated Hero Banner (White-Glow Mixed-Color Theme) */}
-      <div className="relative rounded-3xl overflow-hidden border border-white/80 shadow-[0_18px_50px_-18px_rgba(15,23,42,0.18)]">
+      <div className="relative rounded-3xl overflow-hidden border border-white/80 dark:border-slate-700/75 shadow-[0_18px_50px_-18px_rgba(15,23,42,0.18)]">
         <LiveAmbientBackdrop variant="hero" className="absolute inset-0" />
-        <div className="relative z-10 px-6 py-7 sm:px-8 sm:py-9 bg-gradient-to-br from-white/75 via-white/55 to-emerald-50/55 backdrop-blur-md">
+        <div className="relative z-10 px-6 py-7 sm:px-8 sm:py-9 bg-gradient-to-br from-white/75 via-white/55 to-emerald-50/55 dark:from-slate-950/75 dark:via-slate-950/60 dark:to-emerald-950/55 backdrop-blur-md">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-3 max-w-2xl">
-              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800">
+              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
                 <Radio className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Reseller API v1.6</span>
                 <span aria-hidden="true">·</span>
@@ -369,32 +369,32 @@ export const ResellerApiView: React.FC = () => {
                 <span aria-hidden="true">·</span>
                 <span>{apiCfg.rateLimitPerMin} req/min</span>
               </div>
-              <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight text-balance">
+              <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 leading-tight text-balance">
                 Sell Under Your Own Brand with{' '}
                 <span className="text-brand-gradient">One Reseller API Key</span>
               </h1>
-              <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed">
+              <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-300 leading-relaxed">
                 Connect your Telegram bot, clone bot, or website directly to all three live servers.
                 Every API order automatically deducts from your website wallet with live stock and instant OTP delivery.
               </p>
             </div>
 
             <div className="glass-card rounded-2xl p-4 sm:p-5 min-w-[240px] shrink-0 space-y-2.5">
-              <div className="text-xs font-semibold text-slate-500">Monthly Reseller Pass</div>
+              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">Monthly Reseller Pass</div>
               <div className="flex items-baseline gap-1.5">
-                <span className="font-display text-3xl font-extrabold text-slate-900 tabular-nums">
+                <span className="font-display text-3xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                   {formatMoney(apiCfg.monthlyPrice)}
                 </span>
-                <span className="text-xs font-medium text-slate-500">/ {apiCfg.durationDays} days</span>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">/ {apiCfg.durationDays} days</span>
               </div>
-              <div className="text-xs text-slate-600">
+              <div className="text-xs text-slate-600 dark:text-slate-300">
                 Server 1 TG · Server 2 WhatsApp · Server 3 1000+ Apps
               </div>
               <div className="pt-1 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => copyToClipboard(baseUrl, 'Base URL copied')}
-                  className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-white/90 hover:bg-white border border-slate-200/80 text-slate-800 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/75 text-slate-800 dark:text-slate-200 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Copy className="w-3.5 h-3.5 text-emerald-600" />
                   Copy Base URL
@@ -408,34 +408,34 @@ export const ResellerApiView: React.FC = () => {
       {/* Three Server Capabilities Row */}
       <div className="grid sm:grid-cols-3 gap-4">
         <div className="glass-card rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-sky-700">
+          <div className="flex items-center justify-between text-xs font-semibold text-sky-700 dark:text-sky-300">
             <span>Server 1</span>
             <span>country_code · item_id</span>
           </div>
-          <h2 className="font-display font-bold text-base text-slate-900">Telegram Accounts</h2>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <h2 className="font-display font-bold text-base text-slate-900 dark:text-slate-100">Telegram Accounts</h2>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
             Ready Telegram accounts with phone, login code polling, 2FA password, and Telethon session string export.
           </p>
         </div>
 
         <div className="glass-card rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-emerald-700">
+          <div className="flex items-center justify-between text-xs font-semibold text-emerald-700 dark:text-emerald-400">
             <span>Server 2</span>
             <span>Refundable OTP</span>
           </div>
-          <h2 className="font-display font-bold text-base text-slate-900">WhatsApp OTP</h2>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <h2 className="font-display font-bold text-base text-slate-900 dark:text-slate-100">WhatsApp OTP</h2>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
             Live virtual WhatsApp numbers across global countries with instant SMS polling and full auto-refund on cancel.
           </p>
         </div>
 
         <div className="glass-card rounded-2xl p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-semibold text-violet-700">
+          <div className="flex items-center justify-between text-xs font-semibold text-violet-700 dark:text-violet-300">
             <span>Server 3</span>
             <span>1000+ Apps</span>
           </div>
-          <h2 className="font-display font-bold text-base text-slate-900">All App OTP</h2>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <h2 className="font-display font-bold text-base text-slate-900 dark:text-slate-100">All App OTP</h2>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
             Instagram, Google, Facebook, Discord, Amazon, TikTok, Uber and 1000+ apps via unified `/v1/apps` &amp; `/v1/buy`.
           </p>
         </div>
@@ -449,10 +449,10 @@ export const ResellerApiView: React.FC = () => {
               <KeyRound className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900">
+              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100">
                 {userKeys.length > 0 ? 'Your Reseller API Keys' : 'Unlock Reseller API Access'}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 API orders automatically debit from your website wallet ({formatMoney(currentUser.balance)} available)
               </p>
             </div>
@@ -462,7 +462,7 @@ export const ResellerApiView: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowBuyAnother((v) => !v)}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 dark:bg-emerald-500 hover:bg-slate-800 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               Buy Extra Key · {formatMoney(apiCfg.monthlyPrice)}
@@ -472,9 +472,9 @@ export const ResellerApiView: React.FC = () => {
 
         {/* Purchase Form (when no keys OR when user clicks Buy Extra Key) */}
         {(userKeys.length === 0 || showBuyAnother) && (
-          <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/80 via-white/80 to-cyan-50/70 p-5 space-y-4">
+          <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-500/30 bg-gradient-to-br from-emerald-50/80 via-white/80 to-cyan-50/70 dark:from-emerald-950/55 dark:via-slate-900/80 dark:to-cyan-950/50 p-5 space-y-4">
             {!apiCfg.enabled ? (
-              <div className="flex items-start gap-3 text-sm text-amber-900">
+              <div className="flex items-start gap-3 text-sm text-amber-900 dark:text-amber-200">
                 <Lock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-bold">Self-Service Purchase Paused</div>
@@ -487,7 +487,7 @@ export const ResellerApiView: React.FC = () => {
               <>
                 <div className="grid sm:grid-cols-2 gap-4 items-end">
                   <div>
-                    <label htmlFor="reseller-key-label" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label htmlFor="reseller-key-label" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Key Label (optional)
                     </label>
                     <input
@@ -497,7 +497,7 @@ export const ResellerApiView: React.FC = () => {
                       value={keyLabel}
                       onChange={(e) => setKeyLabel(e.target.value)}
                       placeholder="e.g. My Telegram Bot / Clone #1"
-                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:border-emerald-600 focus:outline-none"
+                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/85 text-sm focus:border-emerald-600 focus:outline-none"
                     />
                   </div>
 
@@ -518,7 +518,7 @@ export const ResellerApiView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => navigateStore('deposit')}
-                        className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+                        className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-emerald-500 hover:bg-slate-800 dark:hover:bg-emerald-400 text-white dark:text-slate-950 text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
                       >
                         <Wallet className="w-4 h-4" />
                         Add Funds (Need {formatMoney(apiCfg.monthlyPrice)})
@@ -527,7 +527,7 @@ export const ResellerApiView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600 pt-1">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300 pt-1">
                   <span className="inline-flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                     Instant automatic activation
@@ -556,22 +556,22 @@ export const ResellerApiView: React.FC = () => {
                   onClick={() => setSelectedKeyId(k.id)}
                   className={`rounded-2xl border p-4 sm:p-5 transition-all cursor-pointer ${
                     isSelected
-                      ? 'border-emerald-300 bg-white/95 shadow-sm'
-                      : 'border-slate-200/80 bg-white/70 hover:bg-white/90'
+                      ? 'border-emerald-300 dark:border-emerald-500/45 bg-white/95 shadow-sm'
+                      : 'border-slate-200/80 dark:border-slate-700/75 bg-white/70 dark:bg-slate-900/70 hover:bg-white/90'
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-900">
+                      <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
                         <span>{k.label || 'Reseller API Key'}</span>
                         <span aria-hidden="true" className="text-slate-300">·</span>
                         <span
                           className={`text-xs font-semibold ${
                             k.status === 'suspended'
-                              ? 'text-red-600'
+                              ? 'text-red-600 dark:text-red-400'
                               : expired
                                 ? 'text-amber-600'
-                                : 'text-emerald-700'
+                                : 'text-emerald-700 dark:text-emerald-400'
                           }`}
                         >
                           {k.status === 'suspended'
@@ -581,7 +581,7 @@ export const ResellerApiView: React.FC = () => {
                               : `Active (${left} days left)`}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-500 font-mono tabular-nums">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                         Expires {k.expires} · {(k.totalRequests || 0).toLocaleString('en-IN')} calls
                         {k.lastUsedAt ? ` · Last used ${k.lastUsedAt}` : ''}
                       </div>
@@ -605,7 +605,7 @@ export const ResellerApiView: React.FC = () => {
                           type="button"
                           disabled={rotatingId === k.id}
                           onClick={() => handleRotateKey(k.id)}
-                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-60 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200 disabled:opacity-60 text-slate-700 dark:text-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
                         >
                           <RotateCw className="w-3.5 h-3.5" />
                           {rotatingId === k.id ? 'Rotating…' : 'Rotate'}
@@ -619,25 +619,25 @@ export const ResellerApiView: React.FC = () => {
                     className="mt-3.5 grid md:grid-cols-2 gap-2.5"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2">
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/75 border border-slate-200/80 dark:border-slate-700/75 px-3 py-2">
                       <div className="min-w-0">
-                        <div className="text-[11px] font-medium text-slate-500">API Base URL</div>
-                        <div className="font-mono text-xs text-slate-800 truncate">{baseUrl}</div>
+                        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">API Base URL</div>
+                        <div className="font-mono text-xs text-slate-800 dark:text-slate-200 truncate">{baseUrl}</div>
                       </div>
                       <button
                         type="button"
                         onClick={() => copyToClipboard(baseUrl, 'Base URL copied')}
-                        className="p-2 rounded-lg hover:bg-slate-200/70 text-slate-600 shrink-0 cursor-pointer"
+                        className="p-2 rounded-lg hover:bg-slate-200/70 text-slate-600 dark:text-slate-300 shrink-0 cursor-pointer"
                         title="Copy Base URL"
                       >
                         <Copy className="w-4 h-4" />
                       </button>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2">
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/75 border border-slate-200/80 dark:border-slate-700/75 px-3 py-2">
                       <div className="min-w-0">
-                        <div className="text-[11px] font-medium text-slate-500">X-API-Key Secret</div>
-                        <div className="font-mono text-xs text-slate-900 truncate">
+                        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">X-API-Key Secret</div>
+                        <div className="font-mono text-xs text-slate-900 dark:text-slate-100 truncate">
                           {isRevealed ? k.fullKey : `${k.prefix}••••••••••••••••`}
                         </div>
                       </div>
@@ -645,7 +645,7 @@ export const ResellerApiView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setRevealedIds((prev) => ({ ...prev, [k.id]: !prev[k.id] }))}
-                          className="p-2 rounded-lg hover:bg-slate-200/70 text-slate-600 cursor-pointer"
+                          className="p-2 rounded-lg hover:bg-slate-200/70 text-slate-600 dark:text-slate-300 cursor-pointer"
                           title={isRevealed ? 'Hide key' : 'Show key'}
                         >
                           {isRevealed ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -653,7 +653,7 @@ export const ResellerApiView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => copyToClipboard(k.fullKey, 'API key copied')}
-                          className="p-2 rounded-lg hover:bg-emerald-100 text-emerald-700 cursor-pointer"
+                          className="p-2 rounded-lg hover:bg-emerald-100 text-emerald-700 dark:text-emerald-400 cursor-pointer"
                           title="Copy API key"
                         >
                           <Copy className="w-4 h-4" />
@@ -686,8 +686,8 @@ export const ResellerApiView: React.FC = () => {
               onClick={() => setActiveTab(tab.id)}
               className={`flex-1 min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                 active
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                  ? 'bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -702,8 +702,8 @@ export const ResellerApiView: React.FC = () => {
         <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-lg font-bold text-slate-900">Live API Catalog Preview</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">Live API Catalog Preview</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Real-time prices &amp; stock fetched directly through your `/v1/*` endpoints. Click any Server 1 country to view individual TG accounts.
               </p>
             </div>
@@ -712,7 +712,7 @@ export const ResellerApiView: React.FC = () => {
                 type="button"
                 disabled={catalogLoading}
                 onClick={() => void loadLiveCatalog(catalogServer)}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 text-slate-700 dark:text-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${catalogLoading ? 'animate-spin' : ''}`} />
                 Refresh
@@ -735,7 +735,7 @@ export const ResellerApiView: React.FC = () => {
                 className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   catalogServer === s.no
                     ? 'bg-emerald-600 text-white'
-                    : 'bg-white/80 border border-slate-200 text-slate-700 hover:bg-white'
+                    : 'bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
                 }`}
               >
                 {s.label}
@@ -744,10 +744,10 @@ export const ResellerApiView: React.FC = () => {
           </div>
 
           {!isKeyUsable ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center space-y-3">
+            <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-600/80 bg-white/70 dark:bg-slate-900/70 p-8 text-center space-y-3">
               <Lock className="w-8 h-8 text-slate-400 mx-auto" />
-              <div className="font-display font-bold text-slate-900">Active Reseller API Key Required</div>
-              <p className="text-xs text-slate-500 max-w-md mx-auto">
+              <div className="font-display font-bold text-slate-900 dark:text-slate-100">Active Reseller API Key Required</div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                 Activate your Reseller API Pass above ({formatMoney(apiCfg.monthlyPrice)} / {apiCfg.durationDays} days) to inspect the live API catalog and start making automated `/v1/*` requests.
               </p>
             </div>
@@ -762,7 +762,7 @@ export const ResellerApiView: React.FC = () => {
                       setSelectedApp(next);
                       void loadLiveCatalog(3, next);
                     }}
-                    className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800"
+                    className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/85 text-xs font-semibold text-slate-800 dark:text-slate-200"
                   >
                     {catalogApps.map((a) => (
                       <option key={a.code} value={a.code}>
@@ -778,27 +778,27 @@ export const ResellerApiView: React.FC = () => {
                     value={catalogSearch}
                     onChange={(e) => setCatalogSearch(e.target.value)}
                     placeholder="Filter country name or code…"
-                    className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:border-emerald-600 focus:outline-none"
+                    className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/85 text-xs focus:border-emerald-600 focus:outline-none"
                   />
                 </div>
               </div>
 
               {catalogLoading ? (
-                <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
-                  <div className="w-7 h-7 rounded-full border-2 border-emerald-200 border-t-emerald-600 animate-spin" />
+                <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="w-7 h-7 rounded-full border-2 border-emerald-200 dark:border-emerald-500/35 border-t-emerald-600 animate-spin" />
                   <span>Fetching live `/v1/countries`…</span>
                 </div>
               ) : catalogError ? (
-                <div className="rounded-2xl border border-red-200 bg-red-50/80 p-4 text-xs text-red-700 font-medium">
+                <div className="rounded-2xl border border-red-200 dark:border-red-500/35 bg-red-50/80 dark:bg-red-500/15 p-4 text-xs text-red-700 dark:text-red-400 font-medium">
                   {catalogError}
                 </div>
               ) : filteredCountries.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center text-xs text-slate-500">
+                <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-600/80 bg-white/60 dark:bg-slate-900/65 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                   No stock available right now for this selection.
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <div className="text-xs text-slate-500 font-medium tabular-nums">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 font-medium tabular-nums">
                     {filteredCountries.length} countries available · live INR reseller rates
                   </div>
 
@@ -817,25 +817,25 @@ export const ResellerApiView: React.FC = () => {
                             clickable ? 'cursor-pointer' : 'cursor-default'
                           } ${
                             active
-                              ? 'border-emerald-500 bg-emerald-50/80'
-                              : 'border-slate-200/80 bg-white/90 hover:border-emerald-300'
+                              ? 'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-500/15'
+                              : 'border-slate-200/80 dark:border-slate-700/75 bg-white/90 dark:bg-slate-900/90 hover:border-emerald-300'
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span className="text-xl shrink-0">{c.flag || '🌐'}</span>
                             <div className="min-w-0">
-                              <div className="text-xs font-bold text-slate-900 truncate">{c.name}</div>
-                              <div className="text-[11px] font-mono text-slate-500">
+                              <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">{c.name}</div>
+                              <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                                 {c.country_code}
                                 {c.id !== undefined ? ` · id ${c.id}` : ''}
                               </div>
                             </div>
                           </div>
                           <div className="text-right shrink-0">
-                            <div className="text-xs font-mono font-bold text-emerald-700 tabular-nums">
+                            <div className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                               {formatMoney(c.price)}
                             </div>
-                            <div className="text-[11px] text-slate-500 tabular-nums">{c.stock} stock</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{c.stock} stock</div>
                           </div>
                         </button>
                       );
@@ -844,33 +844,33 @@ export const ResellerApiView: React.FC = () => {
 
                   {/* Server 1 Individual Accounts Drill-Down */}
                   {catalogServer === 1 && selectedS1Country && (
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
-                      <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+                    <div className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/60 p-4 space-y-3">
+                      <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
                         <span>Server 1 · {selectedS1Country} Live Accounts (`/v1/accounts`)</span>
-                        <span className="text-slate-500">Lowest price first</span>
+                        <span className="text-slate-500 dark:text-slate-400">Lowest price first</span>
                       </div>
                       {s1AccountsLoading ? (
-                        <div className="py-6 text-center text-xs text-slate-500">Loading accounts…</div>
+                        <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">Loading accounts…</div>
                       ) : s1AccountsError ? (
-                        <div className="text-xs text-red-600">{s1AccountsError}</div>
+                        <div className="text-xs text-red-600 dark:text-red-400">{s1AccountsError}</div>
                       ) : s1Accounts.length === 0 ? (
-                        <div className="text-xs text-slate-500">No individual accounts available right now.</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">No individual accounts available right now.</div>
                       ) : (
                         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                           {s1Accounts.map((a) => (
                             <div
                               key={a.account_id}
-                              className="rounded-xl border border-slate-200 bg-white p-3 space-y-1.5"
+                              className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/85 p-3 space-y-1.5"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-mono text-[11px] text-slate-500 truncate">
+                                <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                   #{a.account_id}
                                 </span>
-                                <span className="font-mono text-xs font-bold text-emerald-700 tabular-nums">
+                                <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                                   {formatMoney(a.price)}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-slate-600">
+                              <div className="text-[11px] text-slate-600 dark:text-slate-300">
                                 {a.twofa ? '2FA On' : 'No 2FA'} · {a.spam_block ? 'Spam Block' : 'Spam Free'}
                                 {a.premium ? ' · Premium' : ''}
                               </div>
@@ -897,7 +897,7 @@ export const ResellerApiView: React.FC = () => {
         <div className="space-y-5">
           {/* Quick Start Steps */}
           <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
-            <h2 className="font-display text-lg font-bold text-slate-900">Quick Start — 4 Steps</h2>
+            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">Quick Start — 4 Steps</h2>
             <div className="grid sm:grid-cols-2 gap-3">
               {[
                 {
@@ -923,14 +923,14 @@ export const ResellerApiView: React.FC = () => {
               ].map((item) => (
                 <div
                   key={item.step}
-                  className="rounded-2xl border border-slate-200/80 bg-white/85 p-4 flex items-start gap-3"
+                  className="rounded-2xl border border-slate-200/80 dark:border-slate-700/75 bg-white/85 dark:bg-slate-900/85 p-4 flex items-start gap-3"
                 >
                   <div className="w-8 h-8 rounded-xl bg-slate-900 text-white font-display font-bold text-sm flex items-center justify-center shrink-0">
                     {item.step}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-bold text-slate-900">{item.title}</div>
-                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{item.desc}</p>
+                    <div className="text-sm font-bold text-slate-900 dark:text-slate-100">{item.title}</div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">{item.desc}</p>
                   </div>
                 </div>
               ))}
@@ -939,20 +939,20 @@ export const ResellerApiView: React.FC = () => {
 
           {/* Endpoint Reference Table */}
           <div className="glass-card rounded-3xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200/80 flex items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-bold text-slate-900">Complete Endpoint Reference</h2>
-              <span className="text-xs text-slate-500 font-mono">Header: X-API-Key</span>
+            <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-700/75 flex items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">Complete Endpoint Reference</h2>
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">Header: X-API-Key</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200/80 bg-slate-50/70 text-xs font-semibold text-slate-500">
+                  <tr className="border-b border-slate-200/80 dark:border-slate-700/75 bg-slate-50/70 dark:bg-slate-800/60 text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <th className="py-3 px-4">Method</th>
                     <th className="py-3 px-4">Path</th>
                     <th className="py-3 px-4">Description</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 bg-white/80">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 bg-white/80 dark:bg-slate-900/80">
                   {[
                     ['GET', '/health', 'Service health check (no auth required)'],
                     ['GET', '/v1/balance', 'Current website wallet balance (INR) & key expiry'],
@@ -971,12 +971,12 @@ export const ResellerApiView: React.FC = () => {
                   ].map(([method, path, desc]) => (
                     <tr key={path} className="hover:bg-slate-50/70">
                       <td className="py-2.5 px-4 font-mono text-xs font-bold">
-                        <span className={method === 'POST' ? 'text-sky-700' : 'text-emerald-700'}>
+                        <span className={method === 'POST' ? 'text-sky-700 dark:text-sky-300' : 'text-emerald-700 dark:text-emerald-400'}>
                           {method}
                         </span>
                       </td>
-                      <td className="py-2.5 px-4 font-mono text-xs text-slate-900 whitespace-nowrap">{path}</td>
-                      <td className="py-2.5 px-4 text-xs text-slate-600">{desc}</td>
+                      <td className="py-2.5 px-4 font-mono text-xs text-slate-900 dark:text-slate-100 whitespace-nowrap">{path}</td>
+                      <td className="py-2.5 px-4 text-xs text-slate-600 dark:text-slate-300">{desc}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -987,28 +987,28 @@ export const ResellerApiView: React.FC = () => {
           {/* Buy Body + HTTP Errors */}
           <div className="grid md:grid-cols-2 gap-5">
             <div className="glass-card rounded-3xl p-5 space-y-3">
-              <h3 className="font-display font-bold text-base text-slate-900">POST /v1/buy Fields</h3>
-              <div className="space-y-2 text-xs text-slate-600">
-                <div><code className="font-mono font-bold text-slate-900">server</code> — 1 (TG), 2 (WhatsApp), or 3 (All App OTP)</div>
-                <div><code className="font-mono font-bold text-slate-900">country_code</code> — ISO code for Server 1 (e.g. IN, US, ID)</div>
-                <div><code className="font-mono font-bold text-slate-900">item_id</code> — Optional specific account ID from `/v1/accounts`</div>
-                <div><code className="font-mono font-bold text-slate-900">country</code> — Country ID from `/v1/countries` for Server 2 &amp; 3</div>
-                <div><code className="font-mono font-bold text-slate-900">service</code> — App code from `/v1/apps` for Server 3 (e.g. ig, go)</div>
-                <div><code className="font-mono font-bold text-slate-900">max_price</code> — Optional max INR price cap you are ready to pay</div>
+              <h3 className="font-display font-bold text-base text-slate-900 dark:text-slate-100">POST /v1/buy Fields</h3>
+              <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                <div><code className="font-mono font-bold text-slate-900 dark:text-slate-100">server</code> — 1 (TG), 2 (WhatsApp), or 3 (All App OTP)</div>
+                <div><code className="font-mono font-bold text-slate-900 dark:text-slate-100">country_code</code> — ISO code for Server 1 (e.g. IN, US, ID)</div>
+                <div><code className="font-mono font-bold text-slate-900 dark:text-slate-100">item_id</code> — Optional specific account ID from `/v1/accounts`</div>
+                <div><code className="font-mono font-bold text-slate-900 dark:text-slate-100">country</code> — Country ID from `/v1/countries` for Server 2 &amp; 3</div>
+                <div><code className="font-mono font-bold text-slate-900 dark:text-slate-100">service</code> — App code from `/v1/apps` for Server 3 (e.g. ig, go)</div>
+                <div><code className="font-mono font-bold text-slate-900 dark:text-slate-100">max_price</code> — Optional max INR price cap you are ready to pay</div>
               </div>
             </div>
 
             <div className="glass-card rounded-3xl p-5 space-y-3">
-              <h3 className="font-display font-bold text-base text-slate-900">HTTP Status Codes</h3>
-              <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 font-mono">
-                <div><strong className="text-slate-900">401</strong> Invalid / missing key</div>
-                <div><strong className="text-slate-900">402</strong> Low wallet balance</div>
-                <div><strong className="text-slate-900">403</strong> Suspended / expired key</div>
-                <div><strong className="text-slate-900">400</strong> Out of stock / bad param</div>
-                <div><strong className="text-slate-900">404</strong> Order not found</div>
-                <div><strong className="text-slate-900">429</strong> Rate limit / buy busy</div>
-                <div><strong className="text-slate-900">502</strong> Upstream provider error</div>
-                <div><strong className="text-slate-900">503</strong> Server not configured</div>
+              <h3 className="font-display font-bold text-base text-slate-900 dark:text-slate-100">HTTP Status Codes</h3>
+              <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300 font-mono">
+                <div><strong className="text-slate-900 dark:text-slate-100">401</strong> Invalid / missing key</div>
+                <div><strong className="text-slate-900 dark:text-slate-100">402</strong> Low wallet balance</div>
+                <div><strong className="text-slate-900 dark:text-slate-100">403</strong> Suspended / expired key</div>
+                <div><strong className="text-slate-900 dark:text-slate-100">400</strong> Out of stock / bad param</div>
+                <div><strong className="text-slate-900 dark:text-slate-100">404</strong> Order not found</div>
+                <div><strong className="text-slate-900 dark:text-slate-100">429</strong> Rate limit / buy busy</div>
+                <div><strong className="text-slate-900 dark:text-slate-100">502</strong> Upstream provider error</div>
+                <div><strong className="text-slate-900 dark:text-slate-100">503</strong> Server not configured</div>
               </div>
             </div>
           </div>
@@ -1021,24 +1021,24 @@ export const ResellerApiView: React.FC = () => {
           <div className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-2.5">
               <Layers className="w-5 h-5 text-emerald-600" />
-              <h2 className="font-display text-lg font-bold text-slate-900">Clone Bots &amp; Reseller Setup</h2>
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">Clone Bots &amp; Reseller Setup</h2>
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Plug your Base URL (<code className="font-mono text-slate-900">{baseUrl}</code>) and your{' '}
-              <code className="font-mono text-slate-900">ats_...</code> API key directly into your Telegram bot or clone bot
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              Plug your Base URL (<code className="font-mono text-slate-900 dark:text-slate-100">{baseUrl}</code>) and your{' '}
+              <code className="font-mono text-slate-900 dark:text-slate-100">ats_...</code> API key directly into your Telegram bot or clone bot
               Server 1, Server 2, and Server 3 settings. Every purchase automatically deducts from your website wallet balance and enforces strict order ownership.
             </p>
-            <div className="grid sm:grid-cols-3 gap-3 text-xs text-slate-600">
-              <div className="rounded-xl bg-white/85 border border-slate-200/80 p-3.5">
-                <div className="font-bold text-slate-900 mb-1">Separate Key Per Bot</div>
+            <div className="grid sm:grid-cols-3 gap-3 text-xs text-slate-600 dark:text-slate-300">
+              <div className="rounded-xl bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700/75 p-3.5">
+                <div className="font-bold text-slate-900 dark:text-slate-100 mb-1">Separate Key Per Bot</div>
                 Each key gets its own {apiCfg.rateLimitPerMin} req/min limit and request tracking.
               </div>
-              <div className="rounded-xl bg-white/85 border border-slate-200/80 p-3.5">
-                <div className="font-bold text-slate-900 mb-1">Server 1 No Refund</div>
+              <div className="rounded-xl bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700/75 p-3.5">
+                <div className="font-bold text-slate-900 dark:text-slate-100 mb-1">Server 1 No Refund</div>
                 TG account buys are final once delivered. Server 2 &amp; 3 OTP cancel gives full auto-refund.
               </div>
-              <div className="rounded-xl bg-white/85 border border-slate-200/80 p-3.5">
-                <div className="font-bold text-slate-900 mb-1">Telethon Session Ready</div>
+              <div className="rounded-xl bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700/75 p-3.5">
+                <div className="font-bold text-slate-900 dark:text-slate-100 mb-1">Telethon Session Ready</div>
                 Call <code className="font-mono">GET /v1/session?order_id=T-...</code> to fetch cached StringSession.
               </div>
             </div>

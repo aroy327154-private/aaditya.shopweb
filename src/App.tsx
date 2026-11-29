@@ -38,6 +38,7 @@ import {
   AdminTicketsView,
   AdminUsersView,
 } from './components/admin/AdminCoreViews';
+import { AdminLeaderboardView } from './components/admin/AdminLeaderboardView';
 import {
   AdminApiKeysView,
   AdminBroadcastView,
@@ -64,11 +65,11 @@ const AppContent: React.FC = () => {
 
   if (booting) {
     return (
-      <div className="min-h-screen bg-[#eef7f4] flex items-center justify-center px-6">
+      <div className="min-h-screen bg-[#eef7f4] dark:bg-[#050814] flex items-center justify-center px-6">
         <div className="glass-card rounded-3xl px-8 py-7 flex flex-col items-center gap-3.5 text-center">
-          <div className="w-10 h-10 rounded-full border-[2.5px] border-emerald-200 border-t-emerald-600 animate-spin" />
-          <div className="font-display text-base font-bold tracking-tight text-slate-900">
-            AadityaTg<span className="text-emerald-600">.Store</span>
+          <div className="w-10 h-10 rounded-full border-[2.5px] border-emerald-200 dark:border-emerald-900 border-t-emerald-600 dark:border-t-emerald-400 animate-spin" />
+          <div className="font-display text-base font-bold tracking-tight text-slate-900 dark:text-white">
+            AadityaTg<span className="text-emerald-600 dark:text-emerald-400">.Store</span>
           </div>
         </div>
       </div>
@@ -84,6 +85,8 @@ const AppContent: React.FC = () => {
       switch (adminPage) {
         case 'dashboard':
           return <AdminDashboardView />;
+        case 'leaderboard':
+          return <AdminLeaderboardView />;
         case 'users':
           return <AdminUsersView />;
         case 'orders':
@@ -218,10 +221,10 @@ class AppErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center px-5">
-          <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-3">
-            <h1 className="font-display text-lg font-bold text-slate-900">Something went wrong</h1>
-            <p className="text-sm text-slate-600 break-words">{this.state.message}</p>
+        <div className="min-h-screen bg-slate-50 dark:bg-[#050814] flex items-center justify-center px-5">
+          <div className="max-w-md w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 text-center space-y-3">
+            <h1 className="font-display text-lg font-bold text-slate-900 dark:text-white">Something went wrong</h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300 break-words">{this.state.message}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}

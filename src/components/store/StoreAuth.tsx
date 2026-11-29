@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowLeft, ArrowRight, Lock, Mail, MessageSquare, Send, ShieldCheck, ShoppingBag, User } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Lock, Mail, MessageSquare, Moon, Send, ShieldCheck, ShoppingBag, Sun, User } from 'lucide-react';
 import { useStore } from '../../store/StoreContext';
 import { LiveAmbientBackdrop } from './LiveAmbientBackdrop';
 import { SnowfallOverlay } from './SnowfallOverlay';
@@ -58,8 +58,9 @@ const GoogleIcon: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' })
 );
 
 export const StoreAuth: React.FC = () => {
-  const { storePage, navigateStore, loginUser, registerUser, loginWithGoogle, googleAuthConfig } =
+  const { storePage, navigateStore, loginUser, registerUser, loginWithGoogle, googleAuthConfig, theme, toggleTheme } =
     useStore();
+  const isDark = theme === 'dark';
 
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPass, setLoginPass] = useState('');
@@ -104,16 +105,16 @@ export const StoreAuth: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-screen text-slate-900 flex flex-col">
-      <LiveAmbientBackdrop variant="ambient" className="fixed inset-0 -z-10" />
-      <SnowfallOverlay tone="light" className="fixed inset-0 z-20" />
+    <div className="relative min-h-screen text-slate-900 dark:text-slate-100 flex flex-col">
+      <LiveAmbientBackdrop variant="ambient" theme={theme} className="fixed inset-0 -z-10" />
+      <SnowfallOverlay tone={isDark ? 'dark' : 'light'} className="fixed inset-0 z-20" />
 
       <header className="sticky top-0 z-30 glass-header">
-        <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4 sm:gap-8">
           <button
             type="button"
             onClick={() => navigateStore('landing')}
-            className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer group"
+            className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 cursor-pointer group"
           >
             <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 text-white flex items-center justify-center shadow-md shadow-teal-600/30 group-hover:scale-[1.04] transition-transform">
               <Send className="w-4 h-4 -translate-x-[0.5px] translate-y-[0.5px]" />
@@ -123,24 +124,43 @@ export const StoreAuth: React.FC = () => {
             </span>
           </button>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
             <button
               type="button"
               onClick={() => navigateStore('landing')}
-              className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Overview
             </button>
             <button
               type="button"
               onClick={() => navigateStore('login')}
-              className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Sign In
             </button>
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to White Mode' : 'Switch to Dark Mode'}
+              title={isDark ? 'Switch to White Mode' : 'Switch to Dark Mode'}
+              className="min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white/80 dark:bg-slate-800/85 hover:bg-white dark:hover:bg-slate-800 text-slate-700 dark:text-amber-300 inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 shadow-xs active:scale-[0.96] transition-all cursor-pointer"
+            >
+              {isDark ? (
+                <>
+                  <Sun className="w-4 h-4 text-amber-300" />
+                  <span className="hidden sm:inline text-slate-200">White</span>
+                </>
+              ) : (
+                <>
+                  <Moon className="w-4 h-4 text-indigo-600" />
+                  <span className="hidden sm:inline text-slate-700">Dark</span>
+                </>
+              )}
+            </button>
             <button
               type="button"
               onClick={() => navigateStore(storePage === 'register' ? 'login' : 'register')}
@@ -165,13 +185,13 @@ export const StoreAuth: React.FC = () => {
             >
               <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
                 <div className="lg:col-span-6 flex flex-col justify-center">
-                  <div className="text-xs font-semibold text-teal-700 tracking-wide mb-3">
+                  <div className="text-xs font-semibold text-teal-700 dark:text-emerald-300 tracking-wide mb-3">
                     Instant OTP · Telegram accounts · Digital &amp; SMM services
                   </div>
-                  <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.1] [text-wrap:balance]">
+                  <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.1] [text-wrap:balance]">
                     Accounts, <span className="text-brand-gradient">OTP verification</span>, and digital services in one place.
                   </h1>
-                  <p className="text-slate-600 text-base sm:text-lg mt-5 leading-relaxed max-w-xl">
+                  <p className="text-slate-600 dark:text-slate-300 text-base sm:text-lg mt-5 leading-relaxed max-w-xl">
                     Purchase ready-made Telegram accounts, fresh WhatsApp numbers, multi-app OTP activations,
                     and SMM packages directly from a unified wallet.
                   </p>
@@ -188,24 +208,24 @@ export const StoreAuth: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigateStore('login')}
-                      className="min-h-[48px] px-6 py-3 rounded-xl glass-card hover:bg-white/90 text-slate-900 font-semibold text-sm transition-all active:scale-[0.98] cursor-pointer"
+                      className="min-h-[48px] px-6 py-3 rounded-xl glass-card hover:bg-white/90 dark:hover:bg-slate-800/90 text-slate-900 dark:text-slate-100 font-semibold text-sm transition-all active:scale-[0.98] cursor-pointer"
                     >
                       Sign In
                     </button>
                   </div>
 
-                  <div className="mt-10 pt-8 border-t border-slate-200/70 grid grid-cols-3 gap-6">
+                  <div className="mt-10 pt-8 border-t border-slate-200/70 dark:border-slate-700/60 grid grid-cols-3 gap-6">
                     <div>
-                      <div className="font-display text-2xl font-bold text-slate-900 tabular-nums">100+</div>
-                      <div className="text-xs text-slate-500 mt-0.5">Supported apps</div>
+                      <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums">100+</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Supported apps</div>
                     </div>
                     <div>
-                      <div className="font-display text-2xl font-bold text-slate-900 tabular-nums">150+</div>
-                      <div className="text-xs text-slate-500 mt-0.5">Global countries</div>
+                      <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums">150+</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Global countries</div>
                     </div>
                     <div>
-                      <div className="font-display text-2xl font-bold text-emerald-700 tabular-nums">₹10</div>
-                      <div className="text-xs text-slate-500 mt-0.5">Minimum deposit</div>
+                      <div className="font-display text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">₹10</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Minimum deposit</div>
                     </div>
                   </div>
                 </div>
@@ -257,14 +277,14 @@ export const StoreAuth: React.FC = () => {
                             <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-4 group-hover:scale-[1.06] transition-transform duration-200 ${item.tone}`}>
                               <Icon className="w-5 h-5" />
                             </div>
-                            <div className="text-xs font-medium text-slate-500 mb-1">{item.subtitle}</div>
-                            <h2 className="font-display text-lg font-bold text-slate-900">{item.title}</h2>
-                            <p className="text-sm text-slate-600 mt-2 leading-relaxed">{item.detail}</p>
+                            <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">{item.subtitle}</div>
+                            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">{item.title}</h2>
+                            <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">{item.detail}</p>
                           </div>
                           <button
                             type="button"
                             onClick={() => navigateStore('register')}
-                            className="mt-5 text-sm font-semibold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1.5 self-start transition-colors cursor-pointer"
+                            className="mt-5 text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 inline-flex items-center gap-1.5 self-start transition-colors cursor-pointer"
                           >
                             Get started
                             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -290,15 +310,15 @@ export const StoreAuth: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigateStore('landing')}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900 mb-6 transition-colors"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white mb-6 transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Back to overview
               </button>
 
               <div className="glass-card rounded-3xl p-6 sm:p-8">
-                <h1 className="font-display text-2xl font-bold text-slate-900">Welcome back</h1>
-                <p className="text-sm text-slate-500 mt-1">Sign in to access your wallet and orders.</p>
+                <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Welcome back</h1>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Sign in to access your wallet and orders.</p>
 
                 {googleAuthConfig.enabled ? (
                   <div className="mt-6">
@@ -306,16 +326,16 @@ export const StoreAuth: React.FC = () => {
                       type="button"
                       disabled={googleLoading || loginLoading}
                       onClick={() => handleGoogleAuth('login')}
-                      className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-60 border border-slate-300 text-slate-800 font-semibold text-sm inline-flex items-center justify-center gap-3 transition-all active:scale-[0.98] shadow-2xs cursor-pointer"
+                      className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 disabled:opacity-60 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-sm inline-flex items-center justify-center gap-3 transition-all active:scale-[0.98] shadow-2xs cursor-pointer"
                     >
                       <GoogleIcon className="w-5 h-5 shrink-0" />
                       <span>{googleLoading ? 'Connecting Google…' : 'Continue with Google'}</span>
                     </button>
 
                     <div className="relative my-5 flex items-center">
-                      <div className="flex-grow border-t border-slate-200" />
-                      <span className="mx-3 text-xs font-medium text-slate-400">or sign in with email</span>
-                      <div className="flex-grow border-t border-slate-200" />
+                      <div className="flex-grow border-t border-slate-200 dark:border-slate-700" />
+                      <span className="mx-3 text-xs font-medium text-slate-400 dark:text-slate-500">or sign in with email</span>
+                      <div className="flex-grow border-t border-slate-200 dark:border-slate-700" />
                     </div>
                   </div>
                 ) : (
@@ -324,13 +344,13 @@ export const StoreAuth: React.FC = () => {
 
                 <form onSubmit={handleLogin} className="space-y-4">
                   {loginErr && (
-                    <div className="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+                    <div className="px-4 py-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm">
                       {loginErr}
                     </div>
                   )}
 
                   <div>
-                    <label htmlFor="login-email" className="block text-sm font-medium text-slate-700 mb-1.5">
+                    <label htmlFor="login-email" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                       Email / Gmail address
                     </label>
                     <div className="relative">
@@ -349,7 +369,7 @@ export const StoreAuth: React.FC = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="login-pass" className="block text-sm font-medium text-slate-700 mb-1.5">
+                    <label htmlFor="login-pass" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                       Password
                     </label>
                     <div className="relative">
@@ -376,13 +396,13 @@ export const StoreAuth: React.FC = () => {
                   </button>
                 </form>
 
-                <div className="mt-5 pt-5 border-t border-slate-100 text-center">
-                  <p className="text-sm text-slate-600">
+                <div className="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800 text-center">
+                  <p className="text-sm text-slate-600 dark:text-slate-400">
                     New here?{' '}
                     <button
                       type="button"
                       onClick={() => navigateStore('register')}
-                      className="text-emerald-700 font-semibold hover:underline"
+                      className="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline"
                     >
                       Create an account
                     </button>
@@ -404,15 +424,15 @@ export const StoreAuth: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigateStore('landing')}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900 mb-6 transition-colors"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white mb-6 transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Back to overview
               </button>
 
               <div className="glass-card rounded-3xl p-6 sm:p-8">
-                <h1 className="font-display text-2xl font-bold text-slate-900">Create account</h1>
-                <p className="text-sm text-slate-500 mt-1">
+                <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Create account</h1>
+                <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                   Join AadityaTg.Store to access OTP numbers, accounts, and digital services.
                 </p>
 
@@ -422,16 +442,16 @@ export const StoreAuth: React.FC = () => {
                       type="button"
                       disabled={googleLoading || regLoading}
                       onClick={() => handleGoogleAuth('register')}
-                      className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-60 border border-slate-300 text-slate-800 font-semibold text-sm inline-flex items-center justify-center gap-3 transition-all active:scale-[0.98] shadow-2xs cursor-pointer"
+                      className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 disabled:opacity-60 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-sm inline-flex items-center justify-center gap-3 transition-all active:scale-[0.98] shadow-2xs cursor-pointer"
                     >
                       <GoogleIcon className="w-5 h-5 shrink-0" />
                       <span>{googleLoading ? 'Connecting Google…' : 'Continue with Google'}</span>
                     </button>
 
                     <div className="relative my-5 flex items-center">
-                      <div className="flex-grow border-t border-slate-200" />
-                      <span className="mx-3 text-xs font-medium text-slate-400">or register with email</span>
-                      <div className="flex-grow border-t border-slate-200" />
+                      <div className="flex-grow border-t border-slate-200 dark:border-slate-700" />
+                      <span className="mx-3 text-xs font-medium text-slate-400 dark:text-slate-500">or register with email</span>
+                      <div className="flex-grow border-t border-slate-200 dark:border-slate-700" />
                     </div>
                   </div>
                 ) : (
@@ -440,13 +460,13 @@ export const StoreAuth: React.FC = () => {
 
                 <form onSubmit={handleRegister} className="space-y-4">
                   {regErr && (
-                    <div className="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+                    <div className="px-4 py-3 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm">
                       {regErr}
                     </div>
                   )}
 
                   <div>
-                    <label htmlFor="reg-name" className="block text-sm font-medium text-slate-700 mb-1.5">
+                    <label htmlFor="reg-name" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                       Full name
                     </label>
                     <div className="relative">
@@ -464,7 +484,7 @@ export const StoreAuth: React.FC = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="reg-email" className="block text-sm font-medium text-slate-700 mb-1.5">
+                    <label htmlFor="reg-email" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                       Email / Gmail address
                     </label>
                     <div className="relative">
@@ -482,7 +502,7 @@ export const StoreAuth: React.FC = () => {
                   </div>
 
                   <div>
-                    <label htmlFor="reg-pass" className="block text-sm font-medium text-slate-700 mb-1.5">
+                    <label htmlFor="reg-pass" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                       Password
                     </label>
                     <div className="relative">
@@ -509,13 +529,13 @@ export const StoreAuth: React.FC = () => {
                   </button>
                 </form>
 
-                <div className="mt-5 pt-5 border-t border-slate-100 text-center">
-                  <p className="text-sm text-slate-600">
+                <div className="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800 text-center">
+                  <p className="text-sm text-slate-600 dark:text-slate-400">
                     Already registered?{' '}
                     <button
                       type="button"
                       onClick={() => navigateStore('login')}
-                      className="text-emerald-700 font-semibold hover:underline"
+                      className="text-emerald-700 dark:text-emerald-400 font-semibold hover:underline"
                     >
                       Sign in
                     </button>

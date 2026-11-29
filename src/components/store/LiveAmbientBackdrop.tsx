@@ -2,12 +2,13 @@ import React, { useEffect, useRef } from 'react';
 
 interface LiveAmbientBackdropProps {
   variant?: 'ambient' | 'hero' | 'prism';
+  theme?: 'light' | 'dark';
   className?: string;
 }
 
 /**
- * Ultra-smooth, zero-lag live video-like cinema motion & luminous white-glow mixed-color backdrop:
- * - "ambient": Radiant white-glow + vibrant mixed prismatic colors (emerald, cyan, violet, rose-gold)
+ * Ultra-smooth, zero-lag live video-like cinema motion & luminous mixed-color backdrop:
+ * - "ambient": Adapts seamlessly to White Glow (Light) & Deep Aurora Midnight (Dark) themes,
  *   driven 100% by GPU-composited transforms (0ms JS cost, never hangs on mobile).
  * - "hero" & "prism": Real-time live video-like fluid aurora canvas (~30fps, dpr=1) with luminous
  *   white-core glowing silk ribbons, mixed-color volumetric blooms, diagonal white spotlight beams,
@@ -15,6 +16,7 @@ interface LiveAmbientBackdropProps {
  */
 export const LiveAmbientBackdrop: React.FC<LiveAmbientBackdropProps> = ({
   variant = 'ambient',
+  theme = 'light',
   className = 'absolute inset-0 w-full h-full',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -324,67 +326,76 @@ export const LiveAmbientBackdrop: React.FC<LiveAmbientBackdropProps> = ({
   }, [variant]);
 
   if (variant === 'ambient') {
+    const isDark = theme === 'dark';
     return (
       <div
         aria-hidden="true"
-        className={`pointer-events-none select-none overflow-hidden ${className}`}
+        className={`pointer-events-none select-none overflow-hidden transition-colors duration-300 ${className}`}
         style={{
-          background:
-            'linear-gradient(135deg, #f7fcff 0%, #eef7ff 28%, #f8f2ff 60%, #eefcf8 100%)',
+          background: isDark
+            ? 'linear-gradient(135deg, #040712 0%, #091124 34%, #100b26 68%, #04151a 100%)'
+            : 'linear-gradient(135deg, #f7fcff 0%, #eef7ff 28%, #f8f2ff 60%, #eefcf8 100%)',
         }}
       >
         {/* Vibrant Mixed-Color Floating Orbs (100% GPU-composited, 0ms JS overhead) */}
         <div
           className="ambient-orb-1 absolute -top-36 -left-24 w-[56vmax] h-[56vmax] rounded-full opacity-95"
           style={{
-            background:
-              'radial-gradient(circle, rgba(16, 185, 129, 0.30) 0%, rgba(45, 212, 191, 0.14) 42%, rgba(16, 185, 129, 0) 70%)',
+            background: isDark
+              ? 'radial-gradient(circle, rgba(16, 185, 129, 0.24) 0%, rgba(20, 184, 166, 0.10) 42%, rgba(16, 185, 129, 0) 70%)'
+              : 'radial-gradient(circle, rgba(16, 185, 129, 0.30) 0%, rgba(45, 212, 191, 0.14) 42%, rgba(16, 185, 129, 0) 70%)',
           }}
         />
         <div
           className="ambient-orb-2 absolute -top-20 -right-28 w-[54vmax] h-[54vmax] rounded-full opacity-95"
           style={{
-            background:
-              'radial-gradient(circle, rgba(14, 165, 233, 0.28) 0%, rgba(139, 92, 246, 0.16) 46%, rgba(14, 165, 233, 0) 72%)',
+            background: isDark
+              ? 'radial-gradient(circle, rgba(14, 165, 233, 0.24) 0%, rgba(139, 92, 246, 0.15) 46%, rgba(14, 165, 233, 0) 72%)'
+              : 'radial-gradient(circle, rgba(14, 165, 233, 0.28) 0%, rgba(139, 92, 246, 0.16) 46%, rgba(14, 165, 233, 0) 72%)',
           }}
         />
         <div
           className="ambient-orb-3 absolute -bottom-36 left-[12%] w-[58vmax] h-[58vmax] rounded-full opacity-90"
           style={{
-            background:
-              'radial-gradient(circle, rgba(139, 92, 246, 0.25) 0%, rgba(244, 114, 182, 0.13) 45%, rgba(139, 92, 246, 0) 72%)',
+            background: isDark
+              ? 'radial-gradient(circle, rgba(139, 92, 246, 0.24) 0%, rgba(236, 72, 153, 0.10) 45%, rgba(139, 92, 246, 0) 72%)'
+              : 'radial-gradient(circle, rgba(139, 92, 246, 0.25) 0%, rgba(244, 114, 182, 0.13) 45%, rgba(139, 92, 246, 0) 72%)',
           }}
         />
         <div
           className="ambient-orb-4 absolute bottom-[6%] -right-24 w-[46vmax] h-[46vmax] rounded-full opacity-85"
           style={{
-            background:
-              'radial-gradient(circle, rgba(244, 114, 182, 0.22) 0%, rgba(251, 191, 36, 0.12) 44%, rgba(244, 114, 182, 0) 72%)',
+            background: isDark
+              ? 'radial-gradient(circle, rgba(56, 189, 248, 0.20) 0%, rgba(16, 185, 129, 0.10) 44%, rgba(56, 189, 248, 0) 72%)'
+              : 'radial-gradient(circle, rgba(244, 114, 182, 0.22) 0%, rgba(251, 191, 36, 0.12) 44%, rgba(244, 114, 182, 0) 72%)',
           }}
         />
 
-        {/* Radiant Pearl-White Glow Core Aura (luminous white-glow mixed atmosphere) */}
+        {/* Luminous Core Aura */}
         <div
           className="ambient-orb-white absolute top-[12%] left-[18%] w-[64vmax] h-[64vmax] rounded-full"
           style={{
-            background:
-              'radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.56) 36%, rgba(255, 255, 255, 0) 70%)',
+            background: isDark
+              ? 'radial-gradient(circle, rgba(224, 242, 254, 0.08) 0%, rgba(139, 92, 246, 0.05) 38%, rgba(15, 23, 42, 0) 70%)'
+              : 'radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.56) 36%, rgba(255, 255, 255, 0) 70%)',
           }}
         />
 
-        {/* Dual Crossing Pure White-Glow Cinema Light Beams */}
+        {/* Dual Crossing Cinema Light Beams */}
         <div
           className="ambient-beam absolute inset-y-0 -left-1/3 w-[78%]"
           style={{
-            background:
-              'linear-gradient(112deg, rgba(255,255,255,0) 18%, rgba(255,255,255,0.78) 50%, rgba(255,255,255,0) 82%)',
+            background: isDark
+              ? 'linear-gradient(112deg, rgba(255,255,255,0) 18%, rgba(125,211,252,0.09) 50%, rgba(255,255,255,0) 82%)'
+              : 'linear-gradient(112deg, rgba(255,255,255,0) 18%, rgba(255,255,255,0.78) 50%, rgba(255,255,255,0) 82%)',
           }}
         />
         <div
           className="ambient-beam-reverse absolute inset-y-0 -right-1/3 w-[68%]"
           style={{
-            background:
-              'linear-gradient(68deg, rgba(255,255,255,0) 20%, rgba(255,255,255,0.62) 50%, rgba(255,255,255,0) 80%)',
+            background: isDark
+              ? 'linear-gradient(68deg, rgba(255,255,255,0) 20%, rgba(167,139,250,0.08) 50%, rgba(255,255,255,0) 80%)'
+              : 'linear-gradient(68deg, rgba(255,255,255,0) 20%, rgba(255,255,255,0.62) 50%, rgba(255,255,255,0) 80%)',
           }}
         />
       </div>

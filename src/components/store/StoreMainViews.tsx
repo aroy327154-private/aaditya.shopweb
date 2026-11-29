@@ -80,25 +80,25 @@ export const HomeView: React.FC = () => {
             <Send className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-emerald-900">Announcement · {latestBroadcast.date}</div>
-            <div className="text-sm text-emerald-800 mt-0.5">{latestBroadcast.message}</div>
+            <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">Announcement · {latestBroadcast.date}</div>
+            <div className="text-sm text-emerald-800 dark:text-emerald-300 mt-0.5">{latestBroadcast.message}</div>
           </div>
         </div>
       )}
 
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">
             Hello, {displayName}
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             {getTierLabel(currentUser?.deposited || 0)} · ID #{currentUser?.id}
           </p>
         </div>
         <button
           type="button"
           onClick={() => navigateStore('support')}
-          className="min-h-[44px] px-4 py-2 rounded-xl glass-card hover:bg-white/90 text-slate-700 text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+          className="min-h-[44px] px-4 py-2 rounded-xl glass-card hover:bg-white/90 text-slate-700 dark:text-slate-300 text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Headphones className="w-4 h-4 text-emerald-600" />
           Support
@@ -153,9 +153,9 @@ export const HomeView: React.FC = () => {
               <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
             </div>
             <div>
-              <div className="text-xs text-emerald-700 font-semibold">Server 1 · Accounts</div>
-              <div className="font-display font-bold text-base text-slate-900 mt-0.5">TG Accounts</div>
-              <div className="text-xs text-slate-500 mt-1">Ready-made accounts</div>
+              <div className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">Server 1 · Accounts</div>
+              <div className="font-display font-bold text-base text-slate-900 dark:text-slate-100 mt-0.5">TG Accounts</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">Ready-made accounts</div>
             </div>
           </button>
 
@@ -172,8 +172,8 @@ export const HomeView: React.FC = () => {
             </div>
             <div>
               <div className="text-xs text-cyan-700 font-semibold">Server 2 · Fresh</div>
-              <div className="font-display font-bold text-base text-slate-900 mt-0.5">WhatsApp</div>
-              <div className="text-xs text-slate-500 mt-1">Instant OTP numbers</div>
+              <div className="font-display font-bold text-base text-slate-900 dark:text-slate-100 mt-0.5">WhatsApp</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">Instant OTP numbers</div>
             </div>
           </button>
 
@@ -189,9 +189,9 @@ export const HomeView: React.FC = () => {
               <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-violet-600 group-hover:translate-x-0.5 transition-all" />
             </div>
             <div>
-              <div className="text-xs text-violet-700 font-semibold">Server 3 · 100+ apps</div>
-              <div className="font-display font-bold text-base text-slate-900 mt-0.5">App OTP</div>
-              <div className="text-xs text-slate-500 mt-1">Global app verification</div>
+              <div className="text-xs text-violet-700 dark:text-violet-300 font-semibold">Server 3 · 100+ apps</div>
+              <div className="font-display font-bold text-base text-slate-900 dark:text-slate-100 mt-0.5">App OTP</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">Global app verification</div>
             </div>
           </button>
 
@@ -207,9 +207,9 @@ export const HomeView: React.FC = () => {
               <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all" />
             </div>
             <div>
-              <div className="text-xs text-amber-700 font-semibold">Instant delivery</div>
-              <div className="font-display font-bold text-base text-slate-900 mt-0.5">Digital Shop</div>
-              <div className="text-xs text-slate-500 mt-1">Tools, plans &amp; files</div>
+              <div className="text-xs text-amber-700 dark:text-amber-400 font-semibold">Instant delivery</div>
+              <div className="font-display font-bold text-base text-slate-900 dark:text-slate-100 mt-0.5">Digital Shop</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">Tools, plans &amp; files</div>
             </div>
           </button>
         </div>
@@ -225,8 +225,8 @@ export const HomeView: React.FC = () => {
             <TrendingUp className="w-4 h-4" />
           </span>
           <div className="text-left">
-            <div className="text-sm font-semibold text-slate-900">SMM</div>
-            <div className="hidden sm:block text-xs text-slate-500">Social growth</div>
+            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">SMM</div>
+            <div className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">Social growth</div>
           </div>
         </button>
 
@@ -239,8 +239,8 @@ export const HomeView: React.FC = () => {
             <Gift className="w-4 h-4" />
           </span>
           <div className="text-left">
-            <div className="text-sm font-semibold text-slate-900">Redeem</div>
-            <div className="hidden sm:block text-xs text-slate-500">Gift &amp; promo codes</div>
+            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">Redeem</div>
+            <div className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">Gift &amp; promo codes</div>
           </div>
         </button>
 
@@ -253,32 +253,32 @@ export const HomeView: React.FC = () => {
             <Package className="w-4 h-4" />
           </span>
           <div className="text-left">
-            <div className="text-sm font-semibold text-slate-900">Orders</div>
-            <div className="hidden sm:block text-xs text-slate-500">{userOrders.length} total</div>
+            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">Orders</div>
+            <div className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">{userOrders.length} total</div>
           </div>
         </button>
       </div>
 
       <section>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-display text-lg font-bold text-slate-900">Recent Orders</h2>
+          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">Recent Orders</h2>
           <button
             type="button"
             onClick={() => navigateStore('orders')}
-            className="text-sm font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer"
+            className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 cursor-pointer"
           >
             See all
           </button>
         </div>
 
-        <div className="glass-card rounded-2xl overflow-hidden divide-y divide-slate-200/60">
+        <div className="glass-card rounded-2xl overflow-hidden divide-y divide-slate-200/60 dark:divide-slate-700/75">
           {recentOrders.length === 0 ? (
             <div className="px-6 py-12 text-center">
-              <p className="text-sm text-slate-500">No orders placed yet.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">No orders placed yet.</p>
               <button
                 type="button"
                 onClick={() => navigateStore('store')}
-                className="mt-3 text-sm font-semibold text-emerald-700 hover:underline"
+                className="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
               >
                 Explore store services
               </button>
@@ -295,23 +295,23 @@ export const HomeView: React.FC = () => {
                 className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-white/75 text-left transition-colors cursor-pointer"
               >
                 <div className="min-w-0">
-                  <div className="font-semibold text-sm text-slate-900 truncate">
+                  <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
                     {o.country || o.name || o.kind}
                   </div>
-                  <div className="text-xs text-slate-500 mt-0.5 font-mono truncate">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono truncate">
                     {o.phone || o.id} · {o.date}
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="font-mono font-semibold text-sm text-slate-900 tabular-nums">
+                  <div className="font-mono font-semibold text-sm text-slate-900 dark:text-slate-100 tabular-nums">
                     {formatMoneyCompact(o.price)}
                   </div>
                   <div
                     className={`text-xs font-medium mt-0.5 ${
                       o.status === 'DONE' || o.status === 'DELIVERED'
-                        ? 'text-emerald-700'
+                        ? 'text-emerald-700 dark:text-emerald-400'
                         : o.status === 'CANCELLED'
-                          ? 'text-red-600'
+                          ? 'text-red-600 dark:text-red-400'
                           : 'text-amber-600'
                     }`}
                   >
@@ -422,10 +422,10 @@ export const StoreView: React.FC = () => {
                 <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:scale-[1.06] transition-transform duration-200 ${s.tone}`}>
                   <Icon className="w-6 h-6" />
                 </div>
-                <h2 className="font-display font-bold text-lg text-slate-900">{s.title}</h2>
-                <p className="text-sm text-slate-600 mt-2 leading-relaxed">{s.desc}</p>
+                <h2 className="font-display font-bold text-lg text-slate-900 dark:text-slate-100">{s.title}</h2>
+                <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">{s.desc}</p>
               </div>
-              <div className="mt-5 pt-4 border-t border-slate-200/60 flex items-center justify-between text-xs font-medium text-slate-500">
+              <div className="mt-5 pt-4 border-t border-slate-200/60 dark:border-slate-700/75 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span>{s.meta}</span>
                 <ArrowRight className="w-4 h-4 text-teal-600 group-hover:translate-x-0.5 transition-transform" />
               </div>
@@ -555,8 +555,8 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
     <div className="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-display font-bold text-sm text-slate-900">TG Account Filters</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h2 className="font-display font-bold text-sm text-slate-900 dark:text-slate-100">TG Account Filters</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Filter accounts by spam status, origin, Telegram Premium, email &amp; price order
           </p>
         </div>
@@ -564,14 +564,14 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
           <button
             type="button"
             onClick={onReset}
-            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 whitespace-nowrap shrink-0 transition-colors"
+            className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200 text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0 transition-colors"
           >
             Reset
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500"
+            className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700/85 flex items-center justify-center text-slate-500 dark:text-slate-400"
             aria-label="Close filters"
           >
             <X className="w-4 h-4" />
@@ -579,9 +579,9 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
         </div>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-4 pt-1 border-t border-slate-100">
+      <div className="grid md:grid-cols-3 gap-4 pt-1 border-t border-slate-100 dark:border-slate-800/80">
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-slate-700">Spam</div>
+          <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">Spam</div>
           <div className="flex flex-wrap gap-1.5">
             {spamOptions.map((opt) => {
               const active = filters.spam === opt.value;
@@ -593,7 +593,7 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
                   className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                     active
                       ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      : 'bg-slate-100 dark:bg-slate-800/85 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
                   }`}
                 >
                   {opt.label}
@@ -604,7 +604,7 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
         </div>
 
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-slate-700">Origin</div>
+          <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">Origin</div>
           <div className="flex flex-wrap gap-1.5">
             {originOptions.map((opt) => {
               const active = filters.origin === opt.value;
@@ -616,7 +616,7 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
                   className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                     active
                       ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      : 'bg-slate-100 dark:bg-slate-800/85 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
                   }`}
                 >
                   {opt.label}
@@ -627,7 +627,7 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
         </div>
 
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-slate-700">Premium</div>
+          <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">Premium</div>
           <div className="flex flex-wrap gap-1.5">
             {premiumOptions.map((opt) => {
               const active = filters.premium === opt.value;
@@ -639,7 +639,7 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
                   className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                     active
                       ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      : 'bg-slate-100 dark:bg-slate-800/85 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
                   }`}
                 >
                   {opt.label}
@@ -650,9 +650,9 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
         </div>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
+      <div className="grid md:grid-cols-2 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800/80">
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-slate-700">Email</div>
+          <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">Email</div>
           <div className="flex flex-wrap gap-1.5">
             {emailOptions.map((opt) => {
               const active = filters.email === opt.value;
@@ -664,7 +664,7 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
                   className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                     active
                       ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      : 'bg-slate-100 dark:bg-slate-800/85 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
                   }`}
                 >
                   {opt.label}
@@ -675,7 +675,7 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
         </div>
 
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-slate-700">Price Sort</div>
+          <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">Price Sort</div>
           <div className="flex flex-wrap gap-1.5">
             {sortOptions.map((opt) => {
               const active = filters.sort === opt.value;
@@ -687,7 +687,7 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
                   className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                     active
                       ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      : 'bg-slate-100 dark:bg-slate-800/85 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
                   }`}
                 >
                   {opt.label}
@@ -699,7 +699,7 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
       </div>
 
       {onApplyToCountries && (
-        <div className="pt-2 border-t border-slate-100 flex justify-end">
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex justify-end">
           <button
             type="button"
             onClick={onApplyToCountries}
@@ -1243,7 +1243,7 @@ export const CountriesView: React.FC = () => {
           sort: prev.sort === 'high' ? 'low' : 'high',
         }))
       }
-      className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+      className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 text-xs font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
     >
       <ArrowUpDown className="w-3.5 h-3.5 text-emerald-600" />
       <span>{serverFilters.sort === 'high' ? 'Price: High → Low' : 'Price: Low → High'}</span>
@@ -1256,8 +1256,8 @@ export const CountriesView: React.FC = () => {
       onClick={() => setShowFilters((v) => !v)}
       className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
         showFilters || activeFilterCount > 0
-          ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
-          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+          ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/45 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100'
+          : 'bg-white dark:bg-slate-900/85 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/85'
       }`}
     >
       <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -1288,7 +1288,7 @@ export const CountriesView: React.FC = () => {
         desc: 'Browse every live Telegram account in stock across all origins, types, and countries.',
         meta: 'Every Live Account',
         icon: Layers,
-        tone: 'bg-slate-100 text-slate-800',
+        tone: 'bg-slate-100 dark:bg-slate-800/85 text-slate-800 dark:text-slate-200',
       },
       {
         id: 'pushing',
@@ -1296,7 +1296,7 @@ export const CountriesView: React.FC = () => {
         desc: 'Pushing accounts only — shows all live pushing Telegram accounts currently available.',
         meta: 'Pushing Only',
         icon: Send,
-        tone: 'bg-emerald-50 text-emerald-700',
+        tone: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
       },
       {
         id: 'premium',
@@ -1304,7 +1304,7 @@ export const CountriesView: React.FC = () => {
         desc: 'Premium accounts only — shows all Telegram accounts with an active Premium subscription.',
         meta: 'Premium Only',
         icon: Crown,
-        tone: 'bg-amber-50 text-amber-700',
+        tone: 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400',
       },
       {
         id: 'autoreg',
@@ -1312,7 +1312,7 @@ export const CountriesView: React.FC = () => {
         desc: 'Autoreg accounts only — shows all verified auto-registered Telegram accounts in stock.',
         meta: 'Autoreg Only',
         icon: Zap,
-        tone: 'bg-indigo-50 text-indigo-700',
+        tone: 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300',
       },
     ];
 
@@ -1323,14 +1323,14 @@ export const CountriesView: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateStore('store')}
-              className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center shrink-0 transition-colors"
+              className="w-11 h-11 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 flex items-center justify-center shrink-0 transition-colors"
               aria-label="Back to store"
             >
-              <ArrowLeft className="w-5 h-5 text-slate-700" />
+              <ArrowLeft className="w-5 h-5 text-slate-700 dark:text-slate-300" />
             </button>
             <div>
-              <h1 className="font-display text-2xl font-bold text-slate-900">TG Accounts</h1>
-              <p className="text-sm text-slate-500">
+              <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-slate-100">TG Accounts</h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
                 Choose a category filter to browse all live accounts in stock
               </p>
             </div>
@@ -1370,10 +1370,10 @@ export const CountriesView: React.FC = () => {
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${cat.tone}`}>
                     <Icon className="w-6 h-6" />
                   </div>
-                  <h2 className="font-display font-bold text-lg text-slate-900">{cat.title}</h2>
-                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">{cat.desc}</p>
+                  <h2 className="font-display font-bold text-lg text-slate-900 dark:text-slate-100">{cat.title}</h2>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">{cat.desc}</p>
                 </div>
-                <div className="mt-5 pt-4 border-t border-slate-200/60 flex items-center justify-between text-xs font-medium text-slate-500">
+                <div className="mt-5 pt-4 border-t border-slate-200/60 dark:border-slate-700/75 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                   <span>{cat.meta}</span>
                   <ArrowRight className="w-4 h-4 text-emerald-600 group-hover:translate-x-0.5 transition-transform" />
                 </div>
@@ -1394,14 +1394,14 @@ export const CountriesView: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateStore('store')}
-              className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center shrink-0 transition-colors"
+              className="w-11 h-11 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 flex items-center justify-center shrink-0 transition-colors"
               aria-label="Back to store"
             >
-              <ArrowLeft className="w-5 h-5 text-slate-700" />
+              <ArrowLeft className="w-5 h-5 text-slate-700 dark:text-slate-300" />
             </button>
             <div>
-              <h1 className="font-display text-2xl font-bold text-slate-900">All App OTP</h1>
-              <p className="text-sm text-slate-500">Step 1 · Choose an app to see available countries</p>
+              <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-slate-100">All App OTP</h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Step 1 · Choose an app to see available countries</p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -1409,7 +1409,7 @@ export const CountriesView: React.FC = () => {
               type="button"
               onClick={() => void loadApps()}
               disabled={appsLoading}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 text-xs font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${appsLoading ? 'animate-spin' : ''}`} />
               Refresh
@@ -1424,27 +1424,27 @@ export const CountriesView: React.FC = () => {
             value={appQuery}
             onChange={(e) => setAppQuery(e.target.value)}
             placeholder="Search app name (Telegram, Instagram, Gmail...)"
-            className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none"
+            className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 text-sm focus:border-emerald-600 focus:outline-none"
           />
         </div>
 
         {appsLoading ? (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div key={n} className="bg-white rounded-2xl border border-slate-200 p-4 h-[74px] animate-pulse" />
+              <div key={n} className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 h-[74px] animate-pulse" />
             ))}
           </div>
         ) : appsError ? (
-          <div className="bg-white rounded-2xl border border-red-200 p-6 text-center space-y-2">
-            <div className="font-semibold text-sm text-red-700">Service Temporarily Unavailable</div>
-            <p className="text-sm text-slate-600">{appsError}</p>
+          <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-red-200 dark:border-red-500/35 p-6 text-center space-y-2">
+            <div className="font-semibold text-sm text-red-700 dark:text-red-400">Service Temporarily Unavailable</div>
+            <p className="text-sm text-slate-600 dark:text-slate-300">{appsError}</p>
           </div>
         ) : !appsConfigured || filteredApps.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 py-14 px-6 text-center space-y-2">
-            <div className="font-semibold text-sm text-slate-900">
+          <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 py-14 px-6 text-center space-y-2">
+            <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">
               {!appsConfigured ? 'App OTP service is updating' : 'No apps matched'}
             </div>
-            <p className="text-sm text-slate-500 max-w-md mx-auto">
+            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
               {!appsConfigured
                 ? 'This service is temporarily updating stock. Please check back shortly or contact support.'
                 : `No apps matched "${appQuery || 'your search'}".`}
@@ -1455,8 +1455,8 @@ export const CountriesView: React.FC = () => {
             {!appQuery.trim() && popularApps.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-display font-bold text-sm text-slate-800">Popular Apps</h2>
-                  <span className="text-xs text-slate-500">Quick pick</span>
+                  <h2 className="font-display font-bold text-sm text-slate-800 dark:text-slate-200">Popular Apps</h2>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Quick pick</span>
                 </div>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                   {popularApps.map((app) => (
@@ -1469,22 +1469,22 @@ export const CountriesView: React.FC = () => {
                         setQuery('');
                         setAppOtpStage('countries');
                       }}
-                      className="bg-white rounded-2xl border border-indigo-200/80 hover:border-emerald-400 p-4 text-left flex items-center justify-between gap-3 transition-all active:scale-[0.98]"
+                      className="bg-white dark:bg-slate-900/85 rounded-2xl border border-indigo-200/80 hover:border-emerald-400 p-4 text-left flex items-center justify-between gap-3 transition-all active:scale-[0.98]"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 font-display font-bold text-sm flex items-center justify-center shrink-0 uppercase">
+                        <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-display font-bold text-sm flex items-center justify-center shrink-0 uppercase">
                           {app.name.slice(0, 2)}
                         </div>
                         <div className="min-w-0">
-                          <div className="font-semibold text-sm text-slate-900 truncate">{app.name}</div>
-                          <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                          <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">{app.name}</div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                             {app.stock > 0 ? `${app.stock.toLocaleString()} available` : 'Select to check countries'}
                           </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {app.minPrice !== null && (
-                          <span className="font-mono font-bold text-sm text-emerald-700 tabular-nums">
+                          <span className="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-400 tabular-nums">
                             from {formatMoneyCompact(app.minPrice)}
                           </span>
                         )}
@@ -1499,8 +1499,8 @@ export const CountriesView: React.FC = () => {
             <div className="space-y-3">
               {!appQuery.trim() && popularApps.length > 0 && (
                 <div className="flex items-center justify-between">
-                  <h2 className="font-display font-bold text-sm text-slate-800">All Apps</h2>
-                  <span className="text-xs text-slate-500 tabular-nums">{filteredApps.length} services</span>
+                  <h2 className="font-display font-bold text-sm text-slate-800 dark:text-slate-200">All Apps</h2>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">{filteredApps.length} services</span>
                 </div>
               )}
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -1514,22 +1514,22 @@ export const CountriesView: React.FC = () => {
                       setQuery('');
                       setAppOtpStage('countries');
                     }}
-                    className="bg-white rounded-2xl border border-slate-200 hover:border-emerald-400 p-4 text-left flex items-center justify-between gap-3 transition-all active:scale-[0.98]"
+                    className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 hover:border-emerald-400 p-4 text-left flex items-center justify-between gap-3 transition-all active:scale-[0.98]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 font-display font-bold text-sm flex items-center justify-center shrink-0 uppercase">
+                      <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-display font-bold text-sm flex items-center justify-center shrink-0 uppercase">
                         {app.name.slice(0, 2)}
                       </div>
                       <div className="min-w-0">
-                        <div className="font-semibold text-sm text-slate-900 truncate">{app.name}</div>
-                        <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                        <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">{app.name}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                           {app.stock > 0 ? `${app.stock.toLocaleString()} available` : 'Select to check countries'}
                         </div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {app.minPrice !== null && (
-                        <span className="font-mono font-bold text-sm text-emerald-700 tabular-nums">
+                        <span className="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-400 tabular-nums">
                           from {formatMoneyCompact(app.minPrice)}
                         </span>
                       )}
@@ -1567,10 +1567,10 @@ export const CountriesView: React.FC = () => {
                 setAutoLoadingAll(false);
                 setTgStage('categories');
               }}
-              className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center shrink-0 transition-colors"
+              className="w-11 h-11 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 flex items-center justify-center shrink-0 transition-colors"
               aria-label="Back to categories"
             >
-              <ArrowLeft className="w-5 h-5 text-slate-700" />
+              <ArrowLeft className="w-5 h-5 text-slate-700 dark:text-slate-300" />
             </button>
             <div className="flex items-center gap-3 min-w-0">
               {selectedCountry ? (
@@ -1580,15 +1580,15 @@ export const CountriesView: React.FC = () => {
                   name={selectedCountry.name}
                 />
               ) : (
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <Globe className="w-5 h-5" />
                 </div>
               )}
               <div className="min-w-0">
-                <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900 truncate">
+                <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 truncate">
                   {selectedCountry ? `${tgTitle} · ${selectedCountry.name}` : tgTitle}
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-500 truncate">
+                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
                   {countSubtitle} · {formatFilterSummary(serverFilters)}
                 </p>
               </div>
@@ -1605,7 +1605,7 @@ export const CountriesView: React.FC = () => {
                 setAutoLoadingAll(false);
                 setTgStage('countries');
               }}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <Globe className="w-3.5 h-3.5" />
               By Country
@@ -1614,7 +1614,7 @@ export const CountriesView: React.FC = () => {
               type="button"
               onClick={() => void loadAccountsInitial()}
               disabled={accountsLoading}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 text-xs font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${accountsLoading ? 'animate-spin' : ''}`} />
               Refresh
@@ -1623,7 +1623,7 @@ export const CountriesView: React.FC = () => {
         </div>
 
         {/* Category Quick-Switch Filter Bar */}
-        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-200/65 max-w-full overflow-x-auto no-scrollbar">
+        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-200/65 dark:bg-slate-700/65 max-w-full overflow-x-auto no-scrollbar">
           {categoryQuickTabs.map((tab) => {
             const active = activeCat === tab.id;
             return (
@@ -1633,8 +1633,8 @@ export const CountriesView: React.FC = () => {
                 onClick={() => switchCategoryInPlace(tab.id, true)}
                 className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   active
-                    ? 'bg-white text-emerald-800 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900/85 text-emerald-800 dark:text-emerald-300 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -1660,7 +1660,7 @@ export const CountriesView: React.FC = () => {
               value={accountQuery}
               onChange={(e) => setAccountQuery(e.target.value)}
               placeholder="Search loaded accounts by country, ID, origin, spam, DC..."
-              className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none"
+              className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 text-sm focus:border-emerald-600 focus:outline-none"
             />
           </div>
 
@@ -1669,7 +1669,7 @@ export const CountriesView: React.FC = () => {
             <button
               type="button"
               onClick={() => setCountryPickerOpen((v) => !v)}
-              className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-emerald-400 text-sm font-medium text-slate-800 flex items-center justify-between gap-2 transition-colors"
+              className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:border-emerald-400 text-sm font-medium text-slate-800 dark:text-slate-200 flex items-center justify-between gap-2 transition-colors"
             >
               <span className="inline-flex items-center gap-2 min-w-0 truncate">
                 {selectedCountry ? (
@@ -1706,7 +1706,7 @@ export const CountriesView: React.FC = () => {
                         setCountryPickerOpen(false);
                       }
                     }}
-                    className="p-0.5 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-700"
+                    className="p-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-700/85 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                     aria-label="Clear country filter"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1717,8 +1717,8 @@ export const CountriesView: React.FC = () => {
             </button>
 
             {countryPickerOpen && (
-              <div className="absolute right-0 sm:left-0 mt-2 w-full sm:w-72 bg-white rounded-2xl border border-slate-200 shadow-lg z-30 overflow-hidden">
-                <div className="p-2.5 border-b border-slate-100">
+              <div className="absolute right-0 sm:left-0 mt-2 w-full sm:w-72 bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-lg z-30 overflow-hidden">
+                <div className="p-2.5 border-b border-slate-100 dark:border-slate-800/80">
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
@@ -1726,7 +1726,7 @@ export const CountriesView: React.FC = () => {
                       value={countryPickerQuery}
                       onChange={(e) => setCountryPickerQuery(e.target.value)}
                       placeholder="Filter country (India, USA, Russia...)"
-                      className="w-full pl-8 pr-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs focus:border-emerald-600 focus:outline-none"
+                      className="w-full pl-8 pr-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/75 border border-slate-200 dark:border-slate-700/80 text-xs focus:border-emerald-600 focus:outline-none"
                       autoFocus
                     />
                   </div>
@@ -1740,7 +1740,7 @@ export const CountriesView: React.FC = () => {
                       setCountryPickerQuery('');
                     }}
                     className={`w-full px-3.5 py-2.5 text-left text-xs font-semibold flex items-center justify-between gap-2 hover:bg-emerald-50/60 transition-colors ${
-                      !selectedCountry ? 'bg-emerald-50 text-emerald-800' : 'text-slate-700'
+                      !selectedCountry ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2">
@@ -1770,8 +1770,8 @@ export const CountriesView: React.FC = () => {
                           setCountryPickerOpen(false);
                           setCountryPickerQuery('');
                         }}
-                        className={`w-full px-3.5 py-2.5 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 transition-colors ${
-                          isSelected ? 'bg-emerald-50 text-emerald-800 font-semibold' : 'text-slate-700'
+                        className={`w-full px-3.5 py-2.5 text-left text-xs flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors ${
+                          isSelected ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-semibold' : 'text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         <span className="inline-flex items-center gap-2 min-w-0 truncate">
@@ -1795,7 +1795,7 @@ export const CountriesView: React.FC = () => {
               onClick={() => void startLoadAllAccounts()}
               className={`min-h-[46px] px-4 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                 autoLoadingAll
-                  ? 'bg-red-50 border border-red-200 text-red-700 hover:bg-red-100'
+                  ? 'bg-red-50 dark:bg-red-500/15 border border-red-200 dark:border-red-500/35 text-red-700 dark:text-red-400 hover:bg-red-100'
                   : 'bg-emerald-600 hover:bg-emerald-700 text-white'
               }`}
             >
@@ -1817,13 +1817,13 @@ export const CountriesView: React.FC = () => {
         {accountsLoading ? (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div key={n} className="bg-white rounded-2xl border border-slate-200 p-5 h-[196px] animate-pulse" />
+              <div key={n} className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 h-[196px] animate-pulse" />
             ))}
           </div>
         ) : accountsError && tgAccounts.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-red-200 p-6 text-center space-y-2">
-            <div className="font-semibold text-sm text-red-700">Service Temporarily Unavailable</div>
-            <p className="text-sm text-slate-600">{accountsError}</p>
+          <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-red-200 dark:border-red-500/35 p-6 text-center space-y-2">
+            <div className="font-semibold text-sm text-red-700 dark:text-red-400">Service Temporarily Unavailable</div>
+            <p className="text-sm text-slate-600 dark:text-slate-300">{accountsError}</p>
             <button
               type="button"
               onClick={() => void loadAccountsInitial()}
@@ -1833,9 +1833,9 @@ export const CountriesView: React.FC = () => {
             </button>
           </div>
         ) : !accountsConfigured || filteredTgAccounts.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 py-14 px-6 text-center space-y-3">
-            <div className="font-semibold text-sm text-slate-900">No matching accounts found</div>
-            <p className="text-sm text-slate-500 max-w-md mx-auto">
+          <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 py-14 px-6 text-center space-y-3">
+            <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">No matching accounts found</div>
+            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
               {selectedCountry
                 ? `No ${TG_CATEGORY_META[activeCat].shortLabel.toLowerCase()} accounts in ${selectedCountry.name} matched your active filters.`
                 : `No ${TG_CATEGORY_META[activeCat].shortLabel.toLowerCase()} accounts matched your active filters right now.`}
@@ -1854,7 +1854,7 @@ export const CountriesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={resetServerFilters}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-xs font-semibold"
                 >
                   Reset Filters
                 </button>
@@ -1863,7 +1863,7 @@ export const CountriesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => switchCategoryInPlace('all', false)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200 text-slate-700 dark:text-slate-300 text-xs font-semibold"
                 >
                   Browse All Accounts
                 </button>
@@ -1876,11 +1876,11 @@ export const CountriesView: React.FC = () => {
               {filteredTgAccounts.map((acct) => {
                 const spamTone =
                   acct.spamStatus === 'Spam Free'
-                    ? 'text-emerald-700'
+                    ? 'text-emerald-700 dark:text-emerald-400'
                     : acct.spamStatus === 'Spam Blocked'
-                      ? 'text-red-600'
+                      ? 'text-red-600 dark:text-red-400'
                       : acct.spamStatus === 'Not Checked'
-                        ? 'text-slate-600'
+                        ? 'text-slate-600 dark:text-slate-300'
                         : 'text-amber-600';
                 const detailBits: string[] = [];
                 if (acct.dcId) detailBits.push(acct.dcId);
@@ -1897,7 +1897,7 @@ export const CountriesView: React.FC = () => {
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 space-y-1.5">
-                          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
                             <CountryFlag
                               iso={acct.countryIso}
                               flag={acct.flag}
@@ -1906,19 +1906,19 @@ export const CountriesView: React.FC = () => {
                             />
                             <span className="truncate">{acct.countryName}</span>
                           </div>
-                          <div className="font-display font-bold text-sm text-slate-900 line-clamp-2 leading-snug">
+                          <div className="font-display font-bold text-sm text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
                             {acct.title}
                           </div>
                         </div>
-                        <div className="font-mono font-bold text-base text-emerald-700 tabular-nums shrink-0">
+                        <div className="font-mono font-bold text-base text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">
                           {formatMoneyCompact(acct.price)}
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-x-3 gap-y-2 pt-3 border-t border-slate-100 text-xs">
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-2 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-xs">
                         <div>
                           <div className="text-slate-400">Origin</div>
-                          <div className="font-semibold text-slate-800 mt-0.5 truncate">{acct.origin}</div>
+                          <div className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5 truncate">{acct.origin}</div>
                         </div>
                         <div>
                           <div className="text-slate-400">Spam Status</div>
@@ -1928,7 +1928,7 @@ export const CountriesView: React.FC = () => {
                           <div className="text-slate-400">Premium</div>
                           <div
                             className={`font-semibold mt-0.5 truncate ${
-                              acct.isPremium ? 'text-amber-600' : 'text-slate-700'
+                              acct.isPremium ? 'text-amber-600' : 'text-slate-700 dark:text-slate-300'
                             }`}
                           >
                             {acct.isPremium ? 'Yes' : 'No'}
@@ -1938,18 +1938,18 @@ export const CountriesView: React.FC = () => {
                           <div className="text-slate-400">
                             {acct.isPremium ? 'Premium Ends' : '2FA Password'}
                           </div>
-                          <div className="font-semibold text-slate-800 mt-0.5 truncate tabular-nums">
+                          <div className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5 truncate tabular-nums">
                             {acct.isPremium ? acct.premiumEndsAt || 'Active' : acct.twofa}
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 text-xs font-medium text-slate-500">
+                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                       <span className="truncate">
                         {detailBits.length > 0 ? detailBits.join(' · ') : `2FA: ${acct.twofa}`}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold whitespace-nowrap shrink-0">
+                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold whitespace-nowrap shrink-0">
                         View Details
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
@@ -1960,7 +1960,7 @@ export const CountriesView: React.FC = () => {
             </div>
 
             {accountsError && (
-              <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-800 flex items-center justify-between gap-3">
+              <div className="rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/35 px-4 py-3 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-3">
                 <span>{accountsError}</span>
                 <button
                   type="button"
@@ -1968,7 +1968,7 @@ export const CountriesView: React.FC = () => {
                     setAccountsError('');
                     void loadMoreAccounts();
                   }}
-                  className="font-semibold text-amber-900 underline shrink-0"
+                  className="font-semibold text-amber-900 dark:text-amber-200 underline shrink-0"
                 >
                   Retry Page
                 </button>
@@ -1979,11 +1979,11 @@ export const CountriesView: React.FC = () => {
             <div ref={loadMoreSentinelRef} className="h-1" />
 
             <div className="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs text-slate-600 tabular-nums">
-                Loaded <span className="font-semibold text-slate-900">{loadedCount.toLocaleString()}</span>
+              <div className="text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                Loaded <span className="font-semibold text-slate-900 dark:text-slate-100">{loadedCount.toLocaleString()}</span>
                 {totalApiItems !== null && totalApiItems >= loadedCount ? (
                   <>
-                    {' '}of <span className="font-semibold text-slate-900">{totalApiItems.toLocaleString()}</span>
+                    {' '}of <span className="font-semibold text-slate-900 dark:text-slate-100">{totalApiItems.toLocaleString()}</span>
                   </>
                 ) : null}{' '}
                 accounts · Page {accountsPage}
@@ -1996,7 +1996,7 @@ export const CountriesView: React.FC = () => {
                     type="button"
                     onClick={() => void loadMoreAccounts()}
                     disabled={loadingMore || autoLoadingAll}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60 transition-colors"
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-500/35 text-emerald-800 dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-60 transition-colors"
                   >
                     {loadingMore ? (
                       <>
@@ -2017,7 +2017,7 @@ export const CountriesView: React.FC = () => {
                     onClick={() => void startLoadAllAccounts()}
                     className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                       autoLoadingAll
-                        ? 'bg-red-50 border border-red-200 text-red-700 hover:bg-red-100'
+                        ? 'bg-red-50 dark:bg-red-500/15 border border-red-200 dark:border-red-500/35 text-red-700 dark:text-red-400 hover:bg-red-100'
                         : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                     }`}
                   >
@@ -2054,7 +2054,7 @@ export const CountriesView: React.FC = () => {
                 navigateStore('store');
               }
             }}
-            className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center shrink-0 transition-colors"
+            className="w-11 h-11 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 flex items-center justify-center shrink-0 transition-colors"
             aria-label={
               currentServer === 1
                 ? 'Back to accounts'
@@ -2063,11 +2063,11 @@ export const CountriesView: React.FC = () => {
                   : 'Back to store'
             }
           >
-            <ArrowLeft className="w-5 h-5 text-slate-700" />
+            <ArrowLeft className="w-5 h-5 text-slate-700 dark:text-slate-300" />
           </button>
           <div>
-            <h1 className="font-display text-2xl font-bold text-slate-900">{titles[currentServer]}</h1>
-            <p className="text-sm text-slate-500">
+            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-slate-100">{titles[currentServer]}</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               {currentServer === 1
                 ? `${formatFilterSummary(serverFilters)} · Browse by country`
                 : currentServer === 3
@@ -2096,7 +2096,7 @@ export const CountriesView: React.FC = () => {
             <button
               type="button"
               onClick={() => setAppOtpStage('apps')}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 text-xs font-semibold whitespace-nowrap shrink-0"
             >
               Change App
             </button>
@@ -2105,7 +2105,7 @@ export const CountriesView: React.FC = () => {
             type="button"
             onClick={() => void loadCountries()}
             disabled={loading}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 text-xs font-semibold text-slate-700 dark:text-slate-300 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -2114,7 +2114,7 @@ export const CountriesView: React.FC = () => {
       </div>
 
       {currentServer === 1 && (
-        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-200/65 max-w-full overflow-x-auto no-scrollbar">
+        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-200/65 dark:bg-slate-700/65 max-w-full overflow-x-auto no-scrollbar">
           {categoryQuickTabs.map((tab) => {
             const active = (selectedTgCategory || 'all') === tab.id;
             return (
@@ -2124,8 +2124,8 @@ export const CountriesView: React.FC = () => {
                 onClick={() => switchCategoryInPlace(tab.id, false)}
                 className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   active
-                    ? 'bg-white text-emerald-800 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900/85 text-emerald-800 dark:text-emerald-300 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -2152,7 +2152,7 @@ export const CountriesView: React.FC = () => {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search any country (India, USA, Russia, UK...)"
-          className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl glass-input border border-white/80 ring-1 ring-slate-200/70 text-sm focus:border-emerald-600 focus:outline-none"
+          className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl glass-input border border-white/80 dark:border-slate-700/75 ring-1 ring-slate-200/70 text-sm focus:border-emerald-600 focus:outline-none"
         />
       </div>
 
@@ -2163,16 +2163,16 @@ export const CountriesView: React.FC = () => {
           ))}
         </div>
       ) : errorMsg ? (
-        <div className="glass-card rounded-2xl border-red-200 p-6 text-center space-y-2">
-          <div className="font-semibold text-sm text-red-700">Service Temporarily Unavailable</div>
-          <p className="text-sm text-slate-600">{errorMsg}</p>
+        <div className="glass-card rounded-2xl border-red-200 dark:border-red-500/35 p-6 text-center space-y-2">
+          <div className="font-semibold text-sm text-red-700 dark:text-red-400">Service Temporarily Unavailable</div>
+          <p className="text-sm text-slate-600 dark:text-slate-300">{errorMsg}</p>
         </div>
       ) : !configured || (filtered.length === 0 && extraWorldCountries.length === 0) ? (
         <div className="glass-card rounded-2xl py-14 px-6 text-center space-y-2">
-          <div className="font-semibold text-sm text-slate-900">
+          <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">
             {!configured ? `Server ${currentServer} is updating stock` : 'No countries available'}
           </div>
-          <p className="text-sm text-slate-500 max-w-md mx-auto">
+          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             {!configured
               ? 'This service is temporarily updating stock. Please check back shortly or contact support.'
               : `No countries matched "${query || (currentServer === 1 ? formatFilterSummary(serverFilters) : 'your search')}".`}
@@ -2183,10 +2183,10 @@ export const CountriesView: React.FC = () => {
           {filtered.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display font-bold text-sm text-slate-800">
+                <h2 className="font-display font-bold text-sm text-slate-800 dark:text-slate-200">
                   {currentServer === 1 ? 'Live Stock Countries' : 'All Available Countries'}
                 </h2>
-                <span className="text-xs font-medium text-emerald-700 tabular-nums">
+                <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
                   {filtered.length.toLocaleString()} {filtered.length === 1 ? 'country' : 'countries'}
                 </span>
               </div>
@@ -2211,13 +2211,13 @@ export const CountriesView: React.FC = () => {
                     <div className="flex items-center gap-3.5 min-w-0">
                       <CountryFlag iso={c.iso} flag={c.flag} name={c.name} />
                       <div className="min-w-0">
-                        <div className="font-semibold text-sm text-slate-900 truncate">{c.name}</div>
-                        <div className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                        <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">{c.name}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                           {c.stock.toLocaleString()} available
                         </div>
                       </div>
                     </div>
-                    <div className="font-mono font-bold text-base text-emerald-700 tabular-nums shrink-0">
+                    <div className="font-mono font-bold text-base text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">
                       {currentServer === 1 ? `from ${formatMoneyCompact(c.price)}` : formatMoneyCompact(c.price)}
                     </div>
                   </button>
@@ -2230,14 +2230,14 @@ export const CountriesView: React.FC = () => {
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-display font-bold text-sm text-slate-800">
+                  <h2 className="font-display font-bold text-sm text-slate-800 dark:text-slate-200">
                     All Other Countries · Live Lookup
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Tap any country below to browse its available accounts
                   </p>
                 </div>
-                <span className="text-xs font-medium text-slate-500 tabular-nums shrink-0">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
                   {extraWorldCountries.length} more
                 </span>
               </div>
@@ -2266,8 +2266,8 @@ export const CountriesView: React.FC = () => {
                     <div className="flex items-center gap-3 min-w-0">
                       <CountryFlag iso={wc.iso} flag={wc.flag} name={wc.name} size="sm" />
                       <div className="min-w-0">
-                        <div className="font-semibold text-sm text-slate-900 truncate">{wc.name}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">Check live stock</div>
+                        <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">{wc.name}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Check live stock</div>
                       </div>
                     </div>
                     <ArrowRight className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -2306,8 +2306,8 @@ export const BuyConfirmView: React.FC = () => {
 
   if (!selectedCountry) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
-        <p className="text-sm text-slate-500">No country selected.</p>
+      <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 text-center">
+        <p className="text-sm text-slate-500 dark:text-slate-400">No country selected.</p>
         <button
           type="button"
           onClick={() => navigateStore('countries')}
@@ -2366,23 +2366,23 @@ export const BuyConfirmView: React.FC = () => {
       value: effectiveAccount.spamStatus,
       tone:
         effectiveAccount.spamStatus === 'Spam Free'
-          ? 'text-emerald-700'
+          ? 'text-emerald-700 dark:text-emerald-400'
           : effectiveAccount.spamStatus === 'Spam Blocked'
-            ? 'text-red-600'
+            ? 'text-red-600 dark:text-red-400'
             : effectiveAccount.spamStatus === 'Not Checked'
-              ? 'text-slate-600'
+              ? 'text-slate-600 dark:text-slate-300'
               : 'text-amber-600',
     });
     accountSpecRows.push({
       label: 'Telegram Premium',
       value: effectiveAccount.isPremium ? 'Yes' : 'No',
-      tone: effectiveAccount.isPremium ? 'text-amber-600' : 'text-slate-900',
+      tone: effectiveAccount.isPremium ? 'text-amber-600' : 'text-slate-900 dark:text-slate-100',
     });
     if (effectiveAccount.isPremium) {
       accountSpecRows.push({
         label: 'Premium Ends Date',
         value: effectiveAccount.premiumEndsAt || 'Active',
-        tone: 'text-amber-700',
+        tone: 'text-amber-700 dark:text-amber-400',
       });
     }
     accountSpecRows.push({ label: '2FA Password', value: effectiveAccount.twofa || 'None' });
@@ -2463,31 +2463,31 @@ export const BuyConfirmView: React.FC = () => {
         <button
           type="button"
           onClick={() => navigateStore('countries')}
-          className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center shrink-0"
+          className="w-11 h-11 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 flex items-center justify-center shrink-0"
           aria-label={effectiveAccount ? 'Back to accounts' : 'Back to countries'}
         >
-          <ArrowLeft className="w-5 h-5 text-slate-700" />
+          <ArrowLeft className="w-5 h-5 text-slate-700 dark:text-slate-300" />
         </button>
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">
+          <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-slate-100">
             {effectiveAccount ? 'Account Details & Purchase' : 'Confirm Purchase'}
           </h1>
           {effectiveAccount && (
-            <p className="text-xs text-slate-500 truncate max-w-sm">{effectiveAccount.title}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-sm">{effectiveAccount.title}</p>
           )}
         </div>
       </div>
 
       {effectiveAccount && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+        <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3.5">
             <div className="min-w-0">
-              <h2 className="font-display font-bold text-base text-slate-900">
+              <h2 className="font-display font-bold text-base text-slate-900 dark:text-slate-100">
                 Telegram Account Specifications
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5 truncate">{effectiveAccount.title}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">{effectiveAccount.title}</p>
             </div>
-            <span className="font-mono font-bold text-lg text-emerald-700 tabular-nums shrink-0">
+            <span className="font-mono font-bold text-lg text-emerald-700 dark:text-emerald-400 tabular-nums shrink-0">
               {formatMoneyCompact(effectiveAccount.price)}
             </span>
           </div>
@@ -2496,10 +2496,10 @@ export const BuyConfirmView: React.FC = () => {
             {accountSpecRows.map((row) => (
               <div
                 key={row.label}
-                className="rounded-xl bg-slate-50 border border-slate-100 px-3.5 py-2.5 flex items-center justify-between gap-3"
+                className="rounded-xl bg-slate-50 dark:bg-slate-800/75 border border-slate-100 dark:border-slate-800/80 px-3.5 py-2.5 flex items-center justify-between gap-3"
               >
-                <span className="text-xs text-slate-500">{row.label}</span>
-                <span className={`text-xs font-semibold tabular-nums text-right ${row.tone || 'text-slate-900'}`}>
+                <span className="text-xs text-slate-500 dark:text-slate-400">{row.label}</span>
+                <span className={`text-xs font-semibold tabular-nums text-right ${row.tone || 'text-slate-900 dark:text-slate-100'}`}>
                   {row.value}
                 </span>
               </div>
@@ -2508,48 +2508,48 @@ export const BuyConfirmView: React.FC = () => {
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+      <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-6 space-y-4">
         <div className="flex justify-between items-center text-sm py-1">
-          <span className="text-slate-500">Service</span>
-          <span className="font-semibold text-slate-900">{serviceName}</span>
+          <span className="text-slate-500 dark:text-slate-400">Service</span>
+          <span className="font-semibold text-slate-900 dark:text-slate-100">{serviceName}</span>
         </div>
         {currentServer === 1 && countActiveFilters(serverFilters) > 0 && (
-          <div className="flex justify-between items-center text-sm py-1 border-t border-slate-100 pt-3">
-            <span className="text-slate-500">Filters</span>
-            <span className="font-medium text-slate-700 text-right">{formatFilterSummary(serverFilters)}</span>
+          <div className="flex justify-between items-center text-sm py-1 border-t border-slate-100 dark:border-slate-800/80 pt-3">
+            <span className="text-slate-500 dark:text-slate-400">Filters</span>
+            <span className="font-medium text-slate-700 dark:text-slate-300 text-right">{formatFilterSummary(serverFilters)}</span>
           </div>
         )}
-        <div className="flex justify-between items-center text-sm py-1 border-t border-slate-100 pt-3">
-          <span className="text-slate-500">Country</span>
-          <span className="font-semibold text-slate-900 inline-flex items-center gap-2">
+        <div className="flex justify-between items-center text-sm py-1 border-t border-slate-100 dark:border-slate-800/80 pt-3">
+          <span className="text-slate-500 dark:text-slate-400">Country</span>
+          <span className="font-semibold text-slate-900 dark:text-slate-100 inline-flex items-center gap-2">
             <CountryFlag iso={selectedCountry.iso} flag={selectedCountry.flag} name={selectedCountry.name} size="sm" />
             <span>{selectedCountry.name}</span>
           </span>
         </div>
         {currentServer === 2 && (
-          <div className="flex justify-between items-center text-sm py-1 border-t border-slate-100 pt-3">
-            <span className="text-slate-500">Retry Code</span>
-            <span className={`font-semibold ${selectedCountry.retry ? 'text-emerald-700' : 'text-slate-600'}`}>
+          <div className="flex justify-between items-center text-sm py-1 border-t border-slate-100 dark:border-slate-800/80 pt-3">
+            <span className="text-slate-500 dark:text-slate-400">Retry Code</span>
+            <span className={`font-semibold ${selectedCountry.retry ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'}`}>
               {selectedCountry.retry ? 'Supported (Yes)' : 'Single Use (No)'}
             </span>
           </div>
         )}
-        <div className="flex justify-between items-center text-sm py-1 border-t border-slate-100 pt-3">
-          <span className="text-slate-500">Price</span>
-          <span className="font-mono font-bold text-xl text-emerald-700 tabular-nums">
+        <div className="flex justify-between items-center text-sm py-1 border-t border-slate-100 dark:border-slate-800/80 pt-3">
+          <span className="text-slate-500 dark:text-slate-400">Price</span>
+          <span className="font-mono font-bold text-xl text-emerald-700 dark:text-emerald-400 tabular-nums">
             {formatMoneyCompact(effectivePrice)}
           </span>
         </div>
-        <div className="flex justify-between items-center text-sm py-1 border-t border-slate-100 pt-3">
-          <span className="text-slate-500">Your Balance</span>
-          <span className={`font-mono font-semibold tabular-nums ${hasFunds ? 'text-slate-900' : 'text-red-600'}`}>
+        <div className="flex justify-between items-center text-sm py-1 border-t border-slate-100 dark:border-slate-800/80 pt-3">
+          <span className="text-slate-500 dark:text-slate-400">Your Balance</span>
+          <span className={`font-mono font-semibold tabular-nums ${hasFunds ? 'text-slate-900 dark:text-slate-100' : 'text-red-600 dark:text-red-400'}`}>
             {formatMoney(currentUser?.balance)}
           </span>
         </div>
 
         {requiresTerms && (
-          <div className="rounded-xl bg-amber-50/80 border border-amber-200 p-3.5 space-y-2.5 text-xs text-amber-950">
-            <div className="font-semibold text-amber-900">Purchase Terms &amp; Account Notice</div>
+          <div className="rounded-xl bg-amber-50/80 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/35 p-3.5 space-y-2.5 text-xs text-amber-950">
+            <div className="font-semibold text-amber-900 dark:text-amber-200">Purchase Terms &amp; Account Notice</div>
             <ul className="space-y-1 text-amber-900/90 leading-relaxed list-disc pl-4">
               <li>Verify the Origin, Spam status, and 2FA details shown above before confirming.</li>
               <li>Immediately secure your account after login (terminate other sessions &amp; set your own 2FA).</li>
@@ -2562,17 +2562,17 @@ export const BuyConfirmView: React.FC = () => {
                 onChange={(e) => setAgreedTerms(e.target.checked)}
                 className="mt-0.5 h-4 w-4 rounded border-amber-400 text-emerald-600 focus:ring-emerald-500"
               />
-              <span className="font-semibold text-slate-900">I agree to the terms and want to purchase</span>
+              <span className="font-semibold text-slate-900 dark:text-slate-100">I agree to the terms and want to purchase</span>
             </label>
           </div>
         )}
 
         {activeLockedOrder && (
-          <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 space-y-2.5">
+          <div className="rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/35 p-4 space-y-2.5">
             <div className="flex items-start gap-2.5">
               <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div className="space-y-1 text-xs text-amber-950">
-                <div className="font-semibold text-amber-900">
+                <div className="font-semibold text-amber-900 dark:text-amber-200">
                   Active Order In Progress ({activeLockedOrder.id})
                 </div>
                 <p className="text-amber-900/90 leading-relaxed">
@@ -2593,7 +2593,7 @@ export const BuyConfirmView: React.FC = () => {
           </div>
         )}
 
-        <div className="pt-3 border-t border-slate-100">
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80">
           {hasFunds ? (
             <button
               type="button"
@@ -2619,7 +2619,7 @@ export const BuyConfirmView: React.FC = () => {
         </div>
       </div>
 
-      <p className="text-xs text-slate-500 text-center leading-relaxed">
+      <p className="text-xs text-slate-500 dark:text-slate-400 text-center leading-relaxed">
         Numbers and account credentials are delivered automatically and saved in your Orders.
       </p>
     </div>
@@ -2665,8 +2665,8 @@ export const OrderResultView: React.FC = () => {
 
   if (!order) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
-        <p className="text-sm text-slate-500">Order not found.</p>
+      <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 text-center">
+        <p className="text-sm text-slate-500 dark:text-slate-400">Order not found.</p>
         <button
           type="button"
           onClick={() => navigateStore('orders')}
@@ -2746,32 +2746,32 @@ export const OrderResultView: React.FC = () => {
         <button
           type="button"
           onClick={() => navigateStore('orders')}
-          className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center shrink-0"
+          className="w-11 h-11 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 flex items-center justify-center shrink-0"
           aria-label="Back to orders"
         >
-          <ArrowLeft className="w-5 h-5 text-slate-700" />
+          <ArrowLeft className="w-5 h-5 text-slate-700 dark:text-slate-300" />
         </button>
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">Order Details</h1>
-          <p className="text-xs font-mono text-slate-500">{order.id}</p>
+          <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-slate-100">Order Details</h1>
+          <p className="text-xs font-mono text-slate-500 dark:text-slate-400">{order.id}</p>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+      <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-6 space-y-4">
         <div className="flex justify-between items-center text-sm">
-          <span className="text-slate-500">Service / Item</span>
-          <span className="font-semibold text-slate-900">{order.country || order.name || order.kind}</span>
+          <span className="text-slate-500 dark:text-slate-400">Service / Item</span>
+          <span className="font-semibold text-slate-900 dark:text-slate-100">{order.country || order.name || order.kind}</span>
         </div>
 
         {order.phone && (
-          <div className="flex justify-between items-center text-sm border-t border-slate-100 pt-3">
-            <span className="text-slate-500">{order.kind === 'SMM' ? 'Target Link' : 'Phone / Delivery'}</span>
+          <div className="flex justify-between items-center text-sm border-t border-slate-100 dark:border-slate-800/80 pt-3">
+            <span className="text-slate-500 dark:text-slate-400">{order.kind === 'SMM' ? 'Target Link' : 'Phone / Delivery'}</span>
             <div className="flex items-center gap-2">
-              <span className="font-mono font-semibold text-slate-900">{order.phone}</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">{order.phone}</span>
               <button
                 type="button"
                 onClick={() => copyVal(order.phone || '', 'Phone')}
-                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200 text-slate-600 dark:text-slate-300 transition-colors"
                 aria-label="Copy number"
               >
                 <Copy className="w-3.5 h-3.5" />
@@ -2781,25 +2781,25 @@ export const OrderResultView: React.FC = () => {
         )}
 
         {order.credentials && (
-          <div className="flex justify-between items-start gap-3 text-sm border-t border-slate-100 pt-3">
-            <span className="text-slate-500 shrink-0">Credentials</span>
-            <span className="font-mono text-xs text-slate-900 text-right break-all">{order.credentials}</span>
+          <div className="flex justify-between items-start gap-3 text-sm border-t border-slate-100 dark:border-slate-800/80 pt-3">
+            <span className="text-slate-500 dark:text-slate-400 shrink-0">Credentials</span>
+            <span className="font-mono text-xs text-slate-900 dark:text-slate-100 text-right break-all">{order.credentials}</span>
           </div>
         )}
 
-        <div className="flex justify-between items-center text-sm border-t border-slate-100 pt-3">
-          <span className="text-slate-500">Amount Paid</span>
-          <span className="font-mono font-bold text-slate-900 tabular-nums">{formatMoneyCompact(order.price)}</span>
+        <div className="flex justify-between items-center text-sm border-t border-slate-100 dark:border-slate-800/80 pt-3">
+          <span className="text-slate-500 dark:text-slate-400">Amount Paid</span>
+          <span className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">{formatMoneyCompact(order.price)}</span>
         </div>
 
-        <div className="flex justify-between items-center text-sm border-t border-slate-100 pt-3">
-          <span className="text-slate-500">Status</span>
+        <div className="flex justify-between items-center text-sm border-t border-slate-100 dark:border-slate-800/80 pt-3">
+          <span className="text-slate-500 dark:text-slate-400">Status</span>
           <span
             className={`font-semibold ${
               order.status === 'DONE' || order.status === 'DELIVERED'
-                ? 'text-emerald-700'
+                ? 'text-emerald-700 dark:text-emerald-400'
                 : order.status === 'CANCELLED'
-                  ? 'text-red-600'
+                  ? 'text-red-600 dark:text-red-400'
                   : 'text-amber-600'
             }`}
           >
@@ -2808,16 +2808,16 @@ export const OrderResultView: React.FC = () => {
         </div>
 
         {order.code && (
-          <div className="flex justify-between items-center text-sm border-t border-slate-100 pt-3">
-            <span className="text-slate-500">OTP / Code</span>
+          <div className="flex justify-between items-center text-sm border-t border-slate-100 dark:border-slate-800/80 pt-3">
+            <span className="text-slate-500 dark:text-slate-400">OTP / Code</span>
             <div className="flex items-center gap-2">
-              <span className="font-mono font-bold text-xl text-emerald-700 tracking-wider tabular-nums">
+              <span className="font-mono font-bold text-xl text-emerald-700 dark:text-emerald-400 tracking-wider tabular-nums">
                 {order.code}
               </span>
               <button
                 type="button"
                 onClick={() => copyVal(order.code || '', 'OTP Code')}
-                className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors"
+                className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-400 transition-colors"
                 aria-label="Copy OTP"
               >
                 <Copy className="w-3.5 h-3.5" />
@@ -2826,23 +2826,23 @@ export const OrderResultView: React.FC = () => {
           </div>
         )}
 
-        <div className="flex justify-between items-center text-sm border-t border-slate-100 pt-3">
-          <span className="text-slate-500">Timestamp</span>
-          <span className="font-mono text-xs text-slate-600">{order.date}</span>
+        <div className="flex justify-between items-center text-sm border-t border-slate-100 dark:border-slate-800/80 pt-3">
+          <span className="text-slate-500 dark:text-slate-400">Timestamp</span>
+          <span className="font-mono text-xs text-slate-600 dark:text-slate-300">{order.date}</span>
         </div>
       </div>
 
       {order.kind === 'TG' && order.canFetchTgActions && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3.5">
+        <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 space-y-3.5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="font-display font-bold text-sm text-slate-900">Telegram Account Controls</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h2 className="font-display font-bold text-sm text-slate-900 dark:text-slate-100">Telegram Account Controls</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Request your Telegram login code, export session string, or reset other active authorizations.
               </p>
             </div>
             {order.otherSessionsTerminated && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 shrink-0">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
                 <Check className="w-3.5 h-3.5" />
                 Secured
               </span>
@@ -2872,7 +2872,7 @@ export const OrderResultView: React.FC = () => {
             type="button"
             disabled={tgResetLoading}
             onClick={handleResetTgSessions}
-            className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 disabled:opacity-60 text-red-600 font-semibold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all"
+            className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-white dark:bg-slate-900/85 border border-red-200 dark:border-red-500/35 hover:bg-red-50 dark:hover:bg-red-500/20 disabled:opacity-60 text-red-600 dark:text-red-400 font-semibold text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-all"
           >
             <ShieldAlert className="w-3.5 h-3.5" />
             {tgResetLoading
@@ -2883,21 +2883,21 @@ export const OrderResultView: React.FC = () => {
           </button>
 
           {tgSessionData && (
-            <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/75 border border-slate-200 dark:border-slate-700/80 p-3.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-700">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Telethon Session String {tgSessionData.dcId ? `(${tgSessionData.dcId})` : ''}
                 </span>
                 <button
                   type="button"
                   onClick={() => copyVal(tgSessionData.stringSession, 'Session String')}
-                  className="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-semibold inline-flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 dark:text-emerald-300 text-xs font-semibold inline-flex items-center gap-1"
                 >
                   <Copy className="w-3 h-3" />
                   Copy
                 </button>
               </div>
-              <div className="font-mono text-[11px] text-slate-700 break-all select-all bg-white border border-slate-200 rounded-lg p-2.5">
+              <div className="font-mono text-[11px] text-slate-700 dark:text-slate-300 break-all select-all bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 rounded-lg p-2.5">
                 {tgSessionData.stringSession}
               </div>
             </div>
@@ -2908,11 +2908,11 @@ export const OrderResultView: React.FC = () => {
       {isWaitingOtp && (
         <div className="space-y-3">
           {order.status === 'WAIT_RETRY' ? (
-            <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 text-center">
+            <div className="rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/35 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 text-center">
               If this code does not work, tap <strong>Retry SMS</strong> to request a fresh verification code.
             </div>
           ) : (
-            <p className="text-xs text-slate-500 text-center">
+            <p className="text-xs text-slate-500 dark:text-slate-400 text-center">
               Auto-checking for incoming SMS every 5 seconds…
             </p>
           )}
@@ -2957,7 +2957,7 @@ export const OrderResultView: React.FC = () => {
                   },
                 })
               }
-              className="flex-1 min-h-[48px] py-3 px-4 rounded-xl bg-white border border-red-200 hover:bg-red-50 disabled:opacity-60 text-red-600 font-semibold text-sm whitespace-nowrap transition-all active:scale-[0.98]"
+              className="flex-1 min-h-[48px] py-3 px-4 rounded-xl bg-white dark:bg-slate-900/85 border border-red-200 dark:border-red-500/35 hover:bg-red-50 dark:hover:bg-red-500/20 disabled:opacity-60 text-red-600 dark:text-red-400 font-semibold text-sm whitespace-nowrap transition-all active:scale-[0.98]"
             >
               {cancelling ? 'Cancelling…' : 'Cancel Order'}
             </button>
@@ -3038,12 +3038,12 @@ export const DigitalShopView: React.FC = () => {
           <button
             type="button"
             onClick={() => setSelectedProductId(null)}
-            className="min-h-[42px] px-4 py-2 rounded-xl glass-card glass-card-interactive text-slate-800 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            className="min-h-[42px] px-4 py-2 rounded-xl glass-card glass-card-interactive text-slate-800 dark:text-slate-200 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Digital Shop
           </button>
-          <span className="text-xs font-mono text-slate-500">Product #{selectedProduct.id}</span>
+          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">Product #{selectedProduct.id}</span>
         </div>
 
         <div className="grid lg:grid-cols-12 gap-6 items-start">
@@ -3074,7 +3074,7 @@ export const DigitalShopView: React.FC = () => {
                           type="button"
                           onClick={showPrevPhoto}
                           aria-label="Previous photo"
-                          className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-md flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 dark:bg-slate-900/90 hover:bg-white dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-md flex items-center justify-center transition-all active:scale-95 cursor-pointer"
                         >
                           <ChevronLeft className="w-5 h-5" />
                         </button>
@@ -3082,7 +3082,7 @@ export const DigitalShopView: React.FC = () => {
                           type="button"
                           onClick={showNextPhoto}
                           aria-label="Next photo"
-                          className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-md flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 dark:bg-slate-900/90 hover:bg-white dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-md flex items-center justify-center transition-all active:scale-95 cursor-pointer"
                         >
                           <ChevronRight className="w-5 h-5" />
                         </button>
@@ -3093,11 +3093,11 @@ export const DigitalShopView: React.FC = () => {
                     )}
                   </>
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-emerald-50 via-teal-50/70 to-sky-50 flex flex-col items-center justify-center gap-3 text-emerald-700/80 p-6">
-                    <div className="w-16 h-16 rounded-2xl bg-white/90 border border-emerald-200/80 shadow-xs flex items-center justify-center">
+                  <div className="w-full h-full bg-gradient-to-br from-emerald-50 via-teal-50/70 to-sky-50 dark:from-emerald-950/60 dark:via-slate-900 dark:to-sky-950/60 flex flex-col items-center justify-center gap-3 text-emerald-700/80 dark:text-emerald-300/80 p-6">
+                    <div className="w-16 h-16 rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-emerald-200/80 shadow-xs flex items-center justify-center">
                       <ShoppingBag className="w-8 h-8 text-emerald-600" />
                     </div>
-                    <span className="text-xs font-semibold text-slate-500">Digital Product</span>
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Digital Product</span>
                   </div>
                 )}
               </div>
@@ -3131,36 +3131,36 @@ export const DigitalShopView: React.FC = () => {
           {/* Right Column: Product Name, Price, Admin-set Details & Buy Now */}
           <div className="lg:col-span-5 glass-card rounded-3xl p-6 sm:p-7 space-y-5">
             <div className="space-y-2">
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight leading-tight">
                 {selectedProduct.name}
               </h1>
               <div className="flex items-baseline justify-between gap-3 pt-1">
-                <span className="font-mono text-3xl font-extrabold text-emerald-700 tabular-nums">
+                <span className="font-mono text-3xl font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">
                   {formatMoneyCompact(selectedProduct.price)}
                 </span>
-                <span className="text-xs font-semibold text-emerald-700 inline-flex items-center gap-1">
+                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
                   <Zap className="w-3.5 h-3.5" />
                   Instant Delivery
                 </span>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-200/75 space-y-2">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <div className="pt-4 border-t border-slate-200/75 dark:border-slate-700/75 space-y-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Product Details
               </h2>
-              <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">
+              <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
                 {selectedProduct.desc || 'Instant digital delivery upon purchase.'}
               </p>
             </div>
 
-            <div className="pt-4 border-t border-slate-200/75 space-y-3">
-              <div className="flex items-center justify-between text-xs text-slate-600">
+            <div className="pt-4 border-t border-slate-200/75 dark:border-slate-700/75 space-y-3">
+              <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
                 <span className="inline-flex items-center gap-1.5 font-medium">
                   <WalletIcon className="w-3.5 h-3.5 text-emerald-600" />
                   Available Wallet
                 </span>
-                <span className={`font-mono font-bold tabular-nums ${hasEnoughBalance ? 'text-slate-900' : 'text-amber-700'}`}>
+                <span className={`font-mono font-bold tabular-nums ${hasEnoughBalance ? 'text-slate-900 dark:text-slate-100' : 'text-amber-700 dark:text-amber-400'}`}>
                   {formatMoney(balance)}
                 </span>
               </div>
@@ -3169,7 +3169,7 @@ export const DigitalShopView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedProductId(null)}
-                  className="min-h-[48px] px-5 py-3 rounded-xl bg-white/90 hover:bg-white border border-slate-200 text-slate-700 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+                  className="min-h-[48px] px-5 py-3 rounded-xl bg-white/90 dark:bg-slate-900/90 hover:bg-white dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 font-semibold text-sm inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   Back
@@ -3185,7 +3185,7 @@ export const DigitalShopView: React.FC = () => {
               </div>
 
               {!hasEnoughBalance && (
-                <div className="rounded-xl bg-amber-50/90 border border-amber-200/80 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs text-amber-900">
+                <div className="rounded-xl bg-amber-50/90 dark:bg-amber-500/15 border border-amber-200/80 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200">
                   <span>
                     Need {formatMoneyCompact(Math.max(0, selectedProduct.price - balance))} more to buy.
                   </span>
@@ -3279,19 +3279,19 @@ export const DigitalShopView: React.FC = () => {
             className="w-11 h-11 rounded-xl glass-card glass-card-interactive flex items-center justify-center shrink-0 cursor-pointer"
             aria-label="Back to store"
           >
-            <ArrowLeft className="w-5 h-5 text-slate-700" />
+            <ArrowLeft className="w-5 h-5 text-slate-700 dark:text-slate-300" />
           </button>
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
               Digital Shop
             </h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               Tap any product to view photos, complete details, and buy instantly
             </p>
           </div>
         </div>
         {activeProducts.length > 0 && (
-          <span className="text-xs font-mono font-semibold text-slate-500 shrink-0 tabular-nums">
+          <span className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums">
             {activeProducts.length} item{activeProducts.length === 1 ? '' : 's'}
           </span>
         )}
@@ -3300,7 +3300,7 @@ export const DigitalShopView: React.FC = () => {
       {activeProducts.length === 0 ? (
         <div className="glass-card rounded-3xl py-16 text-center space-y-2">
           <ShoppingBag className="w-8 h-8 text-slate-300 mx-auto" />
-          <div className="text-sm font-medium text-slate-500">No digital products are currently active.</div>
+          <div className="text-sm font-medium text-slate-500 dark:text-slate-400">No digital products are currently active.</div>
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -3324,8 +3324,8 @@ export const DigitalShopView: React.FC = () => {
                       className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-emerald-50 via-teal-50/75 to-sky-50 flex items-center justify-center">
-                      <div className="w-14 h-14 rounded-2xl bg-white/90 border border-emerald-200/80 shadow-xs flex items-center justify-center text-emerald-700 group-hover:scale-105 transition-transform">
+                    <div className="w-full h-full bg-gradient-to-br from-emerald-50 via-teal-50/75 to-sky-50 dark:from-emerald-950/60 dark:via-slate-900 dark:to-sky-950/60 flex items-center justify-center">
+                      <div className="w-14 h-14 rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-emerald-200/80 shadow-xs flex items-center justify-center text-emerald-700 dark:text-emerald-400 group-hover:scale-105 transition-transform">
                         <ShoppingBag className="w-6 h-6" />
                       </div>
                     </div>
@@ -3341,19 +3341,19 @@ export const DigitalShopView: React.FC = () => {
                 {/* High-Quality Product Name, Preview & Price */}
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-1.5">
-                    <h2 className="font-display font-bold text-lg text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug line-clamp-2">
+                    <h2 className="font-display font-bold text-lg text-slate-900 dark:text-slate-100 group-hover:text-emerald-700 transition-colors leading-snug line-clamp-2">
                       {p.name}
                     </h2>
-                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
                       {p.desc || 'Tap to view full product details and instant delivery info.'}
                     </p>
                   </div>
 
-                  <div className="pt-3.5 border-t border-slate-200/65 flex items-center justify-between gap-3">
-                    <span className="font-mono font-extrabold text-xl text-emerald-700 tabular-nums">
+                  <div className="pt-3.5 border-t border-slate-200/65 dark:border-slate-700/75 flex items-center justify-between gap-3">
+                    <span className="font-mono font-extrabold text-xl text-emerald-700 dark:text-emerald-400 tabular-nums">
                       {formatMoneyCompact(p.price)}
                     </span>
-                    <span className="text-xs font-semibold text-slate-700 group-hover:text-emerald-700 inline-flex items-center gap-1 transition-colors">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 group-hover:text-emerald-700 inline-flex items-center gap-1 transition-colors">
                       View Details
                       <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                     </span>
@@ -3392,14 +3392,14 @@ export const SmmServicesView: React.FC = () => {
         <button
           type="button"
           onClick={() => navigateStore('store')}
-          className="w-11 h-11 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 flex items-center justify-center shrink-0"
+          className="w-11 h-11 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/85 flex items-center justify-center shrink-0"
           aria-label="Back to store"
         >
-          <ArrowLeft className="w-5 h-5 text-slate-700" />
+          <ArrowLeft className="w-5 h-5 text-slate-700 dark:text-slate-300" />
         </button>
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">SMM Services</h1>
-          <p className="text-sm text-slate-500">Automated social media growth services</p>
+          <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-slate-100">SMM Services</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Automated social media growth services</p>
         </div>
       </div>
 
@@ -3410,7 +3410,7 @@ export const SmmServicesView: React.FC = () => {
           className={`min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
             selectedCat === 0
               ? 'bg-emerald-600 text-white'
-              : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
+              : 'bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           All
@@ -3423,7 +3423,7 @@ export const SmmServicesView: React.FC = () => {
             className={`min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
               selectedCat === c.id
                 ? 'bg-emerald-600 text-white'
-                : 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
+                : 'bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             {c.name}
@@ -3432,7 +3432,7 @@ export const SmmServicesView: React.FC = () => {
       </div>
 
       {visibleServices.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 py-14 px-6 text-center text-sm text-slate-500">
+        <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 py-14 px-6 text-center text-sm text-slate-500 dark:text-slate-400">
           No SMM services available right now. Please check back soon.
         </div>
       ) : (
@@ -3440,19 +3440,19 @@ export const SmmServicesView: React.FC = () => {
           {visibleServices.map((s) => (
             <div
               key={s.id}
-              className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between"
+              className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 flex flex-col justify-between"
             >
               <div>
                 <div className="text-xs font-mono text-slate-400">Service #{s.id}</div>
-                <h2 className="font-display font-bold text-base text-slate-900 mt-1">{s.name}</h2>
-                {s.desc && <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">{s.desc}</p>}
-                <div className="text-xs text-slate-500 mt-3 tabular-nums">
+                <h2 className="font-display font-bold text-base text-slate-900 dark:text-slate-100 mt-1">{s.name}</h2>
+                {s.desc && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">{s.desc}</p>}
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-3 tabular-nums">
                   Min {s.min.toLocaleString()} · Max {s.max.toLocaleString()}
                 </div>
               </div>
-              <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+              <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-3">
                 <div>
-                  <span className="font-mono font-bold text-base text-emerald-700 tabular-nums">
+                  <span className="font-mono font-bold text-base text-emerald-700 dark:text-emerald-400 tabular-nums">
                     {formatMoneyCompact(s.rate)}
                   </span>
                   <span className="text-xs text-slate-400"> / 1k</span>
@@ -3464,7 +3464,7 @@ export const SmmServicesView: React.FC = () => {
                     setTargetLink('');
                     setQty(s.min);
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold transition-colors"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 text-sm font-semibold transition-colors"
                 >
                   Order
                 </button>
@@ -3489,17 +3489,17 @@ export const SmmServicesView: React.FC = () => {
               exit={{ opacity: 0, y: 24 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 w-full max-w-md p-6 space-y-4"
+              className="bg-white dark:bg-slate-900/85 rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-700/80 w-full max-w-md p-6 space-y-4"
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <div className="text-xs font-mono text-slate-400">Service #{orderingSvc.id}</div>
-                  <h3 className="font-display text-lg font-bold text-slate-900">{orderingSvc.name}</h3>
+                  <h3 className="font-display text-lg font-bold text-slate-900 dark:text-slate-100">{orderingSvc.name}</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setOrderingSvc(null)}
-                  className="p-2 rounded-xl hover:bg-slate-100 text-slate-500"
+                  className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700/85 text-slate-500 dark:text-slate-400"
                   aria-label="Close modal"
                 >
                   <X className="w-4 h-4" />
@@ -3507,7 +3507,7 @@ export const SmmServicesView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                   Target Link or Username
                 </label>
                 <input
@@ -3515,12 +3515,12 @@ export const SmmServicesView: React.FC = () => {
                   value={targetLink}
                   onChange={(e) => setTargetLink(e.target.value)}
                   placeholder="https://t.me/channel or @username"
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-emerald-600 focus:outline-none"
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 text-sm focus:border-emerald-600 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
                   Quantity ({orderingSvc.min} – {orderingSvc.max})
                 </label>
                 <input
@@ -3529,13 +3529,13 @@ export const SmmServicesView: React.FC = () => {
                   max={orderingSvc.max}
                   value={qty}
                   onChange={(e) => setQty(Number(e.target.value) || 0)}
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:border-emerald-600 focus:outline-none"
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 text-sm font-mono focus:border-emerald-600 focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-sm">
-                <span className="text-slate-500">Total Cost (Balance: {formatMoneyCompact(currentUser?.balance)})</span>
-                <span className="font-mono font-bold text-lg text-emerald-700 tabular-nums">
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80 text-sm">
+                <span className="text-slate-500 dark:text-slate-400">Total Cost (Balance: {formatMoneyCompact(currentUser?.balance)})</span>
+                <span className="font-mono font-bold text-lg text-emerald-700 dark:text-emerald-400 tabular-nums">
                   {formatMoney(computedTotal)}
                 </span>
               </div>

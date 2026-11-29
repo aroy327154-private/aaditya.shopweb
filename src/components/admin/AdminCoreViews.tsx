@@ -14,6 +14,7 @@ import {
   Send,
   Star,
   Trash2,
+  Trophy,
   Upload,
   Wrench,
   X,
@@ -94,6 +95,15 @@ export const AdminDashboardView: React.FC = () => {
               {gh?.enabled
                 ? `GitHub Auto-Backup: ${gh.intervalMinutes}m`
                 : 'GitHub Backup: Off'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateAdmin('leaderboard')}
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/35 backdrop-blur-md text-xs font-semibold text-amber-100 inline-flex items-center gap-2 transition-colors cursor-pointer"
+            >
+              <Trophy className="w-4 h-4 text-amber-300" />
+              Leaderboard
             </button>
 
             <button
@@ -408,9 +418,25 @@ export const AdminUsersView: React.FC = () => {
                 <tr key={u.id} className="hover:bg-slate-50/70">
                   <td className="py-3 px-4 font-mono text-xs text-slate-600 tabular-nums">{u.id}</td>
                   <td className="py-3 px-4">
-                    <div className="font-semibold text-slate-900">{u.name || '—'}</div>
-                    <div className="text-xs text-slate-500">
-                      @{u.username || '—'} · {u.email}
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg overflow-hidden bg-emerald-100 text-emerald-700 flex items-center justify-center font-display text-xs font-bold shrink-0">
+                        {u.avatar ? (
+                          <img
+                            src={u.avatar}
+                            alt={u.name || 'User'}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          (u.name || u.email || 'U')[0].toUpperCase()
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-slate-900 truncate">{u.name || '—'}</div>
+                        <div className="text-xs text-slate-500 truncate">
+                          @{u.username || '—'} · {u.email}
+                        </div>
+                      </div>
                     </div>
                   </td>
                   <td className="py-3 px-4 text-right font-mono font-semibold text-slate-900 tabular-nums">

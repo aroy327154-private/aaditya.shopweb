@@ -506,33 +506,85 @@ app.post('/api/auth/google', async (req, res) => {
   }
 });
 
-// User Profile Update (Name, Username, Gmail/Email)
+function sanitizeProfileAvatar(raw: unknown): { ok: true; value: string | undefined } | { ok: false; error: string } {
+  if (raw === null || raw === '') {
+    return { ok: true, value: undefined };
+  }
+  if (typeof raw !== 'string') {
+    return { ok: false, error: 'Invalid profile photo format' };
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return { ok: true, value: undefined };
+  }
+  if (trimmed.length > 320_000) {
+    return { ok: false, error: 'Profile photo is too large (max ~240 KB after compression)' };
+  }
+  if (!/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
+    return { ok: false, error: 'Only JPEG, PNG, or WebP profile photos are supported' };
+  }
+  return { ok: true, value: trimmed };
+}
+
+// User Profile Update (Name, Username, Gmail/Email, and optional Profile Photo)
 app.put('/api/account/profile', (req, res) => {
   const user = requireUser(req, res);
   if (!user) return;
 
-  const { name, username, email } = req.body as { name?: string; username?: string; email?: string };
-  const cleanName = String(name || '').trim();
-  const cleanUsername = String(username || '').trim().replace(/^@/, '');
-  const cleanEmail = String(email || '').trim().toLowerCase();
+  const { name, username, email, avatar } = req.body as {
+    name?: string;
+    username?: string;
+    email?: string;
+    avatar?: string | null;
+  };
 
-  if (!cleanName) {
-    return res.status(400).json({ error: 'Name cannot be empty' });
-  }
-  if (!cleanEmail || !cleanEmail.includes('@')) {
-    return res.status(400).json({ error: 'Valid Gmail / email address is required' });
-  }
-
-  const db = getDb();
-  const duplicate = db.users.find((u) => u.id !== user.id && u.email.toLowerCase() === cleanEmail);
-  if (duplicate) {
-    return res.status(409).json({ error: 'Another account is already using this email' });
+  // Validate optional avatar update if provided in payload
+  const hasAvatarField = Object.prototype.hasOwnProperty.call(req.body || {}, 'avatar');
+  let nextAvatar: string | undefined = user.avatar;
+  if (hasAvatarField) {
+    const check = sanitizeProfileAvatar(avatar);
+    if (!check.ok) {
+      return res.status(400).json({ error: check.error });
+    }
+    nextAvatar = check.value;
   }
 
-  user.name = cleanName;
-  user.username = cleanUsername || user.username;
-  user.email = cleanEmail;
+  // Allow avatar-only update when name/email are omitted
+  const hasIdentityFields =
+    Object.prototype.hasOwnProperty.call(req.body || {}, 'name') ||
+    Object.prototype.hasOwnProperty.call(req.body || {}, 'email') ||
+    Object.prototype.hasOwnProperty.call(req.body || {}, 'username');
+
+  if (hasIdentityFields) {
+    const cleanName = String(name ?? user.name).trim();
+    const cleanUsername = String(username ?? user.username).trim().replace(/^@/, '');
+    const cleanEmail = String(email ?? user.email).trim().toLowerCase();
+
+    if (!cleanName) {
+      return res.status(400).json({ error: 'Name cannot be empty' });
+    }
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return res.status(400).json({ error: 'Valid Gmail / email address is required' });
+    }
+
+    const db = getDb();
+    const duplicate = db.users.find((u) => u.id !== user.id && u.email.toLowerCase() === cleanEmail);
+    if (duplicate) {
+      return res.status(409).json({ error: 'Another account is already using this email' });
+    }
+
+    user.name = cleanName;
+    user.username = cleanUsername || user.username;
+    user.email = cleanEmail;
+  }
+
+  if (hasAvatarField) {
+    user.avatar = nextAvatar;
+  }
+
   saveDb();
+  broadcastUserState(user.id);
+  broadcastAdminUpdate();
 
   return res.json({ user: sanitizeUser(user) });
 });

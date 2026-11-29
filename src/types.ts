@@ -23,6 +23,7 @@ export type StorePage =
 
 export type AdminPage =
   | 'dashboard'
+  | 'leaderboard'
   | 'users'
   | 'orders'
   | 'deposits'
@@ -49,6 +50,7 @@ export interface UserAccount {
   joined: string;
   banned: boolean;
   frozen: boolean;
+  avatar?: string;
   hasPassword?: boolean;
   authProvider?: 'password' | 'google';
 }
