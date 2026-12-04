@@ -331,7 +331,7 @@ export const ResellerApiView: React.FC = () => {
     }
     confirmAction({
       title: 'Unlock Reseller Pass?',
-      message: `${formatMoney(apiCfg.monthlyPrice)} will be deducted from your wallet for ${apiCfg.durationDays} days. All owner margins will be removed across Telegram, WhatsApp, All App OTP, SMM & Digital Shop, plus you can generate your own Reseller API keys anytime.`,
+      message: `${formatMoney(apiCfg.monthlyPrice)} will be deducted from your wallet for ${apiCfg.durationDays} days. All owner margins will be removed across Telegram, WhatsApp, All App OTP & SMM services, plus you can generate your own Reseller API keys anytime.`,
       confirmLabel: `Unlock · ${formatMoney(apiCfg.monthlyPrice)}`,
       onConfirm: async () => {
         setBuyingKey(true);
@@ -414,7 +414,7 @@ export const ResellerApiView: React.FC = () => {
           Back to Account
         </button>
         <div className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
-          Wallet: <strong className="font-mono text-emerald-700 dark:text-emerald-400">{formatMoney(currentUser.balance)}</strong>
+          Wallet: <strong className="font-mono text-blue-700 dark:text-sky-400">{formatMoney(currentUser.balance)}</strong>
         </div>
       </div>
 
@@ -460,8 +460,8 @@ export const ResellerApiView: React.FC = () => {
 
                 <p className="text-sm sm:text-[15px] text-indigo-100/85 leading-relaxed">
                   {isResellerUnlocked
-                    ? 'Owner margin has been completely removed across your storefront & API. Enjoy direct wholesale provider rates on every order with automatic zero-loss wallet sync.'
-                    : 'Activate Reseller Pass to remove owner margin on Telegram, WhatsApp, All App OTP, SMM & Digital Shop — plus generate your own Reseller API keys anytime.'}
+                    ? 'Owner margin has been completely removed across your storefront & API. Enjoy direct wholesale provider rates on every order with instant automatic wallet sync.'
+                    : 'Activate Reseller Pass to remove owner margin on Telegram, WhatsApp, All App OTP & SMM services — plus generate your own Reseller API keys anytime.'}
                 </p>
 
                 {isResellerUnlocked && (
@@ -502,7 +502,7 @@ export const ResellerApiView: React.FC = () => {
 
               <div className="text-xs text-indigo-100/80 space-y-1">
                 <div>TG {benefits?.storeServer1Margin ?? 10}% → {benefits?.effectiveServer1Margin ?? 0}% · WA {benefits?.storeServer2Margin ?? 15}% → {benefits?.effectiveServer2Margin ?? 0}%</div>
-                <div>All App OTP {benefits?.storeServer3Margin ?? 12}% → {benefits?.effectiveServer3Margin ?? 0}% · SMM &amp; Digital Off</div>
+                <div>All App OTP {benefits?.storeServer3Margin ?? 12}% → {benefits?.effectiveServer3Margin ?? 0}% · SMM Wholesale Off</div>
               </div>
 
               <div className="pt-1 flex flex-col gap-2">
@@ -581,12 +581,12 @@ export const ResellerApiView: React.FC = () => {
               : 'Direct wholesale pricing across WhatsApp & 1000+ global apps with auto-refund.',
           },
           {
-            title: 'SMM & Digital Shop',
+            title: 'SMM Services',
             accent: 'text-violet-600 dark:text-violet-400',
-            badge: `${Math.max(15, benefits?.digitalDiscountPct || 0)}% Wholesale Off`,
+            badge: `${Math.max(15, benefits?.smmDiscountPct || 0)}% Wholesale Off`,
             desc: isResellerUnlocked
-              ? 'Automatic reseller discount applied live across Digital Shop & SMM services.'
-              : 'Instant wholesale pricing on Digital products & Social Media growth services.',
+              ? 'Automatic reseller discount applied live across all SMM social growth services.'
+              : 'Instant wholesale pricing on Telegram, Instagram & YouTube SMM growth packages.',
           },
           {
             title: 'Reseller API v1.6',
@@ -1120,7 +1120,7 @@ export const ResellerApiView: React.FC = () => {
                 {
                   step: '3',
                   title: 'Buy Account or Number',
-                  desc: 'POST /v1/buy with server (1, 2, or 3) + country. Live zero-loss price is verified automatically.',
+                  desc: 'POST /v1/buy with server (1, 2, or 3) + country. Live price is verified automatically before purchase.',
                 },
                 {
                   step: '4',
@@ -1377,8 +1377,8 @@ class ResellerAPI:
                       sub: 'Server 2 & Server 3 wholesale rates with automatic cancel refunds',
                     },
                     {
-                      title: 'Wholesale Off on SMM & Digital Shop',
-                      sub: 'Automatic reseller pricing applied across storefront catalog',
+                      title: 'Wholesale Off on SMM Services',
+                      sub: 'Automatic reseller pricing applied across all SMM social growth packages',
                     },
                     {
                       title: 'Manual Reseller API Key Generator Unlocked',

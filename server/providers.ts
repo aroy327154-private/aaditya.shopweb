@@ -27,6 +27,7 @@ export interface ProviderTgAccount {
   spamBlocked: boolean;
   isPremium: boolean;
   premiumEndsAt?: string | null;
+  premiumDaysLeft?: number | null;
   twofa: string;
   dcId?: string;
   emailLinked?: boolean;
@@ -730,6 +731,10 @@ export interface TgAccountFilters {
   premium?: 'any' | 'premium' | 'non_premium';
   email?: 'any' | 'required';
   sort?: 'low' | 'high';
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  minPremiumDays?: number | null;
+  maxPremiumDays?: number | null;
 }
 
 function getEffectiveOriginFilter(filters?: TgAccountFilters): TgAccountFilters['origin'] {
@@ -1026,6 +1031,69 @@ function extractLolzteamPremiumEnd(item: Record<string, unknown>): string | null
   return scan(item);
 }
 
+function extractLolzteamPremiumExpiresSec(item: Record<string, unknown>): number | null {
+  const keys = new Set([
+    'telegram_premium_expiration',
+    'telegram_premium_expiration_date',
+    'telegram_premium_end',
+    'telegram_premium_end_date',
+    'telegram_premium_until',
+    'telegram_premium_expires',
+    'telegram_premium_expires_at',
+    'premium_ends',
+    'premium_end',
+    'premium_expires',
+    'premium_expiry',
+    'premium_until',
+    'premium_valid_till',
+    'premium_expires_at',
+    'premium_expiration',
+    'premium_expiration_date',
+    'premium_end_date',
+  ]);
+  const parseAnyTs = (v: unknown): number | null => {
+    const unix = parseLolzteamUnixSec(v);
+    if (unix !== null) return unix;
+    if (typeof v === 'string') {
+      const s = v.trim();
+      if (!s) return null;
+      const ms = Date.parse(s);
+      if (Number.isFinite(ms)) return Math.floor(ms / 1000);
+    }
+    return null;
+  };
+  const scan = (obj: Record<string, unknown>, depth = 0): number | null => {
+    if (!obj || typeof obj !== 'object' || depth > 3) return null;
+    for (const [k, v] of Object.entries(obj)) {
+      if (keys.has(k.toLowerCase()) && v !== undefined && v !== null && v !== false && v !== 0 && v !== '') {
+        if (typeof v === 'object' && !Array.isArray(v)) {
+          const nested = scan(v as Record<string, unknown>, depth + 1);
+          if (nested !== null) return nested;
+        } else {
+          const sec = parseAnyTs(v);
+          if (sec !== null) return sec;
+        }
+      }
+    }
+    for (const [k, v] of Object.entries(obj)) {
+      if (v && typeof v === 'object' && !Array.isArray(v) && (k.toLowerCase().includes('premium') || depth === 0)) {
+        const nested = scan(v as Record<string, unknown>, depth + 1);
+        if (nested !== null) return nested;
+      }
+    }
+    return null;
+  };
+  return scan(item);
+}
+
+function extractLolzteamPremiumDaysLeft(item: Record<string, unknown>): number | null {
+  const expiresSec = extractLolzteamPremiumExpiresSec(item);
+  if (expiresSec === null) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (expiresSec <= nowSec) return 0;
+  return Math.max(1, Math.ceil((expiresSec - nowSec) / 86400));
+}
+
 function getLolzteamPremiumState(item: Record<string, unknown>): boolean | null {
   const expiresSec = parseLolzteamUnixSec(
     item.telegram_premium_expires ??
@@ -1115,6 +1183,15 @@ function itemMatchesLolzteamFilters(
     if (getLolzteamPremiumState(item) === true) return false;
   }
 
+  const hasMinDays = typeof filters.minPremiumDays === 'number' && Number.isFinite(filters.minPremiumDays) && filters.minPremiumDays > 0;
+  const hasMaxDays = typeof filters.maxPremiumDays === 'number' && Number.isFinite(filters.maxPremiumDays) && filters.maxPremiumDays > 0;
+  if (hasMinDays || hasMaxDays) {
+    const daysLeft = extractLolzteamPremiumDaysLeft(item);
+    if (daysLeft === null) return false;
+    if (hasMinDays && daysLeft < filters.minPremiumDays!) return false;
+    if (hasMaxDays && daysLeft > filters.maxPremiumDays!) return false;
+  }
+
   if (filters.spam && filters.spam !== 'any') {
     const spamCode = getLolzteamSpamCode(item);
     if (filters.spam === 'free') {
@@ -1161,10 +1238,85 @@ function formatOriginLabel(rawOrigin: unknown, resaleOrigin?: unknown): string {
   return main;
 }
 
+// ============================================================
+// LIVE FX MARKET FLOOR & ZERO-LOSS CURRENCY ENGINE
+// ============================================================
+type ExtendedCurrency = 'USD' | 'RUB' | 'INR' | 'EUR' | 'GBP';
+
+interface LiveFxSnapshot {
+  ts: number;
+  usdToInr: number;
+  eurToInr: number;
+  gbpToInr: number;
+  rubToInr: number;
+}
+
+// Conservative baseline FX floors (never undercharge even if external FX API is unreachable)
+let liveFxCache: LiveFxSnapshot = {
+  ts: 0,
+  usdToInr: 88,
+  eurToInr: 100,
+  gbpToInr: 118,
+  rubToInr: 1.25,
+};
+let liveFxInFlight: Promise<void> | null = null;
+const LIVE_FX_TTL_MS = 30 * 60 * 1000;
+
+export function refreshLiveFxRatesIfStale(): void {
+  if (Date.now() - liveFxCache.ts < LIVE_FX_TTL_MS || liveFxInFlight) return;
+  liveFxInFlight = (async () => {
+    try {
+      const res = await fetch('https://open.er-api.com/v6/latest/USD', {
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!res.ok) return;
+      const data = (await res.json().catch(() => null)) as {
+        result?: string;
+        rates?: Record<string, number>;
+      } | null;
+      const rates = data?.rates;
+      if (!rates) return;
+      const inr = Number(rates.INR);
+      const eur = Number(rates.EUR);
+      const gbp = Number(rates.GBP);
+      const rub = Number(rates.RUB);
+      if (Number.isFinite(inr) && inr >= 70 && inr <= 200) {
+        // Apply +3% FX spread / payment-gateway safety buffer on live market rates
+        liveFxCache = {
+          ts: Date.now(),
+          usdToInr: Number((inr * 1.03).toFixed(4)),
+          eurToInr:
+            Number.isFinite(eur) && eur > 0.3 && eur < 2
+              ? Number(((inr / eur) * 1.04).toFixed(4))
+              : Number((inr * 1.16).toFixed(4)),
+          gbpToInr:
+            Number.isFinite(gbp) && gbp > 0.3 && gbp < 2
+              ? Number(((inr / gbp) * 1.04).toFixed(4))
+              : Number((inr * 1.35).toFixed(4)),
+          rubToInr:
+            Number.isFinite(rub) && rub >= 25 && rub <= 300
+              ? Number(Math.max(1.25, (inr / rub) * 1.06).toFixed(4))
+              : Math.max(1.25, Number((inr / 72).toFixed(4))),
+        };
+      }
+    } catch {
+      // Keep conservative baseline floors
+    } finally {
+      liveFxInFlight = null;
+    }
+  })();
+}
+
+// Warm live FX cache on module load
+refreshLiveFxRatesIfStale();
+
 export function getSafeUsdtRate(usdtRate: number): number {
+  refreshLiveFxRatesIfStale();
   const n = Number(usdtRate);
-  if (!Number.isFinite(n) || n < 70) return 92;
-  return n;
+  const marketFloor = Math.max(88, liveFxCache.usdToInr);
+  if (!Number.isFinite(n) || n < 70) return Math.max(92, marketFloor);
+  // Always use the higher of Admin's USDT rate or live market USD->INR + 3% buffer
+  return Math.max(n, marketFloor);
 }
 
 export function getSafeMarginPct(marginPct: number): number {
@@ -1175,16 +1327,23 @@ export function getSafeMarginPct(marginPct: number): number {
 
 export function convertCurrencyToInr(
   amount: number,
-  currency: 'USD' | 'RUB' | 'INR' | 'EUR',
+  currency: ExtendedCurrency,
   usdtRate: number,
 ): number {
   const safeUsdt = getSafeUsdtRate(usdtRate);
   if (!Number.isFinite(amount) || amount <= 0) return 0;
   if (currency === 'INR') return amount;
-  if (currency === 'EUR') return amount * safeUsdt * 1.12;
+  if (currency === 'GBP') {
+    const gbpRate = Math.max(safeUsdt * 1.32, liveFxCache.gbpToInr);
+    return amount * gbpRate;
+  }
+  if (currency === 'EUR') {
+    const eurRate = Math.max(safeUsdt * 1.15, liveFxCache.eurToInr);
+    return amount * eurRate;
+  }
   if (currency === 'RUB') {
-    // Conservative RUB -> INR rate so RUB strengthening never causes a loss
-    const rubToInr = Math.max(1.2, safeUsdt / 75);
+    // Conservative RUB -> INR rate so RUB strengthening or gateway spread never causes a loss
+    const rubToInr = Math.max(1.25, safeUsdt / 72, liveFxCache.rubToInr);
     return amount * rubToInr;
   }
   return amount * safeUsdt;
@@ -1192,7 +1351,7 @@ export function convertCurrencyToInr(
 
 export interface ComputedLolzteamPrice {
   rawPrice: number;
-  detectedCurrency: 'USD' | 'RUB' | 'INR' | 'EUR';
+  detectedCurrency: ExtendedCurrency;
   providerCostInr: number;
   sellingPriceInr: number;
 }
@@ -1200,9 +1359,9 @@ export interface ComputedLolzteamPrice {
 /**
  * Zero-loss Lolzteam pricing engine:
  * We always request ?currency=usd from LZT Market.
- * LZT often puts the seller's original listing currency (e.g. 'rub') in item.price_currency
- * even while returning item.price in USD! Dividing a USD price by 90 caused huge losses.
- * This function cross-checks rub_price, currency symbols, and defaults safely to USD.
+ * - Cross-checks rub_price AND priceWithSellerFee so marketplace fees never cause loss.
+ * - Guards against accidental RUB/INR admin dropdown misconfiguration when rub_price or '$' proves USD/EUR/GBP.
+ * - Defaults safely to USD if uncertain (never divides a USD price by 90!).
  */
 export function computeLolzteamPricing(
   item: Record<string, unknown>,
@@ -1212,56 +1371,73 @@ export function computeLolzteamPricing(
 ): ComputedLolzteamPrice {
   const safeUsdt = getSafeUsdtRate(usdtRate);
   const safeMargin = getSafeMarginPct(marginPct);
-  const rawPrice = Number(item.price ?? 0);
+  const baseRawPrice = Number(item.price ?? 0);
+  const feeRawPrice = Number(item.priceWithSellerFee ?? item.price_with_seller_fee ?? 0);
+  const rawPrice =
+    Number.isFinite(feeRawPrice) && feeRawPrice > baseRawPrice && feeRawPrice <= baseRawPrice * 1.35
+      ? feeRawPrice
+      : baseRawPrice;
   const rubPrice = Number(item.rub_price ?? 0);
 
   if (!Number.isFinite(rawPrice) || rawPrice <= 0) {
     return { rawPrice: 0, detectedCurrency: 'USD', providerCostInr: 0, sellingPriceInr: 0 };
   }
 
-  let detectedCurrency: 'USD' | 'RUB' | 'INR' | 'EUR' = 'USD';
+  const labelStr = String(
+    item.priceWithSellerFeeLabel || item.price_label || item.formatted_price || '',
+  ).trim();
+  const currStr = String(item.price_currency || item.currency || '').toLowerCase();
+
+  let detectedCurrency: ExtendedCurrency = 'USD';
   let providerCostInr = 0;
 
-  if (serverCurrency && serverCurrency !== 'auto') {
-    detectedCurrency = serverCurrency;
-    const baseAmount = serverCurrency === 'RUB' && rubPrice > 0 ? Math.max(rawPrice, rubPrice) : rawPrice;
-    providerCostInr = convertCurrencyToInr(baseAmount, serverCurrency, safeUsdt);
-  } else if (Number.isFinite(rubPrice) && rubPrice > 0) {
-    // Mathematical certainty when both rub_price and price are provided:
+  // 1. Mathematical proof when rub_price is present (immune even to admin RUB/INR misconfiguration!)
+  if (Number.isFinite(rubPrice) && rubPrice > 0) {
     const ratio = rubPrice / rawPrice;
     if (ratio >= 35) {
-      // rawPrice is definitely USD/EUR while rubPrice is RUB — take the higher INR cost so zero loss is possible
-      const currStr = String(item.price_currency || item.currency || '').toLowerCase();
-      detectedCurrency = currStr === 'eur' ? 'EUR' : 'USD';
+      // rawPrice is mathematically proven to be USD/EUR/GBP while rubPrice is RUB
+      if (/£|\bgbp\b/i.test(labelStr) || currStr === 'gbp') {
+        detectedCurrency = 'GBP';
+      } else if (/€|\beur\b/i.test(labelStr) || currStr === 'eur' || serverCurrency === 'EUR') {
+        detectedCurrency = 'EUR';
+      } else {
+        detectedCurrency = 'USD';
+      }
       const fxInr = convertCurrencyToInr(rawPrice, detectedCurrency, safeUsdt);
       const rubInr = convertCurrencyToInr(rubPrice, 'RUB', safeUsdt);
       providerCostInr = Math.max(fxInr, rubInr);
+    } else if (serverCurrency === 'EUR' || /€|\beur\b/i.test(labelStr)) {
+      detectedCurrency = 'EUR';
+      providerCostInr = Math.max(
+        convertCurrencyToInr(rawPrice, 'EUR', safeUsdt),
+        convertCurrencyToInr(rubPrice, 'RUB', safeUsdt),
+      );
     } else {
-      // rawPrice itself is in RUB
+      // rawPrice itself is in RUB (ratio ~ 1)
       detectedCurrency = 'RUB';
       providerCostInr = convertCurrencyToInr(Math.max(rawPrice, rubPrice), 'RUB', safeUsdt);
     }
   } else {
-    const labelStr = String(
-      item.priceWithSellerFeeLabel || item.price_label || item.formatted_price || '',
-    ).trim();
-    const currStr = String(item.price_currency || item.currency || '').toLowerCase();
+    // 2. No rub_price field — inspect explicit currency symbols first so '$'/'€'/'£' can NEVER be undercut by RUB/INR
+    const labelIsGbp = /£|\bgbp\b/i.test(labelStr);
+    const labelIsEur = /€|\beur\b/i.test(labelStr);
+    const labelIsUsd = /\$|\busd\b/i.test(labelStr);
+    const labelIsRub = /₽|\brub\b/i.test(labelStr);
+    const labelIsInr = /₹|\binr\b/i.test(labelStr);
 
-    if (/\$|\busd\b/i.test(labelStr)) {
+    if (labelIsGbp || currStr === 'gbp') {
+      detectedCurrency = 'GBP';
+    } else if (labelIsEur || currStr === 'eur' || serverCurrency === 'EUR') {
+      detectedCurrency = 'EUR';
+    } else if (labelIsUsd || serverCurrency === 'USD') {
       detectedCurrency = 'USD';
-    } else if (/€|\beur\b/i.test(labelStr)) {
-      detectedCurrency = 'EUR';
-    } else if (/₽|\brub\b/i.test(labelStr)) {
+    } else if (labelIsRub) {
       detectedCurrency = 'RUB';
-    } else if (/₹|\binr\b/i.test(labelStr)) {
-      detectedCurrency = 'INR';
-    } else if (currStr === 'eur') {
-      detectedCurrency = 'EUR';
-    } else if (currStr === 'inr') {
+    } else if (labelIsInr || (currStr === 'inr' && serverCurrency === 'INR')) {
       detectedCurrency = 'INR';
     } else {
-      // Since we requested ?currency=usd, NEVER divide rawPrice by 90 even if price_currency says 'rub'
-      // (LZT puts seller's original currency in price_currency while returning item.price in USD!)
+      // Since we ALWAYS request ?currency=usd from LZT Market, NEVER treat an unlabeled rawPrice as RUB/INR
+      // even if admin accidentally toggled serverCurrency to RUB/INR!
       detectedCurrency = 'USD';
     }
     providerCostInr = convertCurrencyToInr(rawPrice, detectedCurrency, safeUsdt);
@@ -1272,7 +1448,7 @@ export function computeLolzteamPricing(
   const sellingPriceInr = Math.max(10, minBreakEvenInr, withMarginInr);
 
   return {
-    rawPrice,
+    rawPrice: baseRawPrice,
     detectedCurrency,
     providerCostInr: Number(providerCostInr.toFixed(2)),
     sellingPriceInr,
@@ -1305,6 +1481,7 @@ function mapLolzteamItemToAccount(
       : extractedMeta;
   const spamInfo = analyzeLolzteamSpam(item);
   const premiumEndsAt = extractLolzteamPremiumEnd(item);
+  const premiumDaysLeft = extractLolzteamPremiumDaysLeft(item);
   const premState = getLolzteamPremiumState(item);
   const isPremium = premState === true || Boolean(premiumEndsAt) || (premState === null && Boolean(premiumTrusted));
 
@@ -1361,6 +1538,7 @@ function mapLolzteamItemToAccount(
     spamBlocked,
     isPremium,
     premiumEndsAt,
+    premiumDaysLeft,
     twofa: hasTwoFa ? 'Enabled' : 'None',
     dcId: item.telegram_dc_id ? `DC ${String(item.telegram_dc_id).replace(/^DC\s*/i, '')}` : undefined,
     emailLinked: getLolzteamEmailLinked(item),
@@ -1524,6 +1702,8 @@ async function fetchLolzteamSingleBatch(
     page?: number;
     pmin?: number;
     pmax?: number;
+    filterPmin?: number;
+    filterPmax?: number;
     orderByOverride?: string;
   },
 ): Promise<LolzteamBatchResult> {
@@ -1531,15 +1711,31 @@ async function fetchLolzteamSingleBatch(
   const orderBy =
     opts?.orderByOverride || (filters?.sort === 'high' ? 'price_to_down' : 'price_to_up');
   const extra: Record<string, string> = { order_by: orderBy };
-  if (opts?.pmin && opts.pmin > 0) {
-    extra.pmin = String(opts.pmin);
-    extra.page = '1';
-  } else if (opts?.pmax && opts.pmax > 0) {
-    extra.pmax = String(opts.pmax);
-    extra.page = '1';
-  } else {
-    extra.page = String(page);
+  const hasCursor = Boolean((opts?.pmin && opts.pmin > 0) || (opts?.pmax && opts.pmax > 0));
+  const effectivePmin =
+    opts?.pmin && opts.pmin > 0
+      ? opts?.filterPmin && opts.filterPmin > 0
+        ? Math.max(opts.pmin, opts.filterPmin)
+        : opts.pmin
+      : opts?.filterPmin && opts.filterPmin > 0
+        ? opts.filterPmin
+        : undefined;
+  const effectivePmax =
+    opts?.pmax && opts.pmax > 0
+      ? opts?.filterPmax && opts.filterPmax > 0
+        ? Math.min(opts.pmax, opts.filterPmax)
+        : opts.pmax
+      : opts?.filterPmax && opts.filterPmax > 0
+        ? opts.filterPmax
+        : undefined;
+
+  if (effectivePmin && effectivePmin > 0) {
+    extra.pmin = String(effectivePmin);
   }
+  if (effectivePmax && effectivePmax > 0) {
+    extra.pmax = String(effectivePmax);
+  }
+  extra.page = hasCursor ? '1' : String(page);
 
   const qs = buildLolzteamQueryParams(filters, extra, countryCode, useSpam);
   const cacheKey = `${cleanUrl}|${token.slice(-8)}|${qs}`;
@@ -1645,6 +1841,21 @@ export async function fetchLolzteamAccountsPage(
   const targetKey = targetMeta ? (targetMeta.iso || targetMeta.code || rawCountry).toUpperCase() : '';
 
   const spamActive = filters?.spam === 'free' || filters?.spam === 'blocked' || filters?.spam === 'temp';
+  const safeUsdt = getSafeUsdtRate(usdtRate);
+  const safeMargin = Number.isFinite(marginPct) && marginPct >= 0 ? marginPct : 0;
+  const inrPerUsdWithMargin = Math.max(1, safeUsdt * (1 + safeMargin / 100));
+  const userMinInr =
+    typeof filters?.minPrice === 'number' && Number.isFinite(filters.minPrice) && filters.minPrice > 0
+      ? filters.minPrice
+      : null;
+  const userMaxInr =
+    typeof filters?.maxPrice === 'number' && Number.isFinite(filters.maxPrice) && filters.maxPrice > 0
+      ? filters.maxPrice
+      : null;
+  const filterPmin =
+    userMinInr !== null ? Math.max(0.01, Number(((userMinInr / inrPerUsdWithMargin) * 0.82).toFixed(2))) : undefined;
+  const filterPmax =
+    userMaxInr !== null ? Math.max(0.05, Number(((userMaxInr / inrPerUsdWithMargin) * 1.18).toFixed(2))) : undefined;
 
   const loadWithCountryVariants = async (
     useSpam: boolean,
@@ -1652,7 +1863,13 @@ export async function fetchLolzteamAccountsPage(
     reqPmin?: number,
     reqPmax?: number,
   ): Promise<LolzteamBatchResult> => {
-    const batchOpts = { page: reqPage, pmin: reqPmin, pmax: reqPmax };
+    const batchOpts = {
+      page: reqPage,
+      pmin: reqPmin,
+      pmax: reqPmax,
+      filterPmin,
+      filterPmax,
+    };
     if (!hasCountryFilter) {
       return fetchLolzteamSingleBatch(cleanUrl, token, filters, undefined, useSpam, batchOpts);
     }
@@ -1728,28 +1945,44 @@ export async function fetchLolzteamAccountsPage(
         if (itemKey && itemKey !== 'INTL' && itemKey !== targetKey) continue;
       }
 
-      seenIds.add(id);
-      accounts.push(
-        mapLolzteamItemToAccount(
-          item,
-          marginPct,
-          usdtRate,
-          spamTrusted,
-          premiumTrusted,
-          originTrusted,
-          targetMeta,
-          serverCurrency,
-        ),
+      const mapped = mapLolzteamItemToAccount(
+        item,
+        marginPct,
+        usdtRate,
+        spamTrusted,
+        premiumTrusted,
+        originTrusted,
+        targetMeta,
+        serverCurrency,
       );
+      if (userMinInr !== null && mapped.price < userMinInr) continue;
+      if (userMaxInr !== null && mapped.price > userMaxInr) continue;
+
+      seenIds.add(id);
+      accounts.push(mapped);
     }
   };
 
   collectBatchItems(batch);
 
-  // If strict local filters emptied this page even though more pages exist, auto-scan up to 2 extra pages
+  // If strict local filters (days, price, spam) yielded few/no matches while more pages exist, auto-scan extra pages
+  const hasStrictRangeFilter = Boolean(
+    userMinInr !== null ||
+      userMaxInr !== null ||
+      (typeof filters?.minPremiumDays === 'number' && filters.minPremiumDays > 0) ||
+      (typeof filters?.maxPremiumDays === 'number' && filters.maxPremiumDays > 0),
+  );
+  const maxExtraScans = hasStrictRangeFilter ? 4 : 2;
+  const minDesiredCount = hasStrictRangeFilter ? 8 : 1;
   let lastBatch = batch;
   let extraScans = 0;
-  while (accounts.length === 0 && lastBatch.hasNextPage && !opts?.pmin && !opts?.pmax && extraScans < 2) {
+  while (
+    accounts.length < minDesiredCount &&
+    lastBatch.hasNextPage &&
+    !opts?.pmin &&
+    !opts?.pmax &&
+    extraScans < maxExtraScans
+  ) {
     extraScans += 1;
     try {
       await sleepMs(350);
@@ -2249,12 +2482,15 @@ export function clearProviderCurrencyCaches(): void {
 
 /**
  * Detects an OTP SMS server's billing currency at the WHOLE-CATALOG level (never per-row!).
- * Previously, checking `rawCost < 5` per row caused any $5+ country on a USD API to be misread as 5 RUB (₹5.25 -> ₹9)!
- * Now: if the catalog contains sub-$1.50 entries or median < 5, the ENTIRE server is locked to USD (so $5, $10, $50 all multiply by usdtRate!).
- * When uncertain, always fails safe to USD so zero loss can ever occur.
+ * - If ANY cheap entries (< 1.5) or >= 8% sub-2 entries exist, the API is mathematically proven USD/EUR
+ *   (cannot be RUB or INR!), even overriding an accidental RUB/INR admin setting.
+ * - Only infers RUB from a FULL multi-service catalog with ironclad RUB distribution
+ *   (>= 25 rows, min >= 4, median >= 18, p90 >= 65, ZERO entries under 2).
+ * - When uncertain, ALWAYS fails safe to USD so zero currency loss can ever occur.
  */
 function inferCatalogCurrencyFromPrices(
   pricesJson: Record<string, Record<string, { cost?: number | string; price?: number | string; count?: number | string }>>,
+  allowRubInference: boolean,
 ): 'USD' | 'RUB' | null {
   const costs: number[] = [];
   for (const svcMap of Object.values(pricesJson)) {
@@ -2264,20 +2500,29 @@ function inferCatalogCurrencyFromPrices(
       if (Number.isFinite(c) && c > 0) costs.push(c);
     }
   }
-  if (costs.length < 5) return null;
+  if (costs.length === 0) return null;
   costs.sort((a, b) => a - b);
   const minCost = costs[0];
   const medianCost = costs[Math.floor(costs.length / 2)];
-  const subTwoRatio = costs.filter((c) => c < 2).length / costs.length;
+  const p90Cost = costs[Math.min(costs.length - 1, Math.floor(costs.length * 0.9))];
+  const subTwoCount = costs.filter((c) => c < 2).length;
+  const subTwoRatio = subTwoCount / costs.length;
 
-  // On any USD SMS API, cheap countries cost $0.05–$1.50; on RUB/INR APIs, minimum is >= 3 and median >= 10
-  if (minCost < 1.5 || medianCost < 5 || subTwoRatio >= 0.12) {
+  // Mathematically impossible for a RUB or INR SMS API to sell numbers at 0.05–1.49!
+  if (minCost < 1.5 || (costs.length >= 5 && (medianCost < 5 || subTwoRatio >= 0.08))) {
     return 'USD';
   }
-  if (minCost >= 3 && medianCost >= 10 && subTwoRatio < 0.05) {
+  if (
+    allowRubInference &&
+    costs.length >= 25 &&
+    minCost >= 4 &&
+    medianCost >= 18 &&
+    p90Cost >= 65 &&
+    subTwoCount === 0
+  ) {
     return 'RUB';
   }
-  return 'USD';
+  return allowRubInference ? 'USD' : null;
 }
 
 async function resolveTigerServerCurrency(
@@ -2289,7 +2534,40 @@ async function resolveTigerServerCurrency(
     Record<string, { cost?: number | string; price?: number | string; count?: number | string }>
   >,
 ): Promise<'USD' | 'RUB' | 'INR' | 'EUR'> {
-  if (configured && configured !== 'auto') return configured;
+  // Even if admin picked RUB or INR manually, verify sample doesn't prove USD (prevents 90x loss from a wrong dropdown!)
+  const sampleProvenUsd =
+    samplePricesJson && inferCatalogCurrencyFromPrices(samplePricesJson, false) === 'USD';
+  if (configured === 'USD' || configured === 'EUR') return configured;
+  if (configured === 'RUB' || configured === 'INR') {
+    if (sampleProvenUsd) return 'USD';
+    const cacheKey = `${cleanUrl}|${apiKey.slice(-8)}|cfg:${configured}`;
+    const cached = tigerCurrencyCache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < TIGER_CURRENCY_CACHE_TTL_MS) {
+      return cached.currency;
+    }
+    try {
+      const fullRes = await fetch(
+        `${cleanUrl}/stubs/handler_api.php?api_key=${encodeURIComponent(apiKey)}&action=getPrices`,
+        { signal: AbortSignal.timeout(10000) },
+      );
+      if (fullRes.ok) {
+        const fullJson = (await fullRes.json()) as Record<
+          string,
+          Record<string, { cost?: number | string; price?: number | string; count?: number | string }>
+        >;
+        if (fullJson && typeof fullJson === 'object' && !Array.isArray(fullJson)) {
+          if (inferCatalogCurrencyFromPrices(fullJson, false) === 'USD') {
+            tigerCurrencyCache.set(cacheKey, { ts: Date.now(), currency: 'USD' });
+            return 'USD';
+          }
+        }
+      }
+    } catch {
+      // Keep configured if check fails and sample didn't prove USD
+    }
+    tigerCurrencyCache.set(cacheKey, { ts: Date.now(), currency: configured });
+    return configured;
+  }
 
   const cacheKey = `${cleanUrl}|${apiKey.slice(-8)}`;
   const cached = tigerCurrencyCache.get(cacheKey);
@@ -2297,7 +2575,8 @@ async function resolveTigerServerCurrency(
     return cached.currency;
   }
 
-  let inferred = samplePricesJson ? inferCatalogCurrencyFromPrices(samplePricesJson) : null;
+  // Only accept USD early from a partial sample — NEVER accept RUB from a partial/single-service sample!
+  let inferred: 'USD' | 'RUB' | null = sampleProvenUsd ? 'USD' : null;
   if (!inferred) {
     try {
       const fullRes = await fetch(
@@ -2310,7 +2589,7 @@ async function resolveTigerServerCurrency(
           Record<string, { cost?: number | string; price?: number | string; count?: number | string }>
         >;
         if (fullJson && typeof fullJson === 'object' && !Array.isArray(fullJson)) {
-          inferred = inferCatalogCurrencyFromPrices(fullJson);
+          inferred = inferCatalogCurrencyFromPrices(fullJson, true);
         }
       }
     } catch {
@@ -2888,13 +3167,13 @@ export async function cancelTigerOtp(
 // ============================================================
 // SMM PANEL v2 API (WITH LIVE COST & CURRENCY ZERO-LOSS GUARD)
 // ============================================================
-const smmCurrencyCache = new Map<string, { ts: number; currency: 'USD' | 'RUB' | 'INR' | 'EUR' }>();
+const smmCurrencyCache = new Map<string, { ts: number; currency: ExtendedCurrency }>();
 const smmServicesCache = new Map<string, { ts: number; services: RemoteSmmService[] }>();
 
 export async function testSmmPanel(
   baseUrl: string,
   apiKey: string,
-): Promise<{ ok: boolean; detail: string; currency?: 'USD' | 'RUB' | 'INR' | 'EUR' }> {
+): Promise<{ ok: boolean; detail: string; currency?: ExtendedCurrency }> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
   const body = new URLSearchParams({ key: apiKey, action: 'balance' });
   const res = await fetch(cleanUrl, {
@@ -2908,8 +3187,18 @@ export async function testSmmPanel(
     throw new Error(data.error || `SMM HTTP ${res.status}`);
   }
   const rawCurr = String(data.currency || '').trim().toUpperCase();
-  const currency: 'USD' | 'RUB' | 'INR' | 'EUR' =
-    rawCurr === 'INR' ? 'INR' : rawCurr === 'RUB' ? 'RUB' : rawCurr === 'EUR' ? 'EUR' : 'USD';
+  const currency: ExtendedCurrency =
+    rawCurr === 'INR'
+      ? 'INR'
+      : rawCurr === 'RUB'
+        ? 'RUB'
+        : rawCurr === 'EUR'
+          ? 'EUR'
+          : rawCurr === 'GBP'
+            ? 'GBP'
+            : rawCurr === 'USD' || rawCurr === 'USDT'
+              ? 'USD'
+              : 'EUR'; // Unknown foreign currency fails safe above USD
   smmCurrencyCache.set(`${cleanUrl}|${apiKey.slice(-8)}`, { ts: Date.now(), currency });
   return { ok: true, detail: `Connected · Balance: ${data.balance ?? '0'} ${data.currency ?? ''}`.trim(), currency };
 }
@@ -2917,7 +3206,7 @@ export async function testSmmPanel(
 export async function resolveSmmPanelCurrency(
   baseUrl: string,
   apiKey: string,
-): Promise<'USD' | 'RUB' | 'INR' | 'EUR'> {
+): Promise<ExtendedCurrency> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
   const cacheKey = `${cleanUrl}|${apiKey.slice(-8)}`;
   const cached = smmCurrencyCache.get(cacheKey);
@@ -2928,8 +3217,8 @@ export async function resolveSmmPanelCurrency(
     const info = await testSmmPanel(cleanUrl, apiKey);
     return info.currency || 'USD';
   } catch {
-    // Always fail safe to USD so zero loss occurs
-    return 'USD';
+    // Always fail safe to EUR/USD upper bound so zero loss occurs
+    return 'EUR';
   }
 }
 
@@ -2975,7 +3264,7 @@ export async function verifySmmOrderCostInr(
   serviceId: number,
   quantity: number,
   usdtRate: number,
-): Promise<{ providerCostInr: number; currency: 'USD' | 'RUB' | 'INR' | 'EUR'; remoteRate: number }> {
+): Promise<{ providerCostInr: number; currency: ExtendedCurrency; remoteRate: number }> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
   const cacheKey = `${cleanUrl}|${apiKey.slice(-8)}`;
   let services = smmServicesCache.get(cacheKey);

@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../store/StoreContext';
 import { AdminPage } from '../../types';
+import { BRAND_LOGO_SRC } from '../store/PromoVideoCard';
 
 interface NavGroup {
   label: string;
@@ -91,12 +92,16 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
     <div className="flex flex-col h-full bg-gradient-to-b from-[#040d0b] via-[#071914] to-[#050d0c] text-slate-200 border-r border-emerald-500/15">
       <div className="h-16 px-5 flex items-center justify-between border-b border-white/10 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-display font-bold text-sm shrink-0 shadow-[0_8px_20px_-6px_rgba(16,185,129,0.7)]">
-            AT
+          <div className="h-9 px-2 rounded-xl bg-black/90 ring-1 ring-amber-400/40 flex items-center justify-center shrink-0 overflow-hidden">
+            <img
+              src={BRAND_LOGO_SRC}
+              alt="AadityaTG Store"
+              referrerPolicy="no-referrer"
+              className="h-7 w-auto object-contain"
+            />
           </div>
           <div className="min-w-0">
-            <div className="font-display font-bold text-sm text-white truncate">AadityaTg.Store</div>
-            <div className="text-[11px] text-emerald-300/75 truncate">Admin · {adminSession}</div>
+            <div className="text-[11px] text-amber-300/85 font-semibold truncate">Admin · {adminSession}</div>
           </div>
         </div>
         <button

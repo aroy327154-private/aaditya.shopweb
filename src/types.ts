@@ -141,6 +141,10 @@ export interface ServerFilterState {
   premium: TgPremiumFilter;
   email: TgEmailFilter;
   sort: TgSortOrder;
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  minPremiumDays?: number | null;
+  maxPremiumDays?: number | null;
 }
 
 export interface StockItem {
@@ -427,6 +431,7 @@ export interface TgAccountOption {
   spamBlocked: boolean;
   isPremium: boolean;
   premiumEndsAt?: string | null;
+  premiumDaysLeft?: number | null;
   twofa: string;
   dcId?: string;
   emailLinked?: boolean;

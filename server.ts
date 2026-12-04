@@ -855,6 +855,13 @@ app.get('/api/providers/apps', async (req, res) => {
   }
 });
 
+function parsePositiveFilterNum(val: unknown): number | null {
+  if (val === undefined || val === null || val === '') return null;
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.floor(n);
+}
+
 function parseTgFilters(raw: Record<string, unknown>): TgAccountFilters {
   const catRaw = String(raw.category || '').toLowerCase();
   const spamRaw = String(raw.spam || 'any').toLowerCase();
@@ -886,11 +893,40 @@ function parseTgFilters(raw: Record<string, unknown>): TgAccountFilters {
   const email: TgAccountFilters['email'] = emailRaw === 'required' ? 'required' : 'any';
   const sort: TgAccountFilters['sort'] = sortRaw === 'high' ? 'high' : 'low';
 
-  return { category, spam, origin, premium, email, sort };
+  let minPrice = parsePositiveFilterNum(raw.minPrice);
+  let maxPrice = parsePositiveFilterNum(raw.maxPrice);
+  if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+    [minPrice, maxPrice] = [maxPrice, minPrice];
+  }
+
+  let minPremiumDays = parsePositiveFilterNum(raw.minPremiumDays);
+  let maxPremiumDays = parsePositiveFilterNum(raw.maxPremiumDays);
+  if (minPremiumDays !== null && maxPremiumDays !== null && minPremiumDays > maxPremiumDays) {
+    [minPremiumDays, maxPremiumDays] = [maxPremiumDays, minPremiumDays];
+  }
+
+  return {
+    category,
+    spam,
+    origin,
+    premium,
+    email,
+    sort,
+    minPrice,
+    maxPrice,
+    minPremiumDays,
+    maxPremiumDays,
+  };
 }
 
 function matchesManualStockFilters(
-  st: { cat: string; origin?: 'pushing' | 'autoreg' | 'resale'; isPremium?: boolean; spamBlocked?: boolean },
+  st: {
+    cat: string;
+    price?: number;
+    origin?: 'pushing' | 'autoreg' | 'resale';
+    isPremium?: boolean;
+    spamBlocked?: boolean;
+  },
   filters: TgAccountFilters,
 ): boolean {
   const catLower = (st.cat || '').toLowerCase();
@@ -911,6 +947,21 @@ function matchesManualStockFilters(
   if (filters.premium === 'non_premium' && inferredPremium) return false;
   if (filters.spam === 'free' && inferredSpamBlocked) return false;
   if ((filters.spam === 'blocked' || filters.spam === 'temp') && !inferredSpamBlocked) return false;
+
+  if (typeof st.price === 'number' && Number.isFinite(st.price)) {
+    if (typeof filters.minPrice === 'number' && filters.minPrice > 0 && st.price < filters.minPrice) {
+      return false;
+    }
+    if (typeof filters.maxPrice === 'number' && filters.maxPrice > 0 && st.price > filters.maxPrice) {
+      return false;
+    }
+  }
+  if (
+    (typeof filters.minPremiumDays === 'number' && filters.minPremiumDays > 0) ||
+    (typeof filters.maxPremiumDays === 'number' && filters.maxPremiumDays > 0)
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -1694,8 +1745,8 @@ app.post('/api/orders/digital', (req, res) => {
   if (!Number.isFinite(product.price) || product.price <= 0) {
     return res.status(400).json({ error: 'Product price is currently unavailable' });
   }
-  const digitalDiscountPct = getEffectiveUserCatalogDiscountPct(user, 'digital');
-  const finalDigitalPrice = applyCatalogDiscount(product.price, digitalDiscountPct);
+  // Digital Shop has fixed catalog pricing — never discounted
+  const finalDigitalPrice = Number(Number(product.price).toFixed(2));
   if (user.balance < finalDigitalPrice) return res.status(400).json({ error: 'Insufficient wallet balance' });
 
   inFlightUserBuys.add(user.id);
@@ -2681,8 +2732,7 @@ app.put('/api/admin/users/:id/benefits', (req, res) => {
         typeof sd.server3ZeroMargin === 'boolean' ? sd.server3ZeroMargin : Boolean(prev.server3ZeroMargin),
       smmZeroMargin:
         typeof sd.smmZeroMargin === 'boolean' ? sd.smmZeroMargin : Boolean(prev.smmZeroMargin),
-      digitalZeroMargin:
-        typeof sd.digitalZeroMargin === 'boolean' ? sd.digitalZeroMargin : Boolean(prev.digitalZeroMargin),
+      digitalZeroMargin: false,
       discountPercent: nextPct,
     };
   }
@@ -3890,7 +3940,7 @@ app.post('/api/admin/smm/services/bulk', async (req, res) => {
 
   const mk = Math.max(0, Number(markup) || 0);
   let remoteMap = new Map<number, { name: string; rate: number; min: number; max: number; category: string }>();
-  let smmCurrency: 'USD' | 'RUB' | 'INR' | 'EUR' = 'USD';
+  let smmCurrency: 'USD' | 'RUB' | 'INR' | 'EUR' | 'GBP' = 'USD';
 
   if (db.smm.url && db.smm.key) {
     try {

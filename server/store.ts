@@ -672,10 +672,11 @@ export function getEffectiveUserCatalogDiscountPct(
   u: ServerUser,
   kind: 'digital' | 'smm',
 ): number {
+  // Digital Shop has fixed catalog pricing — never discounted for any user or reseller
+  if (kind === 'digital') return 0;
   const d = u.serviceDiscounts || {};
   const manualPct = Math.min(50, Math.max(0, Number(d.discountPercent) || 0));
-  const zeroFlag = kind === 'digital' ? Boolean(d.digitalZeroMargin) : Boolean(d.smmZeroMargin);
-  if (isUserResellerActive(u) || zeroFlag) {
+  if (isUserResellerActive(u) || Boolean(d.smmZeroMargin)) {
     return Math.max(manualPct, 15);
   }
   return manualPct;
@@ -713,7 +714,7 @@ export function sanitizeUser(u: ServerUser) {
       server2ZeroMargin: Boolean(d.server2ZeroMargin),
       server3ZeroMargin: Boolean(d.server3ZeroMargin),
       smmZeroMargin: Boolean(d.smmZeroMargin),
-      digitalZeroMargin: Boolean(d.digitalZeroMargin),
+      digitalZeroMargin: false,
       discountPercent: Math.min(50, Math.max(0, Number(d.discountPercent) || 0)),
     },
   };
@@ -830,7 +831,7 @@ export function getPublicUserPayload(user: ServerUser) {
     }));
 
   const resellerActive = isUserResellerActive(user);
-  const digitalDiscountPct = getEffectiveUserCatalogDiscountPct(user, 'digital');
+  const digitalDiscountPct = 0;
   const smmDiscountPct = getEffectiveUserCatalogDiscountPct(user, 'smm');
   const storeS1 = Math.max(0, Number(db.servers.find((s) => s.no === 1)?.margin) || 0);
   const storeS2 = Math.max(0, Number(db.servers.find((s) => s.no === 2)?.margin) || 0);
@@ -846,14 +847,10 @@ export function getPublicUserPayload(user: ServerUser) {
     tickets: db.tickets.filter((t) => t.userId === user.id).map(normalizeTicket),
     digital: db.digital
       .filter((d) => d.active)
-      .map((item) => {
-        const discounted = applyCatalogDiscount(item.price, digitalDiscountPct);
-        return {
-          ...item,
-          price: discounted,
-          originalPrice: discounted < item.price ? item.price : undefined,
-        };
-      }),
+      .map((item) => ({
+        ...item,
+        price: Number(Number(item.price).toFixed(2)),
+      })),
     smm: {
       cats: db.smm.cats,
       services: db.smm.services.map((svc) => {

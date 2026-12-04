@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpDown,
+  Calendar,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -14,6 +15,7 @@ import {
   Globe,
   Headphones,
   Images,
+  IndianRupee,
   KeyRound,
   Layers,
   Loader2,
@@ -53,6 +55,7 @@ import {
 } from '../../types';
 import { CountryFlag } from './CountryFlag';
 import { LiveAmbientBackdrop } from './LiveAmbientBackdrop';
+import { PromoVideoCard } from './PromoVideoCard';
 
 function getTierLabel(deposited: number): string {
   if (deposited >= 5000) return 'Gold Tier';
@@ -83,14 +86,14 @@ export const HomeView: React.FC = () => {
         <motion.div
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-2xl glass-card border-emerald-200/80 px-4 py-3 flex items-start gap-3"
+          className="rounded-2xl glass-card border-slate-200 dark:border-amber-500/30 px-4 py-3 flex items-start gap-3"
         >
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-sm shadow-emerald-600/20">
+          <div className="w-8 h-8 rounded-lg bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950 flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
             <Send className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-emerald-900 dark:text-emerald-200">Announcement · {latestBroadcast.date}</div>
-            <div className="text-sm text-emerald-800 dark:text-emerald-300 mt-0.5">{latestBroadcast.message}</div>
+            <div className="text-xs font-semibold text-slate-900 dark:text-amber-200">Announcement · {latestBroadcast.date}</div>
+            <div className="text-sm text-slate-700 dark:text-slate-300 mt-0.5">{latestBroadcast.message}</div>
           </div>
         </motion.div>
       )}
@@ -98,11 +101,11 @@ export const HomeView: React.FC = () => {
       <div className="flex items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-slate-100">
               Hello, {displayName}
             </h1>
             {isResellerActive && (
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-violet-700 dark:text-fuchsia-300">
+              <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-300">
                 <Crown className="w-3.5 h-3.5 text-amber-500 dark:text-amber-300" />
                 Reseller · 0% Margin
               </span>
@@ -115,32 +118,39 @@ export const HomeView: React.FC = () => {
         <button
           type="button"
           onClick={() => navigateStore('support')}
-          className="min-h-[44px] px-4 py-2 rounded-xl glass-card hover:bg-white/90 text-slate-700 dark:text-slate-300 text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+          className="min-h-[44px] px-4 py-2 rounded-xl glass-card hover:bg-slate-50 dark:hover:bg-slate-800/90 text-slate-800 dark:text-slate-200 text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <Headphones className="w-4 h-4 text-emerald-600" />
+          <Headphones className="w-4 h-4 text-slate-900 dark:text-amber-300" />
           Support
         </button>
       </div>
+
+      {/* Main Page Promo Video Spotlight — Sound OFF by default, toggleable via Sound icon */}
+      <section className="space-y-3">
+        <PromoVideoCard />
+      </section>
 
       <div className="grid lg:grid-cols-12 gap-5 items-stretch">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="lg:col-span-5 glass-hero-shell rounded-3xl text-white p-6 sm:p-7 flex flex-col justify-between"
+          className="lg:col-span-5 glass-hero-shell rounded-3xl bg-slate-950 text-white p-6 sm:p-7 flex flex-col justify-between"
         >
-          <LiveAmbientBackdrop variant={isResellerActive ? 'premium' : 'hero'} className="absolute inset-0 w-full h-full" />
           <div className="relative z-10">
-            <div className="flex items-center justify-between text-emerald-100/90 text-sm">
-              <span className="font-medium">Wallet Balance</span>
-              <span className="text-xs font-medium text-emerald-100/90">
+            <div className="flex items-center justify-between text-slate-300 text-sm">
+              <span className="font-medium inline-flex items-center gap-1.5">
+                <WalletIcon className="w-4 h-4 text-amber-400" />
+                Wallet Balance
+              </span>
+              <span className="text-xs font-medium text-amber-300">
                 {isResellerActive ? 'Reseller · 0% Margin' : getTierLabel(currentUser?.deposited || 0)}
               </span>
             </div>
-            <div className="font-display text-4xl font-extrabold mt-2.5 tabular-nums tracking-tight">
+            <div className="font-display text-4xl font-extrabold mt-2.5 tabular-nums tracking-tight text-white">
               {formatMoney(currentUser?.balance)}
             </div>
-            <div className="text-xs text-emerald-100/80 mt-2 tabular-nums">
+            <div className="text-xs text-slate-400 mt-2 tabular-nums">
               Lifetime deposited: {formatMoney(currentUser?.deposited)}
             </div>
           </div>
@@ -149,15 +159,15 @@ export const HomeView: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateStore('deposit')}
-              className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-white/95 text-emerald-900 hover:bg-white font-semibold text-sm inline-flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
+              className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-slate-100 font-semibold text-sm inline-flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4 text-slate-950" />
               Add Funds
             </button>
             <button
               type="button"
               onClick={() => navigateStore('store')}
-              className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-white/16 hover:bg-white/26 backdrop-blur-md border border-white/25 text-white font-semibold text-sm transition-all active:scale-[0.98] cursor-pointer"
+              className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm transition-all active:scale-[0.98] cursor-pointer"
             >
               Browse Store
             </button>
@@ -165,77 +175,89 @@ export const HomeView: React.FC = () => {
         </motion.div>
 
         <div className="lg:col-span-7 grid grid-cols-2 gap-3.5">
-          <button
+          <motion.button
             type="button"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, delay: 0.03, ease: [0.16, 1, 0.3, 1] }}
             onClick={() => openServer(1)}
             className="group glass-card glass-card-interactive rounded-2xl p-4 sm:p-5 text-left active:scale-[0.98] flex flex-col justify-between cursor-pointer"
           >
             <div className="flex items-start justify-between gap-2 mb-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25 group-hover:scale-[1.06] flex items-center justify-center transition-transform duration-200">
+              <div className="w-11 h-11 rounded-xl bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950 shadow-sm group-hover:scale-[1.06] flex items-center justify-center transition-transform duration-200">
                 <Send className="w-5 h-5" />
               </div>
-              <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+              <ArrowRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-slate-950 dark:group-hover:text-amber-300 group-hover:translate-x-0.5 transition-all" />
             </div>
             <div>
-              <div className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">Server 1 · Accounts</div>
-              <div className="font-display font-bold text-base text-slate-900 dark:text-slate-100 mt-0.5">TG Accounts</div>
+              <div className="text-xs text-amber-700 dark:text-amber-300 font-semibold">Server 1 · Accounts</div>
+              <div className="font-display font-bold text-base text-slate-950 dark:text-slate-100 mt-0.5">TG Accounts</div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">Ready-made accounts</div>
             </div>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
             onClick={() => openServer(2)}
             className="group glass-card glass-card-interactive rounded-2xl p-4 sm:p-5 text-left active:scale-[0.98] flex flex-col justify-between cursor-pointer"
           >
             <div className="flex items-start justify-between gap-2 mb-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-md shadow-cyan-600/25 group-hover:scale-[1.06] flex items-center justify-center transition-transform duration-200">
+              <div className="w-11 h-11 rounded-xl bg-slate-900 dark:bg-slate-800 text-white shadow-sm group-hover:scale-[1.06] flex items-center justify-center transition-transform duration-200">
                 <MessageSquare className="w-5 h-5" />
               </div>
-              <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-cyan-600 group-hover:translate-x-0.5 transition-all" />
+              <ArrowRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-slate-950 dark:group-hover:text-amber-300 group-hover:translate-x-0.5 transition-all" />
             </div>
             <div>
-              <div className="text-xs text-cyan-700 font-semibold">Server 2 · Fresh</div>
-              <div className="font-display font-bold text-base text-slate-900 dark:text-slate-100 mt-0.5">WhatsApp</div>
+              <div className="text-xs text-slate-600 dark:text-slate-300 font-semibold">Server 2 · Fresh</div>
+              <div className="font-display font-bold text-base text-slate-950 dark:text-slate-100 mt-0.5">WhatsApp</div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">Instant OTP numbers</div>
             </div>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, delay: 0.09, ease: [0.16, 1, 0.3, 1] }}
             onClick={() => openServer(3)}
             className="group glass-card glass-card-interactive rounded-2xl p-4 sm:p-5 text-left active:scale-[0.98] flex flex-col justify-between cursor-pointer"
           >
             <div className="flex items-start justify-between gap-2 mb-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-md shadow-indigo-600/25 group-hover:scale-[1.06] flex items-center justify-center transition-transform duration-200">
+              <div className="w-11 h-11 rounded-xl bg-slate-900 dark:bg-slate-800 text-white shadow-sm group-hover:scale-[1.06] flex items-center justify-center transition-transform duration-200">
                 <ShieldCheck className="w-5 h-5" />
               </div>
-              <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-violet-600 group-hover:translate-x-0.5 transition-all" />
+              <ArrowRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-slate-950 dark:group-hover:text-amber-300 group-hover:translate-x-0.5 transition-all" />
             </div>
             <div>
-              <div className="text-xs text-violet-700 dark:text-violet-300 font-semibold">Server 3 · 100+ apps</div>
-              <div className="font-display font-bold text-base text-slate-900 dark:text-slate-100 mt-0.5">App OTP</div>
+              <div className="text-xs text-slate-600 dark:text-slate-300 font-semibold">Server 3 · 100+ apps</div>
+              <div className="font-display font-bold text-base text-slate-950 dark:text-slate-100 mt-0.5">App OTP</div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">Global app verification</div>
             </div>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             type="button"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
             onClick={() => navigateStore('digital')}
             className="group glass-card glass-card-interactive rounded-2xl p-4 sm:p-5 text-left active:scale-[0.98] flex flex-col justify-between cursor-pointer"
           >
             <div className="flex items-start justify-between gap-2 mb-3">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25 group-hover:scale-[1.06] flex items-center justify-center transition-transform duration-200">
+              <div className="w-11 h-11 rounded-xl bg-amber-600 dark:bg-amber-500 text-white shadow-sm group-hover:scale-[1.06] flex items-center justify-center transition-transform duration-200">
                 <ShoppingBag className="w-5 h-5" />
               </div>
-              <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all" />
+              <ArrowRight className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-amber-700 dark:group-hover:text-amber-300 group-hover:translate-x-0.5 transition-all" />
             </div>
             <div>
-              <div className="text-xs text-amber-700 dark:text-amber-400 font-semibold">Instant delivery</div>
-              <div className="font-display font-bold text-base text-slate-900 dark:text-slate-100 mt-0.5">Digital Shop</div>
+              <div className="text-xs text-amber-700 dark:text-amber-300 font-semibold">Instant delivery</div>
+              <div className="font-display font-bold text-base text-slate-950 dark:text-slate-100 mt-0.5">Digital Shop</div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">Tools, plans &amp; files</div>
             </div>
-          </button>
+          </motion.button>
         </div>
       </div>
 
@@ -245,11 +267,11 @@ export const HomeView: React.FC = () => {
           onClick={() => navigateStore('smm')}
           className="min-h-[60px] glass-card glass-card-interactive rounded-2xl px-4 py-3.5 flex items-center justify-center sm:justify-start gap-3 active:scale-[0.98] cursor-pointer"
         >
-          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-fuchsia-500 to-rose-500 text-white shadow-sm shadow-rose-500/25 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-slate-950 dark:bg-slate-800 text-white flex items-center justify-center shrink-0">
             <TrendingUp className="w-4 h-4" />
           </span>
           <div className="text-left">
-            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">SMM</div>
+            <div className="text-sm font-semibold text-slate-950 dark:text-slate-100">SMM</div>
             <div className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">Social growth</div>
           </div>
         </button>
@@ -259,11 +281,11 @@ export const HomeView: React.FC = () => {
           onClick={() => navigateStore('redeem')}
           className="min-h-[60px] glass-card glass-card-interactive rounded-2xl px-4 py-3.5 flex items-center justify-center sm:justify-start gap-3 active:scale-[0.98] cursor-pointer"
         >
-          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-sm shadow-violet-500/25 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-amber-600 dark:bg-amber-500 text-white flex items-center justify-center shrink-0">
             <Gift className="w-4 h-4" />
           </span>
           <div className="text-left">
-            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">Redeem</div>
+            <div className="text-sm font-semibold text-slate-950 dark:text-slate-100">Redeem</div>
             <div className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">Gift &amp; promo codes</div>
           </div>
         </button>
@@ -273,11 +295,11 @@ export const HomeView: React.FC = () => {
           onClick={() => navigateStore('orders')}
           className="min-h-[60px] glass-card glass-card-interactive rounded-2xl px-4 py-3.5 flex items-center justify-center sm:justify-start gap-3 active:scale-[0.98] cursor-pointer"
         >
-          <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-sm shadow-cyan-500/25 flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center shrink-0">
             <Package className="w-4 h-4" />
           </span>
           <div className="text-left">
-            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">Orders</div>
+            <div className="text-sm font-semibold text-slate-950 dark:text-slate-100">Orders</div>
             <div className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">{userOrders.length} total</div>
           </div>
         </button>
@@ -288,7 +310,7 @@ export const HomeView: React.FC = () => {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-        className="relative rounded-3xl overflow-hidden border border-violet-400/35 shadow-[0_18px_46px_-20px_rgba(124,58,237,0.48)] text-white"
+        className="relative cinema-card-shine rounded-3xl overflow-hidden border border-violet-400/35 shadow-[0_18px_46px_-20px_rgba(124,58,237,0.48)] text-white"
       >
         <LiveAmbientBackdrop variant="premium" className="absolute inset-0 w-full h-full" />
         <div className="relative z-10 px-5 py-5 sm:px-6 sm:py-5 bg-gradient-to-r from-[#13082e]/75 via-[#181042]/60 to-[#081d3a]/75 backdrop-blur-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -303,13 +325,13 @@ export const HomeView: React.FC = () => {
               </div>
               <h2 className="font-display text-base sm:text-lg font-extrabold text-white mt-0.5 truncate">
                 {isResellerActive
-                  ? '0% Owner Margin Active Across All Services & API'
-                  : 'Remove Owner Margin on All Services + Reseller API'}
+                  ? '0% Owner Margin Active Across Servers & API'
+                  : 'Remove Owner Margin on All Servers + Reseller API'}
               </h2>
               <p className="text-xs text-indigo-100/80 mt-0.5 line-clamp-1">
                 {isResellerActive
-                  ? 'Wholesale rates unlocked on Telegram, WhatsApp, App OTP, SMM & Digital Shop.'
-                  : 'Buy TG, WhatsApp, 100+ App OTP, SMM & Digital Shop at direct wholesale prices.'}
+                  ? 'Wholesale rates unlocked on Telegram, WhatsApp, App OTP & SMM services.'
+                  : 'Buy TG, WhatsApp, 100+ App OTP & SMM services at direct wholesale prices.'}
               </p>
             </div>
           </div>
@@ -331,7 +353,7 @@ export const HomeView: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateStore('orders')}
-            className="text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 cursor-pointer"
+            className="text-sm font-semibold text-blue-700 dark:text-sky-400 hover:text-blue-800 dark:hover:text-sky-300 cursor-pointer"
           >
             See all
           </button>
@@ -344,7 +366,7 @@ export const HomeView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigateStore('store')}
-                className="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                className="mt-3 text-sm font-semibold text-blue-700 dark:text-sky-400 hover:underline cursor-pointer"
               >
                 Explore store services
               </button>
@@ -358,7 +380,7 @@ export const HomeView: React.FC = () => {
                   setSelectedOrderId(o.id);
                   navigateStore('order-result');
                 }}
-                className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-white/75 text-left transition-colors cursor-pointer"
+                className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-white/75 dark:hover:bg-slate-800/60 text-left transition-colors cursor-pointer"
               >
                 <div className="min-w-0">
                   <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
@@ -420,7 +442,7 @@ export const StoreView: React.FC = () => {
             : 'Stock updating soon',
       zeroMargin: Boolean(benefits && benefits.effectiveServer1Margin < benefits.storeServer1Margin),
       icon: Send,
-      tone: 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25',
+      tone: 'bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-md shadow-blue-600/30',
       onClick: () => openServer(1),
     },
     {
@@ -434,7 +456,7 @@ export const StoreView: React.FC = () => {
             : 'Currently updating',
       zeroMargin: Boolean(benefits && benefits.effectiveServer2Margin < benefits.storeServer2Margin),
       icon: MessageSquare,
-      tone: 'bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-md shadow-cyan-600/25',
+      tone: 'bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-md shadow-cyan-500/30',
       onClick: () => openServer(2),
     },
     {
@@ -448,19 +470,16 @@ export const StoreView: React.FC = () => {
             : 'Currently updating',
       zeroMargin: Boolean(benefits && benefits.effectiveServer3Margin < benefits.storeServer3Margin),
       icon: ShieldCheck,
-      tone: 'bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-md shadow-indigo-600/25',
+      tone: 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-600/30',
       onClick: () => openServer(3),
     },
     {
       title: 'Digital Shop',
       desc: 'Premium subscriptions, creative tools, and digital credentials delivered instantly.',
-      meta:
-        benefits && benefits.digitalDiscountPct > 0
-          ? `${benefits.digitalDiscountPct}% Wholesale Off · ${activeDigital} products`
-          : `${activeDigital} active products`,
-      zeroMargin: Boolean(benefits && benefits.digitalDiscountPct > 0),
+      meta: `${activeDigital} active products`,
+      zeroMargin: false,
       icon: ShoppingBag,
-      tone: 'bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25',
+      tone: 'bg-gradient-to-br from-amber-500 to-rose-500 text-white shadow-md shadow-amber-500/30',
       onClick: () => navigateStore('digital'),
     },
     {
@@ -472,7 +491,7 @@ export const StoreView: React.FC = () => {
           : `${smmCount} services across ${smmCatsCount} categories`,
       zeroMargin: Boolean(benefits && benefits.smmDiscountPct > 0),
       icon: TrendingUp,
-      tone: 'bg-gradient-to-br from-fuchsia-500 to-rose-600 text-white shadow-md shadow-rose-500/25',
+      tone: 'bg-gradient-to-br from-fuchsia-500 to-rose-600 text-white shadow-md shadow-rose-500/30',
       onClick: () => navigateStore('smm'),
     },
   ];
@@ -483,11 +502,11 @@ export const StoreView: React.FC = () => {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="glass-hero-shell rounded-3xl text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        className="glass-hero-shell cinema-card-shine rounded-3xl text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
-        <LiveAmbientBackdrop variant={isResellerActive ? 'premium' : 'prism'} className="absolute inset-0 w-full h-full" />
+        <LiveAmbientBackdrop variant={isResellerActive ? 'premium' : 'showcase'} className="absolute inset-0 w-full h-full" />
         <div className="relative z-10">
-          <div className="text-xs font-medium text-cyan-200/90 flex items-center gap-1.5">
+          <div className="text-xs font-medium text-sky-200/95 flex items-center gap-1.5">
             {isResellerActive && <Crown className="w-3.5 h-3.5 text-amber-300" />}
             <span>
               {isResellerActive
@@ -500,7 +519,7 @@ export const StoreView: React.FC = () => {
           </h1>
           <p className="text-xs sm:text-sm text-indigo-100/85 mt-1.5 max-w-xl">
             {isResellerActive
-              ? 'All owner margins have been removed across Telegram, WhatsApp, All App OTP, SMM & Digital Shop with zero-loss protection.'
+              ? 'All owner margins have been removed across Telegram, WhatsApp, All App OTP & SMM at direct wholesale rates.'
               : 'Instant server routing across Telegram, WhatsApp, 100+ OTP apps, digital plans, and SMM packages.'}
           </p>
         </div>
@@ -528,7 +547,7 @@ export const StoreView: React.FC = () => {
               className="group glass-card glass-card-interactive rounded-2xl p-6 text-left flex flex-col justify-between active:scale-[0.98] cursor-pointer"
             >
               <div>
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:scale-[1.06] transition-transform duration-200 ${s.tone}`}>
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 group-hover:scale-[1.08] group-hover:-rotate-3 transition-transform duration-200 ${s.tone}`}>
                   <Icon className="w-6 h-6" />
                 </div>
                 <h2 className="font-display font-bold text-lg text-slate-900 dark:text-slate-100">{s.title}</h2>
@@ -538,7 +557,7 @@ export const StoreView: React.FC = () => {
                 <span className={s.zeroMargin ? 'font-bold text-violet-700 dark:text-fuchsia-300' : ''}>
                   {s.meta}
                 </span>
-                <ArrowRight className="w-4 h-4 text-teal-600 group-hover:translate-x-0.5 transition-transform" />
+                <ArrowRight className="w-4 h-4 text-blue-600 dark:text-sky-400 group-hover:translate-x-0.5 transition-transform" />
               </div>
             </motion.button>
           );
@@ -585,6 +604,15 @@ function countActiveFilters(f: ServerFilterState): number {
   if (f.premium !== 'any') count += 1;
   if (f.email !== 'any') count += 1;
   if (f.sort !== 'low') count += 1;
+  if ((typeof f.minPrice === 'number' && f.minPrice > 0) || (typeof f.maxPrice === 'number' && f.maxPrice > 0)) {
+    count += 1;
+  }
+  if (
+    (typeof f.minPremiumDays === 'number' && f.minPremiumDays > 0) ||
+    (typeof f.maxPremiumDays === 'number' && f.maxPremiumDays > 0)
+  ) {
+    count += 1;
+  }
   return count;
 }
 
@@ -604,6 +632,12 @@ function formatFilterSummary(f: ServerFilterState): string {
   else if (f.origin === 'fresh') parts.push('Origin: Fresh');
   if (f.premium === 'premium') parts.push('Premium Only');
   else if (f.premium === 'non_premium') parts.push('Non Premium');
+  if (f.minPremiumDays && f.maxPremiumDays) parts.push(`Premium: ${f.minPremiumDays}–${f.maxPremiumDays}d`);
+  else if (f.minPremiumDays) parts.push(`Premium: ${f.minPremiumDays}+ days`);
+  else if (f.maxPremiumDays) parts.push(`Premium: ≤ ${f.maxPremiumDays} days`);
+  if (f.minPrice && f.maxPrice) parts.push(`Price: ₹${f.minPrice}–₹${f.maxPrice}`);
+  else if (f.minPrice) parts.push(`Price: ₹${f.minPrice}+`);
+  else if (f.maxPrice) parts.push(`Price: ≤ ₹${f.maxPrice}`);
   if (f.email === 'required') parts.push('Email: Required');
   if (f.sort === 'high') parts.push('Price: High → Low');
   return parts.length > 0 ? parts.join(' · ') : 'All filters: Any';
@@ -626,7 +660,43 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
   onApplyToCountries,
   onClose,
 }) => {
+  const [drawerMinPrice, setDrawerMinPrice] = useState(filters.minPrice ? String(filters.minPrice) : '');
+  const [drawerMaxPrice, setDrawerMaxPrice] = useState(filters.maxPrice ? String(filters.maxPrice) : '');
+  const [drawerMinDays, setDrawerMinDays] = useState(filters.minPremiumDays ? String(filters.minPremiumDays) : '');
+  const [drawerMaxDays, setDrawerMaxDays] = useState(filters.maxPremiumDays ? String(filters.maxPremiumDays) : '');
+
+  useEffect(() => {
+    setDrawerMinPrice(filters.minPrice ? String(filters.minPrice) : '');
+    setDrawerMaxPrice(filters.maxPrice ? String(filters.maxPrice) : '');
+    setDrawerMinDays(filters.minPremiumDays ? String(filters.minPremiumDays) : '');
+    setDrawerMaxDays(filters.maxPremiumDays ? String(filters.maxPremiumDays) : '');
+  }, [filters.minPrice, filters.maxPrice, filters.minPremiumDays, filters.maxPremiumDays, open]);
+
   if (!open) return null;
+
+  const isPremiumSelected = filters.category === 'premium' || filters.premium === 'premium';
+
+  const applyDrawerRanges = () => {
+    const parsePos = (s: string) => {
+      const n = Math.floor(Number(s));
+      return Number.isFinite(n) && n > 0 ? n : null;
+    };
+    let minP = parsePos(drawerMinPrice);
+    let maxP = parsePos(drawerMaxPrice);
+    if (minP && maxP && minP > maxP) [minP, maxP] = [maxP, minP];
+
+    let minD = parsePos(drawerMinDays);
+    let maxD = parsePos(drawerMaxDays);
+    if (minD && maxD && minD > maxD) [minD, maxD] = [maxD, minD];
+
+    onChange({
+      ...filters,
+      minPrice: minP,
+      maxPrice: maxP,
+      minPremiumDays: isPremiumSelected ? minD : null,
+      maxPremiumDays: isPremiumSelected ? maxD : null,
+    });
+  };
 
   const spamOptions: { value: TgSpamFilter; label: string }[] = [
     { value: 'free', label: 'Spam Free' },
@@ -666,23 +736,23 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
     <div className="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-display font-bold text-sm text-slate-900 dark:text-slate-100">TG Account Filters</h2>
+          <h2 className="font-display font-bold text-sm text-slate-950 dark:text-slate-100">TG Account Filters</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Filter accounts by spam status, origin, Telegram Premium, email &amp; price order
+            Filter accounts by price range, premium days, spam status, origin &amp; email
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onReset}
-            className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200 text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0 transition-colors"
+            className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/85 hover:bg-slate-200 text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             Reset
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700/85 flex items-center justify-center text-slate-500 dark:text-slate-400"
+            className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700/85 flex items-center justify-center text-slate-500 dark:text-slate-400 cursor-pointer"
             aria-label="Close filters"
           >
             <X className="w-4 h-4" />
@@ -701,9 +771,9 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
                   key={opt.value}
                   type="button"
                   onClick={() => onChange({ ...filters, spam: opt.value })}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950'
                       : 'bg-slate-100 dark:bg-slate-800/85 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
                   }`}
                 >
@@ -724,9 +794,9 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
                   key={opt.value}
                   type="button"
                   onClick={() => onChange({ ...filters, origin: opt.value })}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950'
                       : 'bg-slate-100 dark:bg-slate-800/85 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
                   }`}
                 >
@@ -746,10 +816,16 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => onChange({ ...filters, premium: opt.value })}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  onClick={() =>
+                    onChange({
+                      ...filters,
+                      premium: opt.value,
+                      ...(opt.value !== 'premium' ? { minPremiumDays: null, maxPremiumDays: null } : {}),
+                    })
+                  }
+                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950'
                       : 'bg-slate-100 dark:bg-slate-800/85 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
                   }`}
                 >
@@ -759,6 +835,71 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
             })}
           </div>
         </div>
+      </div>
+
+      {/* Price Range (All Accounts) + Premium Days (Premium Accounts) */}
+      <div className={`grid ${isPremiumSelected ? 'md:grid-cols-2' : 'md:grid-cols-1'} gap-4 pt-3 border-t border-slate-100 dark:border-slate-800/80`}>
+        <div className="space-y-2">
+          <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">Price Range (₹) — All Accounts</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              inputMode="numeric"
+              value={drawerMinPrice}
+              onChange={(e) => setDrawerMinPrice(e.target.value.replace(/[^0-9]/g, ''))}
+              placeholder="Min ₹"
+              className="w-28 min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono tabular-nums focus:border-slate-950 dark:focus:border-amber-400 focus:outline-none"
+            />
+            <span className="text-xs text-slate-400">to</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={drawerMaxPrice}
+              onChange={(e) => setDrawerMaxPrice(e.target.value.replace(/[^0-9]/g, ''))}
+              placeholder="Max ₹"
+              className="w-28 min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono tabular-nums focus:border-slate-950 dark:focus:border-amber-400 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={applyDrawerRanges}
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950 text-xs font-semibold cursor-pointer"
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+
+        {isPremiumSelected && (
+          <div className="space-y-2">
+            <div className="text-xs font-semibold text-amber-700 dark:text-amber-300">Premium Days Remaining (Min – Max)</div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                inputMode="numeric"
+                value={drawerMinDays}
+                onChange={(e) => setDrawerMinDays(e.target.value.replace(/[^0-9]/g, ''))}
+                placeholder="Min days"
+                className="w-28 min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono tabular-nums focus:border-slate-950 dark:focus:border-amber-400 focus:outline-none"
+              />
+              <span className="text-xs text-slate-400">to</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={drawerMaxDays}
+                onChange={(e) => setDrawerMaxDays(e.target.value.replace(/[^0-9]/g, ''))}
+                placeholder="Max days"
+                className="w-28 min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono tabular-nums focus:border-slate-950 dark:focus:border-amber-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={applyDrawerRanges}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="grid md:grid-cols-2 gap-4 pt-3 border-t border-slate-100 dark:border-slate-800/80">
@@ -772,9 +913,9 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
                   key={opt.value}
                   type="button"
                   onClick={() => onChange({ ...filters, email: opt.value })}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950'
                       : 'bg-slate-100 dark:bg-slate-800/85 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
                   }`}
                 >
@@ -795,9 +936,9 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
                   key={opt.value}
                   type="button"
                   onClick={() => onChange({ ...filters, sort: opt.value })}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950'
                       : 'bg-slate-100 dark:bg-slate-800/85 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
                   }`}
                 >
@@ -814,7 +955,7 @@ const ServerFiltersDrawer: React.FC<FiltersDrawerProps> = ({
           <button
             type="button"
             onClick={onApplyToCountries}
-            className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            className="min-h-[40px] px-4 py-2 rounded-xl btn-premium text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
             Show Matching Accounts
             <ArrowRight className="w-3.5 h-3.5" />
@@ -876,6 +1017,28 @@ export const CountriesView: React.FC = () => {
   const [accountsPage, setAccountsPage] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(false);
   const [apps, setApps] = useState<AppOtpServiceOption[]>([]);
+  const [showPricePanel, setShowPricePanel] = useState(false);
+  const [showDaysPanel, setShowDaysPanel] = useState(false);
+  const [minPriceInput, setMinPriceInput] = useState(serverFilters.minPrice ? String(serverFilters.minPrice) : '');
+  const [maxPriceInput, setMaxPriceInput] = useState(serverFilters.maxPrice ? String(serverFilters.maxPrice) : '');
+  const [minDaysInput, setMinDaysInput] = useState(
+    serverFilters.minPremiumDays ? String(serverFilters.minPremiumDays) : '',
+  );
+  const [maxDaysInput, setMaxDaysInput] = useState(
+    serverFilters.maxPremiumDays ? String(serverFilters.maxPremiumDays) : '',
+  );
+
+  useEffect(() => {
+    setMinPriceInput(serverFilters.minPrice ? String(serverFilters.minPrice) : '');
+    setMaxPriceInput(serverFilters.maxPrice ? String(serverFilters.maxPrice) : '');
+    setMinDaysInput(serverFilters.minPremiumDays ? String(serverFilters.minPremiumDays) : '');
+    setMaxDaysInput(serverFilters.maxPremiumDays ? String(serverFilters.maxPremiumDays) : '');
+  }, [
+    serverFilters.minPrice,
+    serverFilters.maxPrice,
+    serverFilters.minPremiumDays,
+    serverFilters.maxPremiumDays,
+  ]);
 
   const tgAccountsRef = useRef<TgAccountOption[]>([]);
   const accountsReqIdRef = useRef(0);
@@ -1188,6 +1351,10 @@ export const CountriesView: React.FC = () => {
     serverFilters.premium,
     serverFilters.email,
     serverFilters.sort,
+    serverFilters.minPrice,
+    serverFilters.maxPrice,
+    serverFilters.minPremiumDays,
+    serverFilters.maxPremiumDays,
   ]);
 
   const switchCategoryInPlace = useCallback(
@@ -1195,12 +1362,15 @@ export const CountriesView: React.FC = () => {
       setSelectedTgCategory(cat);
       setSelectedTgAccount(null);
       if (!keepCountry) setSelectedCountry(null);
+      if (cat !== 'premium') setShowDaysPanel(false);
       if (cat === 'all') {
         setServerFilters((prev) => ({
           ...prev,
           category: 'all',
           origin: 'any',
           premium: 'any',
+          minPremiumDays: null,
+          maxPremiumDays: null,
         }));
       } else if (cat === 'pushing') {
         setServerFilters((prev) => ({
@@ -1208,6 +1378,8 @@ export const CountriesView: React.FC = () => {
           category: 'pushing',
           origin: 'pushing',
           premium: 'any',
+          minPremiumDays: null,
+          maxPremiumDays: null,
         }));
       } else if (cat === 'premium') {
         setServerFilters((prev) => ({
@@ -1222,6 +1394,8 @@ export const CountriesView: React.FC = () => {
           category: 'autoreg',
           origin: 'autoreg',
           premium: 'any',
+          minPremiumDays: null,
+          maxPremiumDays: null,
         }));
       }
     },
@@ -1299,9 +1473,28 @@ export const CountriesView: React.FC = () => {
 
   const filteredTgAccounts = useMemo(() => {
     const q = accountQuery.trim().toLowerCase();
-    return tgAccounts.filter(
-      (a) =>
-        !q ||
+    const minP = typeof serverFilters.minPrice === 'number' && serverFilters.minPrice > 0 ? serverFilters.minPrice : null;
+    const maxP = typeof serverFilters.maxPrice === 'number' && serverFilters.maxPrice > 0 ? serverFilters.maxPrice : null;
+    const minD =
+      typeof serverFilters.minPremiumDays === 'number' && serverFilters.minPremiumDays > 0
+        ? serverFilters.minPremiumDays
+        : null;
+    const maxD =
+      typeof serverFilters.maxPremiumDays === 'number' && serverFilters.maxPremiumDays > 0
+        ? serverFilters.maxPremiumDays
+        : null;
+
+    return tgAccounts.filter((a) => {
+      if (minP !== null && a.price < minP) return false;
+      if (maxP !== null && a.price > maxP) return false;
+      if (minD !== null || maxD !== null) {
+        const d = typeof a.premiumDaysLeft === 'number' ? a.premiumDaysLeft : null;
+        if (d === null) return false;
+        if (minD !== null && d < minD) return false;
+        if (maxD !== null && d > maxD) return false;
+      }
+      if (!q) return true;
+      return (
         a.id.toLowerCase().includes(q) ||
         a.title.toLowerCase().includes(q) ||
         a.countryName.toLowerCase().includes(q) ||
@@ -1312,9 +1505,17 @@ export const CountriesView: React.FC = () => {
         (a.dcId || '').toLowerCase().includes(q) ||
         (a.uploadedAt || '').toLowerCase().includes(q) ||
         (a.lastSeenAt || '').toLowerCase().includes(q) ||
-        (a.isPremium ? 'premium' : 'normal').includes(q),
-    );
-  }, [tgAccounts, accountQuery]);
+        (a.isPremium ? 'premium' : 'normal').includes(q)
+      );
+    });
+  }, [
+    tgAccounts,
+    accountQuery,
+    serverFilters.minPrice,
+    serverFilters.maxPrice,
+    serverFilters.minPremiumDays,
+    serverFilters.maxPremiumDays,
+  ]);
 
   const pickerCountries = useMemo(() => {
     const loadedCounts = new Map<string, number>();
@@ -1733,26 +1934,313 @@ export const CountriesView: React.FC = () => {
           </div>
         </div>
 
-        {/* Category Quick-Switch Filter Bar */}
-        <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-200/65 dark:bg-slate-700/65 max-w-full overflow-x-auto no-scrollbar">
-          {categoryQuickTabs.map((tab) => {
-            const active = activeCat === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => switchCategoryInPlace(tab.id, true)}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                  active
-                    ? 'bg-white dark:bg-slate-900/85 text-emerald-800 dark:text-emerald-300 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+        {/* Category Quick-Switch + Price Filter (All Accounts) + Set Minimum Days (Premium Accounts) */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/70 max-w-full overflow-x-auto no-scrollbar">
+            {categoryQuickTabs.map((tab) => {
+              const active = activeCat === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => switchCategoryInPlace(tab.id, true)}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                    active
+                      ? 'bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Price Filter button — Available across ALL TG Accounts */}
+          <button
+            type="button"
+            onClick={() => {
+              setShowPricePanel((v) => !v);
+              setShowDaysPanel(false);
+            }}
+            className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+              showPricePanel || serverFilters.minPrice || serverFilters.maxPrice
+                ? 'bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950 border-slate-950 dark:border-amber-400'
+                : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-slate-400'
+            }`}
+          >
+            <IndianRupee className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              {serverFilters.minPrice && serverFilters.maxPrice
+                ? `₹${serverFilters.minPrice}–₹${serverFilters.maxPrice}`
+                : serverFilters.minPrice
+                  ? `Min ₹${serverFilters.minPrice}`
+                  : serverFilters.maxPrice
+                    ? `Max ₹${serverFilters.maxPrice}`
+                    : 'Price Filter'}
+            </span>
+          </button>
+
+          {/* Set Minimum Days button — Visible in Premium Accounts */}
+          {(activeCat === 'premium' || serverFilters.premium === 'premium') && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowDaysPanel((v) => !v);
+                setShowPricePanel(false);
+              }}
+              className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                showDaysPanel || serverFilters.minPremiumDays || serverFilters.maxPremiumDays
+                  ? 'bg-amber-600 hover:bg-amber-700 text-white border-amber-600'
+                  : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-500/40 hover:bg-amber-100 dark:hover:bg-amber-500/25'
+              }`}
+            >
+              <Calendar className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {serverFilters.minPremiumDays && serverFilters.maxPremiumDays
+                  ? `Days: ${serverFilters.minPremiumDays}–${serverFilters.maxPremiumDays}d`
+                  : serverFilters.minPremiumDays
+                    ? `Min ${serverFilters.minPremiumDays} Days`
+                    : serverFilters.maxPremiumDays
+                      ? `Max ${serverFilters.maxPremiumDays} Days`
+                      : 'Set Minimum Days'}
+              </span>
+            </button>
+          )}
         </div>
+
+        {/* Inline Price Filter Panel (All TG Accounts) */}
+        {showPricePanel && (
+          <div className="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="font-display font-bold text-sm text-slate-950 dark:text-slate-100">
+                  Filter by Price Range (₹)
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">
+                  Set minimum and/or maximum price across all Telegram accounts
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPricePanel(false)}
+                className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 cursor-pointer"
+                aria-label="Close price filter"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { label: 'Under ₹100', min: null, max: 100 },
+                { label: '₹100 – ₹300', min: 100, max: 300 },
+                { label: '₹300 – ₹1000', min: 300, max: 1000 },
+                { label: '₹1000+', min: 1000, max: null },
+              ].map((preset) => {
+                const isSelected =
+                  (serverFilters.minPrice ?? null) === preset.min &&
+                  (serverFilters.maxPrice ?? null) === preset.max;
+                return (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setMinPriceInput(preset.min ? String(preset.min) : '');
+                      setMaxPriceInput(preset.max ? String(preset.max) : '');
+                      setServerFilters((prev) => ({
+                        ...prev,
+                        minPrice: preset.min,
+                        maxPrice: preset.max,
+                      }));
+                    }}
+                    className={`min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-end gap-2.5">
+              <label className="space-y-1">
+                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Minimum Price (₹)
+                </span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={minPriceInput}
+                  onChange={(e) => setMinPriceInput(e.target.value.replace(/[^0-9]/g, ''))}
+                  placeholder="e.g. 50"
+                  className="w-32 min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums focus:border-slate-950 dark:focus:border-amber-400 focus:outline-none"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Maximum Price (₹)
+                </span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={maxPriceInput}
+                  onChange={(e) => setMaxPriceInput(e.target.value.replace(/[^0-9]/g, ''))}
+                  placeholder="e.g. 500"
+                  className="w-32 min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums focus:border-slate-950 dark:focus:border-amber-400 focus:outline-none"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const pMin = Number(minPriceInput);
+                  const pMax = Number(maxPriceInput);
+                  let minP = Number.isFinite(pMin) && pMin > 0 ? Math.floor(pMin) : null;
+                  let maxP = Number.isFinite(pMax) && pMax > 0 ? Math.floor(pMax) : null;
+                  if (minP && maxP && minP > maxP) [minP, maxP] = [maxP, minP];
+                  setServerFilters((prev) => ({ ...prev, minPrice: minP, maxPrice: maxP }));
+                }}
+                className="min-h-[42px] px-4 py-2 rounded-xl btn-premium text-xs font-semibold cursor-pointer"
+              >
+                Apply Price
+              </button>
+              {(serverFilters.minPrice || serverFilters.maxPrice || minPriceInput || maxPriceInput) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMinPriceInput('');
+                    setMaxPriceInput('');
+                    setServerFilters((prev) => ({ ...prev, minPrice: null, maxPrice: null }));
+                  }}
+                  className="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Inline Set Minimum / Maximum Days Panel (Premium Accounts) */}
+        {showDaysPanel && (activeCat === 'premium' || serverFilters.premium === 'premium') && (
+          <div className="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5 border-amber-200/80 dark:border-amber-500/30">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="font-display font-bold text-sm text-slate-950 dark:text-slate-100 inline-flex items-center gap-1.5">
+                  <Crown className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  Set Premium Days Filter (Min &amp; Max Days)
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Choose minimum and/or maximum remaining Telegram Premium days
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDaysPanel(false)}
+                className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 cursor-pointer"
+                aria-label="Close days filter"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { label: '7+ Days', min: 7, max: null },
+                { label: '15+ Days', min: 15, max: null },
+                { label: '30+ Days', min: 30, max: null },
+                { label: '90+ Days', min: 90, max: null },
+                { label: '180+ Days', min: 180, max: null },
+                { label: '365+ Days', min: 365, max: null },
+              ].map((preset) => {
+                const isSelected =
+                  (serverFilters.minPremiumDays ?? null) === preset.min &&
+                  (serverFilters.maxPremiumDays ?? null) === preset.max;
+                return (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setMinDaysInput(String(preset.min));
+                      setMaxDaysInput('');
+                      setServerFilters((prev) => ({
+                        ...prev,
+                        minPremiumDays: preset.min,
+                        maxPremiumDays: preset.max,
+                      }));
+                    }}
+                    className={`min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-amber-600 text-white'
+                        : 'bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-500/25'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-end gap-2.5">
+              <label className="space-y-1">
+                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Minimum Days
+                </span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={minDaysInput}
+                  onChange={(e) => setMinDaysInput(e.target.value.replace(/[^0-9]/g, ''))}
+                  placeholder="e.g. 30"
+                  className="w-32 min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums focus:border-amber-600 dark:focus:border-amber-400 focus:outline-none"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Maximum Days
+                </span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={maxDaysInput}
+                  onChange={(e) => setMaxDaysInput(e.target.value.replace(/[^0-9]/g, ''))}
+                  placeholder="e.g. 365"
+                  className="w-32 min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums focus:border-amber-600 dark:focus:border-amber-400 focus:outline-none"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const dMin = Number(minDaysInput);
+                  const dMax = Number(maxDaysInput);
+                  let minD = Number.isFinite(dMin) && dMin > 0 ? Math.floor(dMin) : null;
+                  let maxD = Number.isFinite(dMax) && dMax > 0 ? Math.floor(dMax) : null;
+                  if (minD && maxD && minD > maxD) [minD, maxD] = [maxD, minD];
+                  setServerFilters((prev) => ({ ...prev, minPremiumDays: minD, maxPremiumDays: maxD }));
+                }}
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
+              >
+                Apply Days
+              </button>
+              {(serverFilters.minPremiumDays || serverFilters.maxPremiumDays || minDaysInput || maxDaysInput) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMinDaysInput('');
+                    setMaxDaysInput('');
+                    setServerFilters((prev) => ({ ...prev, minPremiumDays: null, maxPremiumDays: null }));
+                  }}
+                  className="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         <ServerFiltersDrawer
           open={showFilters}
@@ -2047,10 +2535,14 @@ export const CountriesView: React.FC = () => {
                         </div>
                         <div>
                           <div className="text-slate-400">
-                            {acct.isPremium ? 'Premium Ends' : '2FA Password'}
+                            {acct.isPremium ? 'Premium Remaining' : '2FA Password'}
                           </div>
                           <div className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5 truncate tabular-nums">
-                            {acct.isPremium ? acct.premiumEndsAt || 'Active' : acct.twofa}
+                            {acct.isPremium
+                              ? typeof acct.premiumDaysLeft === 'number' && acct.premiumDaysLeft > 0
+                                ? `${acct.premiumDaysLeft}d left${acct.premiumEndsAt ? ` · ${acct.premiumEndsAt}` : ''}`
+                                : acct.premiumEndsAt || 'Active'
+                              : acct.twofa}
                           </div>
                         </div>
                       </div>
@@ -2491,8 +2983,11 @@ export const BuyConfirmView: React.FC = () => {
     });
     if (effectiveAccount.isPremium) {
       accountSpecRows.push({
-        label: 'Premium Ends Date',
-        value: effectiveAccount.premiumEndsAt || 'Active',
+        label: 'Premium Remaining',
+        value:
+          typeof effectiveAccount.premiumDaysLeft === 'number' && effectiveAccount.premiumDaysLeft > 0
+            ? `${effectiveAccount.premiumDaysLeft} days left${effectiveAccount.premiumEndsAt ? ` (${effectiveAccount.premiumEndsAt})` : ''}`
+            : effectiveAccount.premiumEndsAt || 'Active',
         tone: 'text-amber-700 dark:text-amber-400',
       });
     }
@@ -3386,17 +3881,16 @@ export const DigitalShopView: React.FC = () => {
     );
   }
 
-  // High-Quality Digital Shop Catalog Grid
-  const digitalDiscountPct = userState?.pricingBenefits?.digitalDiscountPct || 0;
+  // High-Quality Digital Shop Catalog Grid (Fixed Catalog Pricing — No Discounts)
   return (
     <div className="space-y-6">
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="glass-hero-shell rounded-3xl text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        className="glass-hero-shell cinema-card-shine rounded-3xl text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
-        <LiveAmbientBackdrop variant={digitalDiscountPct > 0 ? 'premium' : 'prism'} className="absolute inset-0 w-full h-full" />
+        <LiveAmbientBackdrop variant="prism" className="absolute inset-0 w-full h-full" />
         <div className="relative z-10 flex items-center gap-3.5">
           <button
             type="button"
@@ -3407,15 +3901,9 @@ export const DigitalShopView: React.FC = () => {
             <ArrowLeft className="w-5 h-5 text-white" />
           </button>
           <div>
-            <div className="text-xs font-semibold text-fuchsia-200 flex items-center gap-1.5">
-              {digitalDiscountPct > 0 ? (
-                <>
-                  <Crown className="w-3.5 h-3.5 text-amber-300" />
-                  <span>{digitalDiscountPct}% Wholesale Discount Active</span>
-                </>
-              ) : (
-                <span>Instant Digital Delivery</span>
-              )}
+            <div className="text-xs font-semibold text-sky-200 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>Instant Digital Delivery</span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-0.5">
               Digital Shop
@@ -3462,8 +3950,8 @@ export const DigitalShopView: React.FC = () => {
                       className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-emerald-50 via-teal-50/75 to-sky-50 dark:from-emerald-950/60 dark:via-slate-900 dark:to-sky-950/60 flex items-center justify-center">
-                      <div className="w-14 h-14 rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-emerald-200/80 shadow-xs flex items-center justify-center text-emerald-700 dark:text-emerald-400 group-hover:scale-105 transition-transform">
+                    <div className="w-full h-full bg-gradient-to-br from-blue-50 via-indigo-50/75 to-sky-50 dark:from-blue-950/60 dark:via-slate-900 dark:to-indigo-950/60 flex items-center justify-center">
+                      <div className="w-14 h-14 rounded-2xl bg-white/90 dark:bg-slate-900/90 border border-blue-200/80 dark:border-sky-500/30 shadow-xs flex items-center justify-center text-blue-700 dark:text-sky-400 group-hover:scale-105 transition-transform">
                         <ShoppingBag className="w-6 h-6" />
                       </div>
                     </div>
@@ -3479,7 +3967,7 @@ export const DigitalShopView: React.FC = () => {
                 {/* High-Quality Product Name, Preview & Price */}
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-1.5">
-                    <h2 className="font-display font-bold text-lg text-slate-900 dark:text-slate-100 group-hover:text-emerald-700 transition-colors leading-snug line-clamp-2">
+                    <h2 className="font-display font-bold text-lg text-slate-900 dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-sky-300 transition-colors leading-snug line-clamp-2">
                       {p.name}
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
@@ -3489,16 +3977,11 @@ export const DigitalShopView: React.FC = () => {
 
                   <div className="pt-3.5 border-t border-slate-200/65 dark:border-slate-700/75 flex items-center justify-between gap-3">
                     <div className="flex items-baseline gap-2">
-                      <span className="font-mono font-extrabold text-xl text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      <span className="font-mono font-extrabold text-xl text-blue-700 dark:text-sky-400 tabular-nums">
                         {formatMoneyCompact(p.price)}
                       </span>
-                      {p.originalPrice && p.originalPrice > p.price && (
-                        <span className="font-mono text-xs text-slate-400 line-through tabular-nums">
-                          {formatMoneyCompact(p.originalPrice)}
-                        </span>
-                      )}
                     </div>
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 group-hover:text-emerald-700 inline-flex items-center gap-1 transition-colors">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 group-hover:text-blue-700 dark:group-hover:text-sky-300 inline-flex items-center gap-1 transition-colors">
                       View Details
                       <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                     </span>
@@ -3521,7 +4004,7 @@ export const SmmServicesView: React.FC = () => {
   const [selectedCat, setSelectedCat] = useState<number>(0);
   const [orderingSvc, setOrderingSvc] = useState<SmmService | null>(null);
   const [targetLink, setTargetLink] = useState('');
-  const [qty, setQty] = useState<number>(100);
+  const [qtyInput, setQtyInput] = useState<string>('100');
   const [submitting, setSubmitting] = useState(false);
 
   const visibleServices = useMemo(
@@ -3529,8 +4012,28 @@ export const SmmServicesView: React.FC = () => {
     [services, selectedCat],
   );
 
-  const computedTotal = orderingSvc ? Number(((qty / 1000) * orderingSvc.rate).toFixed(2)) : 0;
+  const parsedQty = qtyInput.trim() === '' ? 0 : parseInt(qtyInput, 10) || 0;
+  const computedTotal = orderingSvc ? Number(((parsedQty / 1000) * orderingSvc.rate).toFixed(2)) : 0;
   const smmDiscountPct = userState?.pricingBenefits?.smmDiscountPct || 0;
+
+  const qtyPresets = useMemo(() => {
+    if (!orderingSvc) return [];
+    const candidates = [orderingSvc.min, 500, 1000, 5000, 10000].filter(
+      (n) => n >= orderingSvc.min && n <= orderingSvc.max,
+    );
+    return Array.from(new Set(candidates)).slice(0, 4);
+  }, [orderingSvc]);
+
+  const handleQtyChange = (rawValue: string) => {
+    // Allow clearing completely (no stuck "0"), allow only digits, strip leading zeros before non-zero digits
+    const digitsOnly = rawValue.replace(/[^0-9]/g, '');
+    if (digitsOnly === '') {
+      setQtyInput('');
+      return;
+    }
+    const normalized = digitsOnly.replace(/^0+(?=\d)/, '');
+    setQtyInput(normalized);
+  };
 
   return (
     <div className="space-y-5">
@@ -3538,9 +4041,9 @@ export const SmmServicesView: React.FC = () => {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="glass-hero-shell rounded-3xl text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        className="glass-hero-shell cinema-card-shine rounded-3xl text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
-        <LiveAmbientBackdrop variant={smmDiscountPct > 0 ? 'premium' : 'hero'} className="absolute inset-0 w-full h-full" />
+        <LiveAmbientBackdrop variant={smmDiscountPct > 0 ? 'premium' : 'cyber'} className="absolute inset-0 w-full h-full" />
         <div className="relative z-10 flex items-center gap-3.5">
           <button
             type="button"
@@ -3551,14 +4054,17 @@ export const SmmServicesView: React.FC = () => {
             <ArrowLeft className="w-5 h-5 text-white" />
           </button>
           <div>
-            <div className="text-xs font-semibold text-emerald-200 flex items-center gap-1.5">
+            <div className="text-xs font-semibold text-sky-200 flex items-center gap-1.5">
               {smmDiscountPct > 0 ? (
                 <>
                   <Crown className="w-3.5 h-3.5 text-amber-300" />
-                  <span>{smmDiscountPct}% Wholesale Discount Active · Zero-Loss Protected</span>
+                  <span>{smmDiscountPct}% Wholesale Discount Active · Live Verified Rates</span>
                 </>
               ) : (
-                <span>Automated Social Growth</span>
+                <>
+                  <Zap className="w-3.5 h-3.5 text-cyan-300" />
+                  <span>Automated Social Growth</span>
+                </>
               )}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">SMM Services</h1>
@@ -3574,9 +4080,9 @@ export const SmmServicesView: React.FC = () => {
         <button
           type="button"
           onClick={() => setSelectedCat(0)}
-          className={`min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+          className={`min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap shrink-0 transition-all cursor-pointer ${
             selectedCat === 0
-              ? 'bg-emerald-600 text-white'
+              ? 'btn-premium text-white'
               : 'glass-card text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -3587,9 +4093,9 @@ export const SmmServicesView: React.FC = () => {
             key={c.id}
             type="button"
             onClick={() => setSelectedCat(c.id)}
-            className={`min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+            className={`min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               selectedCat === c.id
-                ? 'bg-emerald-600 text-white'
+                ? 'btn-premium text-white'
                 : 'glass-card text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -3622,7 +4128,7 @@ export const SmmServicesView: React.FC = () => {
               </div>
               <div className="mt-5 pt-4 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between gap-3">
                 <div className="flex items-baseline gap-1.5 flex-wrap">
-                  <span className="font-mono font-bold text-base text-emerald-700 dark:text-emerald-400 tabular-nums">
+                  <span className="font-mono font-bold text-base text-blue-700 dark:text-sky-400 tabular-nums">
                     {formatMoneyCompact(s.rate)}
                   </span>
                   {s.originalRate && s.originalRate > s.rate && (
@@ -3637,9 +4143,9 @@ export const SmmServicesView: React.FC = () => {
                   onClick={() => {
                     setOrderingSvc(s);
                     setTargetLink('');
-                    setQty(s.min);
+                    setQtyInput(String(s.min));
                   }}
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-800 dark:text-emerald-300 text-sm font-semibold transition-colors cursor-pointer"
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-50 dark:bg-sky-500/15 hover:bg-blue-100 dark:hover:bg-sky-500/25 text-blue-800 dark:text-sky-300 text-sm font-semibold transition-colors cursor-pointer"
                 >
                   Order
                 </button>
@@ -3655,7 +4161,7 @@ export const SmmServicesView: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+            className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
             onClick={() => setOrderingSvc(null)}
           >
             <motion.div
@@ -3664,7 +4170,7 @@ export const SmmServicesView: React.FC = () => {
               exit={{ opacity: 0, y: 24 }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white dark:bg-slate-900/85 rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-700/80 w-full max-w-md p-6 space-y-4"
+              className="bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-700/80 w-full max-w-md p-6 space-y-4 shadow-2xl"
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
@@ -3674,7 +4180,7 @@ export const SmmServicesView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setOrderingSvc(null)}
-                  className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700/85 text-slate-500 dark:text-slate-400"
+                  className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-pointer"
                   aria-label="Close modal"
                 >
                   <X className="w-4 h-4" />
@@ -3690,44 +4196,79 @@ export const SmmServicesView: React.FC = () => {
                   value={targetLink}
                   onChange={(e) => setTargetLink(e.target.value)}
                   placeholder="https://t.me/channel or @username"
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 text-sm focus:border-emerald-600 focus:outline-none"
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl glass-input text-sm focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-                  Quantity ({orderingSvc.min} – {orderingSvc.max})
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Quantity ({orderingSvc.min.toLocaleString()} – {orderingSvc.max.toLocaleString()})
+                  </label>
+                  {qtyInput !== '' && (
+                    <button
+                      type="button"
+                      onClick={() => setQtyInput('')}
+                      className="text-xs font-semibold text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                {qtyPresets.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-2.5">
+                    {qtyPresets.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setQtyInput(String(preset))}
+                        className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer ${
+                          parsedQty === preset
+                            ? 'btn-premium text-white'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        {preset.toLocaleString()}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <input
-                  type="number"
-                  min={orderingSvc.min}
-                  max={orderingSvc.max}
-                  value={qty}
-                  onChange={(e) => setQty(Number(e.target.value) || 0)}
-                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 text-sm font-mono focus:border-emerald-600 focus:outline-none"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={qtyInput}
+                  onChange={(e) => handleQtyChange(e.target.value)}
+                  placeholder={`Enter quantity (${orderingSvc.min} – ${orderingSvc.max})`}
+                  className="w-full min-h-[46px] px-4 py-2.5 rounded-xl glass-input text-sm font-mono focus:outline-none"
                 />
+                {qtyInput !== '' && (parsedQty < orderingSvc.min || parsedQty > orderingSvc.max) && (
+                  <p className="text-xs text-amber-600 dark:text-amber-400 mt-1.5">
+                    Quantity must be between {orderingSvc.min.toLocaleString()} and {orderingSvc.max.toLocaleString()}.
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80 text-sm">
                 <span className="text-slate-500 dark:text-slate-400">Total Cost (Balance: {formatMoneyCompact(currentUser?.balance)})</span>
-                <span className="font-mono font-bold text-lg text-emerald-700 dark:text-emerald-400 tabular-nums">
+                <span className="font-mono font-bold text-lg text-blue-700 dark:text-sky-400 tabular-nums">
                   {formatMoney(computedTotal)}
                 </span>
               </div>
 
               <button
                 type="button"
-                disabled={submitting}
+                disabled={submitting || parsedQty < orderingSvc.min || parsedQty > orderingSvc.max}
                 onClick={async () => {
                   setSubmitting(true);
-                  const ok = await placeSmmOrder(orderingSvc, targetLink, qty);
+                  const ok = await placeSmmOrder(orderingSvc, targetLink, parsedQty);
                   setSubmitting(false);
                   if (ok) {
                     setOrderingSvc(null);
                     navigateStore('orders');
                   }
                 }}
-                className="w-full min-h-[48px] py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                className="w-full min-h-[48px] py-3 rounded-xl btn-premium disabled:opacity-55 disabled:cursor-not-allowed text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
               >
                 <Check className="w-4 h-4" />
                 {submitting ? 'Placing Order…' : 'Place SMM Order'}

@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Lock, Mail, MessageSquare, Moon, Send, ShieldChe
 import { useStore } from '../../store/StoreContext';
 import { LiveAmbientBackdrop } from './LiveAmbientBackdrop';
 import { SnowfallOverlay } from './SnowfallOverlay';
+import { BRAND_LOGO_SRC, PromoVideoCard } from './PromoVideoCard';
 
 const SERVICE_HIGHLIGHTS = [
   {
@@ -11,28 +12,28 @@ const SERVICE_HIGHLIGHTS = [
     title: 'TG Accounts',
     subtitle: 'Server 1 · Ready-made',
     detail: 'Verified Telegram accounts across regions with instant credential delivery.',
-    tone: 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-600/25',
+    tone: 'bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950 shadow-sm',
   },
   {
     icon: MessageSquare,
     title: 'WhatsApp Numbers',
     subtitle: 'Server 2 · Fresh OTP',
     detail: 'Clean numbers ready for immediate WhatsApp activation and live OTP polling.',
-    tone: 'bg-gradient-to-br from-cyan-500 to-sky-600 text-white shadow-md shadow-cyan-600/25',
+    tone: 'bg-slate-900 dark:bg-slate-800 text-white shadow-sm',
   },
   {
     icon: ShieldCheck,
     title: 'All App OTP',
     subtitle: 'Server 3 · 100+ apps',
     detail: 'Fast verification numbers for Instagram, Gmail, Facebook, and global platforms.',
-    tone: 'bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-md shadow-indigo-600/25',
+    tone: 'bg-slate-900 dark:bg-slate-800 text-white shadow-sm',
   },
   {
     icon: ShoppingBag,
     title: 'Digital & SMM Shop',
     subtitle: 'Instant fulfillment',
     detail: 'Subscriptions, creative tools, and social media growth services from one wallet.',
-    tone: 'bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25',
+    tone: 'bg-amber-600 dark:bg-amber-500 text-white shadow-sm',
   },
 ];
 
@@ -114,13 +115,16 @@ export const StoreAuth: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateStore('landing')}
-            className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 cursor-pointer group"
+            aria-label="AadityaTG Store"
+            className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group"
           >
-            <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 text-white flex items-center justify-center shadow-md shadow-teal-600/30 group-hover:scale-[1.04] transition-transform">
-              <Send className="w-4 h-4 -translate-x-[0.5px] translate-y-[0.5px]" />
-            </span>
-            <span>
-              AadityaTg<span className="text-brand-gradient">.Store</span>
+            <span className="h-10 sm:h-11 px-2.5 rounded-xl bg-slate-950 ring-1 ring-amber-400/45 shadow-sm flex items-center justify-center overflow-hidden group-hover:scale-[1.03] transition-transform duration-200">
+              <img
+                src={BRAND_LOGO_SRC}
+                alt="AadityaTG Store"
+                referrerPolicy="no-referrer"
+                className="h-8 sm:h-9 w-auto object-contain"
+              />
             </span>
           </button>
 
@@ -128,14 +132,14 @@ export const StoreAuth: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateStore('landing')}
-              className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Overview
             </button>
             <button
               type="button"
               onClick={() => navigateStore('login')}
-              className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hover:text-slate-950 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Sign In
             </button>
@@ -147,7 +151,7 @@ export const StoreAuth: React.FC = () => {
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to White Mode' : 'Switch to Dark Mode'}
               title={isDark ? 'Switch to White Mode' : 'Switch to Dark Mode'}
-              className="min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white/80 dark:bg-slate-800/85 hover:bg-white dark:hover:bg-slate-800 text-slate-700 dark:text-amber-300 inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 shadow-xs active:scale-[0.96] transition-all cursor-pointer"
+              className="min-h-[40px] px-2.5 sm:px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-amber-300 inline-flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 shadow-xs active:scale-[0.96] transition-all cursor-pointer"
             >
               {isDark ? (
                 <>
@@ -156,15 +160,15 @@ export const StoreAuth: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <Moon className="w-4 h-4 text-indigo-600" />
-                  <span className="hidden sm:inline text-slate-700">Dark</span>
+                  <Moon className="w-4 h-4 text-slate-900" />
+                  <span className="hidden sm:inline text-slate-800">Dark</span>
                 </>
               )}
             </button>
             <button
               type="button"
               onClick={() => navigateStore(storePage === 'register' ? 'login' : 'register')}
-              className="min-h-[40px] px-4 py-2 rounded-xl btn-premium text-white text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[40px] px-4 py-2 rounded-xl btn-premium text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
               {storePage === 'register' ? 'Sign In' : 'Get Started'}
             </button>
@@ -185,10 +189,10 @@ export const StoreAuth: React.FC = () => {
             >
               <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
                 <div className="lg:col-span-6 flex flex-col justify-center">
-                  <div className="text-xs font-semibold text-teal-700 dark:text-emerald-300 tracking-wide mb-3">
+                  <div className="text-xs font-semibold text-amber-700 dark:text-amber-300 tracking-wide mb-3">
                     Instant OTP · Telegram accounts · Digital &amp; SMM services
                   </div>
-                  <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.1] [text-wrap:balance]">
+                  <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-950 dark:text-white leading-[1.1] [text-wrap:balance]">
                     Accounts, <span className="text-brand-gradient">OTP verification</span>, and digital services in one place.
                   </h1>
                   <p className="text-slate-600 dark:text-slate-300 text-base sm:text-lg mt-5 leading-relaxed max-w-xl">
@@ -200,7 +204,7 @@ export const StoreAuth: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigateStore('register')}
-                      className="min-h-[48px] px-6 py-3 rounded-xl btn-premium text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
+                      className="min-h-[48px] px-6 py-3 rounded-xl btn-premium font-semibold text-sm inline-flex items-center gap-2 cursor-pointer"
                     >
                       Create Account
                       <ArrowRight className="w-4 h-4" />
@@ -208,88 +212,59 @@ export const StoreAuth: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigateStore('login')}
-                      className="min-h-[48px] px-6 py-3 rounded-xl glass-card hover:bg-white/90 dark:hover:bg-slate-800/90 text-slate-900 dark:text-slate-100 font-semibold text-sm transition-all active:scale-[0.98] cursor-pointer"
+                      className="min-h-[48px] px-6 py-3 rounded-xl glass-card hover:bg-slate-50 dark:hover:bg-slate-800/90 text-slate-900 dark:text-slate-100 font-semibold text-sm transition-all active:scale-[0.98] cursor-pointer"
                     >
                       Sign In
                     </button>
                   </div>
 
-                  <div className="mt-10 pt-8 border-t border-slate-200/70 dark:border-slate-700/60 grid grid-cols-3 gap-6">
+                  <div className="mt-10 pt-8 border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-6">
                     <div>
-                      <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums">100+</div>
+                      <div className="font-display text-2xl font-bold text-slate-950 dark:text-white tabular-nums">100+</div>
                       <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Supported apps</div>
                     </div>
                     <div>
-                      <div className="font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums">150+</div>
+                      <div className="font-display text-2xl font-bold text-slate-950 dark:text-white tabular-nums">150+</div>
                       <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Global countries</div>
                     </div>
                     <div>
-                      <div className="font-display text-2xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">₹10</div>
+                      <div className="font-display text-2xl font-bold text-amber-700 dark:text-amber-300 tabular-nums">₹10</div>
                       <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Minimum deposit</div>
                     </div>
                   </div>
                 </div>
 
-                <div className="lg:col-span-6 space-y-4">
-                  <div className="glass-hero-shell rounded-3xl p-6 sm:p-7 text-white">
-                    <LiveAmbientBackdrop variant="hero" className="absolute inset-0 w-full h-full" />
-                    <div className="relative z-10 flex flex-col gap-5">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                          <div className="text-xs font-medium text-emerald-200/90">
-                            AadityaTg.Store · Live Marketplace Feed
-                          </div>
-                          <div className="font-display text-xl sm:text-2xl font-bold tracking-tight mt-1">
-                            Instant global inventory &amp; OTP delivery
-                          </div>
-                          <p className="text-xs sm:text-sm text-emerald-100/80 mt-1.5">
-                            Real-time stock across Pushing, Premium &amp; Autoreg TG accounts plus 100+ app OTP routes.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => navigateStore('register')}
-                          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/95 hover:bg-white text-emerald-900 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
-                        >
-                          Start Now
-                          <ArrowRight className="w-4 h-4" />
-                        </button>
-                      </div>
-                      <div className="pt-4 border-t border-white/15 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-emerald-100/85">
-                        <span>Instant OTP</span>
-                        <span className="text-emerald-300/60" aria-hidden="true">·</span>
-                        <span>Auto UPI Deposit</span>
-                        <span className="text-emerald-300/60" aria-hidden="true">·</span>
-                        <span>24/7 Live Stock</span>
-                      </div>
-                    </div>
-                  </div>
+                <div className="lg:col-span-6 space-y-5">
+                  <PromoVideoCard />
 
                   <div className="grid sm:grid-cols-2 gap-4">
-                    {SERVICE_HIGHLIGHTS.map((item) => {
+                    {SERVICE_HIGHLIGHTS.map((item, idx) => {
                       const Icon = item.icon;
                       return (
-                        <div
+                        <motion.div
                           key={item.title}
-                          className="group glass-card glass-card-interactive rounded-2xl p-6 flex flex-col justify-between"
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.24, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
+                          className="group glass-card glass-card-interactive rounded-2xl p-5 flex flex-col justify-between"
                         >
                           <div>
-                            <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-4 group-hover:scale-[1.06] transition-transform duration-200 ${item.tone}`}>
-                              <Icon className="w-5 h-5" />
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3.5 group-hover:scale-[1.06] transition-transform duration-200 ${item.tone}`}>
+                              <Icon className="w-4 h-4" />
                             </div>
                             <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">{item.subtitle}</div>
-                            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">{item.title}</h2>
-                            <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">{item.detail}</p>
+                            <h2 className="font-display text-base font-bold text-slate-950 dark:text-white">{item.title}</h2>
+                            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">{item.detail}</p>
                           </div>
                           <button
                             type="button"
                             onClick={() => navigateStore('register')}
-                            className="mt-5 text-sm font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300 inline-flex items-center gap-1.5 self-start transition-colors cursor-pointer"
+                            className="mt-4 text-xs sm:text-sm font-semibold text-slate-900 dark:text-amber-300 hover:text-amber-700 dark:hover:text-amber-200 inline-flex items-center gap-1.5 self-start transition-colors cursor-pointer"
                           >
                             Get started
                             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                           </button>
-                        </div>
+                        </motion.div>
                       );
                     })}
                   </div>

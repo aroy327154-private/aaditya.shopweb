@@ -414,6 +414,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     premium: 'any',
     email: 'any',
     sort: 'low',
+    minPrice: null,
+    maxPrice: null,
+    minPremiumDays: null,
+    maxPremiumDays: null,
   });
   const [selectedCountry, setSelectedCountry] = useState<CountryOption | null>(null);
   const [selectedTgAccount, setSelectedTgAccount] = useState<TgAccountOption | null>(null);
@@ -442,6 +446,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       premium: prev.category === 'premium' ? 'premium' : 'any',
       email: 'any',
       sort: 'low',
+      minPrice: null,
+      maxPrice: null,
+      minPremiumDays: null,
+      maxPremiumDays: null,
     }));
   }, []);
 
@@ -449,6 +457,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setSelectedTgCategory(cat);
     setSelectedCountry(null);
     setSelectedTgAccount(null);
+    const baseReset = {
+      minPrice: null,
+      maxPrice: null,
+      minPremiumDays: null,
+      maxPremiumDays: null,
+    };
     if (cat === 'all') {
       setServerFilters({
         category: 'all',
@@ -457,6 +471,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         premium: 'any',
         email: 'any',
         sort: 'low',
+        ...baseReset,
       });
     } else if (cat === 'pushing') {
       setServerFilters({
@@ -466,6 +481,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         premium: 'any',
         email: 'any',
         sort: 'low',
+        ...baseReset,
       });
     } else if (cat === 'premium') {
       setServerFilters({
@@ -475,6 +491,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         premium: 'premium',
         email: 'any',
         sort: 'low',
+        ...baseReset,
       });
     } else if (cat === 'autoreg') {
       setServerFilters({
@@ -484,6 +501,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         premium: 'any',
         email: 'any',
         sort: 'low',
+        ...baseReset,
       });
     }
     setTgStage('accounts');
@@ -498,6 +516,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       premium: 'any',
       email: 'any',
       sort: 'low',
+      minPrice: null,
+      maxPrice: null,
+      minPremiumDays: null,
+      maxPremiumDays: null,
     });
     setSelectedTgAccount(null);
     if (srv === 1) {
@@ -1032,6 +1054,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (filters.premium && filters.premium !== 'any') qs.set('premium', filters.premium);
         if (filters.email && filters.email !== 'any') qs.set('email', filters.email);
         if (filters.sort && filters.sort !== 'low') qs.set('sort', filters.sort);
+        if (typeof filters.minPrice === 'number' && filters.minPrice > 0) qs.set('minPrice', String(filters.minPrice));
+        if (typeof filters.maxPrice === 'number' && filters.maxPrice > 0) qs.set('maxPrice', String(filters.maxPrice));
+        if (typeof filters.minPremiumDays === 'number' && filters.minPremiumDays > 0) {
+          qs.set('minPremiumDays', String(filters.minPremiumDays));
+        }
+        if (typeof filters.maxPremiumDays === 'number' && filters.maxPremiumDays > 0) {
+          qs.set('maxPremiumDays', String(filters.maxPremiumDays));
+        }
       }
       const res = await apiRequest<{ countries: CountryOption[]; configured: boolean }>(
         `/api/providers/countries?${qs.toString()}`,
@@ -1088,6 +1118,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (opts.filters.premium && opts.filters.premium !== 'any') qs.set('premium', opts.filters.premium);
         if (opts.filters.email && opts.filters.email !== 'any') qs.set('email', opts.filters.email);
         if (opts.filters.sort && opts.filters.sort !== 'low') qs.set('sort', opts.filters.sort);
+        if (typeof opts.filters.minPrice === 'number' && opts.filters.minPrice > 0) {
+          qs.set('minPrice', String(opts.filters.minPrice));
+        }
+        if (typeof opts.filters.maxPrice === 'number' && opts.filters.maxPrice > 0) {
+          qs.set('maxPrice', String(opts.filters.maxPrice));
+        }
+        if (typeof opts.filters.minPremiumDays === 'number' && opts.filters.minPremiumDays > 0) {
+          qs.set('minPremiumDays', String(opts.filters.minPremiumDays));
+        }
+        if (typeof opts.filters.maxPremiumDays === 'number' && opts.filters.maxPremiumDays > 0) {
+          qs.set('maxPremiumDays', String(opts.filters.maxPremiumDays));
+        }
       }
       const res = await apiRequest<TgAccountsPageResponse>(
         `/api/providers/tg-accounts?${qs.toString()}`,

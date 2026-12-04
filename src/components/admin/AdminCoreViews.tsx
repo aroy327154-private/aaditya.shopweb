@@ -335,7 +335,6 @@ export const AdminUsersView: React.FC = () => {
   const [bS2Zero, setBS2Zero] = useState(false);
   const [bS3Zero, setBS3Zero] = useState(false);
   const [bSmmZero, setBSmmZero] = useState(false);
-  const [bDigitalZero, setBDigitalZero] = useState(false);
   const [bDiscountPct, setBDiscountPct] = useState(0);
   const [bSaving, setBSaving] = useState(false);
 
@@ -368,7 +367,6 @@ export const AdminUsersView: React.FC = () => {
     setBS2Zero(Boolean(sd?.server2ZeroMargin));
     setBS3Zero(Boolean(sd?.server3ZeroMargin));
     setBSmmZero(Boolean(sd?.smmZeroMargin));
-    setBDigitalZero(Boolean(sd?.digitalZeroMargin));
     setBDiscountPct(Number(sd?.discountPercent) || 0);
   };
 
@@ -463,7 +461,6 @@ export const AdminUsersView: React.FC = () => {
                   sd?.server2ZeroMargin,
                   sd?.server3ZeroMargin,
                   sd?.smmZeroMargin,
-                  sd?.digitalZeroMargin,
                 ].filter(Boolean).length;
                 const hasCustomDiscount = removedCount > 0 || (sd?.discountPercent || 0) > 0;
                 return (
@@ -712,16 +709,15 @@ export const AdminUsersView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        const allOn = bS1Zero && bS2Zero && bS3Zero && bSmmZero && bDigitalZero;
+                        const allOn = bS1Zero && bS2Zero && bS3Zero && bSmmZero;
                         setBS1Zero(!allOn);
                         setBS2Zero(!allOn);
                         setBS3Zero(!allOn);
                         setBSmmZero(!allOn);
-                        setBDigitalZero(!allOn);
                       }}
                       className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 whitespace-nowrap cursor-pointer"
                     >
-                      {bS1Zero && bS2Zero && bS3Zero && bSmmZero && bDigitalZero
+                      {bS1Zero && bS2Zero && bS3Zero && bSmmZero
                         ? 'Restore All Margins'
                         : 'Remove All Margins'}
                     </button>
@@ -752,17 +748,10 @@ export const AdminUsersView: React.FC = () => {
                       },
                       {
                         label: 'Social Media Services (SMM)',
-                        base: 'Wholesale 15% off · Zero-loss floor',
+                        base: 'Wholesale 15% off · Cost floor active',
                         active: bSmmZero || bReseller,
                         lockedByReseller: bReseller,
                         toggle: () => setBSmmZero((v) => !v),
-                      },
-                      {
-                        label: 'Digital Shop Products',
-                        base: 'Wholesale 15% off catalog',
-                        active: bDigitalZero || bReseller,
-                        lockedByReseller: bReseller,
-                        toggle: () => setBDigitalZero((v) => !v),
                       },
                     ].map((svc) => (
                       <button
@@ -822,7 +811,7 @@ export const AdminUsersView: React.FC = () => {
                     className="w-full accent-emerald-600"
                   />
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    On Servers 1–3, this trims only owner margin (never drops below 0% provider cost). On SMM, live provider cost floor is enforced automatically.
+                    On Servers 1–3, this trims only owner margin (never drops below 0% provider cost). On SMM, live provider cost floor is enforced automatically. Digital Shop always uses fixed catalog pricing.
                   </p>
                 </div>
               </div>
@@ -853,7 +842,7 @@ export const AdminUsersView: React.FC = () => {
                         server2ZeroMargin: bS2Zero,
                         server3ZeroMargin: bS3Zero,
                         smmZeroMargin: bSmmZero,
-                        digitalZeroMargin: bDigitalZero,
+                        digitalZeroMargin: false,
                         discountPercent: bDiscountPct,
                       },
                     });

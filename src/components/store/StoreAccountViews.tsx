@@ -335,14 +335,14 @@ export const DepositView: React.FC = () => {
                   onClick={() => handleSelectMethod(m)}
                   className={`w-full rounded-2xl p-4 text-left flex items-center gap-3.5 transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-gradient-to-br from-emerald-50/90 via-white/85 to-teal-50/75 dark:from-emerald-950/70 dark:via-slate-900/90 dark:to-teal-950/70 backdrop-blur-xl border border-emerald-500/80 shadow-[0_14px_30px_-14px_rgba(5,150,105,0.35)]'
+                      ? 'bg-gradient-to-br from-blue-50/90 via-white/85 to-cyan-50/75 dark:from-blue-950/70 dark:via-slate-900/90 dark:to-indigo-950/70 backdrop-blur-xl border border-blue-500/80 shadow-[0_14px_30px_-14px_rgba(37,99,235,0.35)]'
                       : 'glass-card glass-card-interactive'
                   }`}
                 >
                   <div
                     className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                       isSelected
-                        ? 'bg-gradient-to-br from-emerald-600 to-teal-600 text-white shadow-sm'
+                        ? 'bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm'
                         : 'bg-slate-900/5 dark:bg-slate-800/75 text-slate-700 dark:text-slate-300'
                     }`}
                   >
@@ -351,7 +351,7 @@ export const DepositView: React.FC = () => {
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold text-sm text-slate-900 dark:text-slate-100">{m.title}</div>
                     <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">{m.sub}</div>
-                    <div className="text-[11px] font-mono text-emerald-700/90 mt-1 tabular-nums">
+                    <div className="text-[11px] font-mono text-blue-700/90 dark:text-sky-400 mt-1 tabular-nums">
                       Min {formatMoneyCompact(m.min)} · Max {formatMoneyCompact(m.max)}
                     </div>
                   </div>
@@ -365,7 +365,7 @@ export const DepositView: React.FC = () => {
               <div className="flex items-center justify-between gap-2 mb-2">
                 <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Amount (₹)</label>
                 {activeMethod && (
-                  <span className="text-xs font-mono text-emerald-700 dark:text-emerald-400 tabular-nums">
+                  <span className="text-xs font-mono text-blue-700 dark:text-sky-400 tabular-nums">
                     Min {formatMoneyCompact(activeMethod.min)} · Max {formatMoneyCompact(activeMethod.max)}
                   </span>
                 )}
@@ -378,8 +378,8 @@ export const DepositView: React.FC = () => {
                     onClick={() => setAmount(preset)}
                     className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${
                       amount === preset
-                        ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-[0_8px_18px_-6px_rgba(5,150,105,0.5)]'
-                        : 'bg-white/75 dark:bg-slate-900/75 border border-white/90 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
+                        ? 'btn-premium text-white'
+                        : 'bg-white/75 dark:bg-slate-900/75 border border-white/90 dark:border-slate-700/80 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
                     }`}
                   >
                     ₹{preset}
@@ -387,14 +387,15 @@ export const DepositView: React.FC = () => {
                 ))}
               </div>
               <input
-                type="number"
-                min={activeMethod?.min ?? 10}
-                max={activeMethod?.max ?? 500000}
-                step="any"
+                type="text"
+                inputMode="decimal"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => {
+                  const clean = e.target.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+                  setAmount(clean === '' ? '' : clean.replace(/^0+(?=\d)/, ''));
+                }}
                 placeholder={`Enter amount (${formatMoneyCompact(activeMethod?.min ?? 10)} – ${formatMoneyCompact(activeMethod?.max ?? 50000)})`}
-                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl glass-input border border-slate-200/90 dark:border-slate-700/75 text-sm font-mono focus:border-emerald-600 focus:outline-none"
+                className="w-full min-h-[46px] px-4 py-2.5 rounded-xl glass-input border border-slate-200/90 dark:border-slate-700/75 text-sm font-mono focus:outline-none"
               />
             </div>
 
@@ -723,23 +724,23 @@ export const WalletView: React.FC = () => {
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Balance and complete transaction ledger</p>
       </div>
 
-      <div className="glass-hero-shell rounded-3xl text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-        <LiveAmbientBackdrop variant="prism" className="absolute inset-0 w-full h-full" />
+      <div className="glass-hero-shell cinema-card-shine rounded-3xl text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <LiveAmbientBackdrop variant="cyber" className="absolute inset-0 w-full h-full" />
         <div className="relative z-10">
-          <div className="text-emerald-100/90 text-sm font-medium">Available Balance</div>
+          <div className="text-sky-100/90 text-sm font-medium">Available Balance</div>
           <div className="font-display text-3xl sm:text-4xl font-extrabold mt-1.5 tabular-nums tracking-tight">
             {formatMoney(currentUser?.balance)}
           </div>
-          <div className="text-xs text-emerald-100/80 mt-2 tabular-nums">
+          <div className="text-xs text-sky-100/80 mt-2 tabular-nums">
             Lifetime deposited: {formatMoney(currentUser?.deposited)}
           </div>
         </div>
         <button
           type="button"
           onClick={() => navigateStore('deposit')}
-          className="relative z-10 min-h-[46px] px-6 py-2.5 rounded-xl bg-white/95 text-emerald-900 hover:bg-white font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
+          className="relative z-10 min-h-[46px] px-6 py-2.5 rounded-xl bg-white/95 text-slate-900 hover:bg-white font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4 text-blue-600" />
           Add Funds
         </button>
       </div>
@@ -760,7 +761,7 @@ export const WalletView: React.FC = () => {
               onClick={() => setFilter(key)}
               className={`min-h-[38px] px-4 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                 filter === key
-                  ? 'bg-white dark:bg-slate-900/85 text-emerald-800 dark:text-emerald-300 shadow-xs'
+                  ? 'bg-white dark:bg-slate-900/85 text-blue-700 dark:text-sky-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -817,12 +818,19 @@ export const OrdersView: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">My Orders</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">All purchases and live OTP activations</p>
+      <div className="glass-hero-shell cinema-card-shine rounded-3xl text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <LiveAmbientBackdrop variant="showcase" className="absolute inset-0 w-full h-full" />
+        <div className="relative z-10">
+          <div className="text-xs font-semibold text-sky-200">Live Order History</div>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">My Orders</h1>
+          <p className="text-xs sm:text-sm text-indigo-100/85 mt-0.5">All purchases, digital items, and live OTP activations</p>
+        </div>
+        <div className="relative z-10 text-xs font-mono font-semibold text-sky-100/90 tabular-nums shrink-0">
+          {orders.length} order{orders.length === 1 ? '' : 's'}
+        </div>
       </div>
 
-      <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-200/65 dark:bg-slate-700/65 max-w-full overflow-x-auto no-scrollbar">
+      <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-white/65 dark:bg-slate-900/65 backdrop-blur-md border border-white/80 dark:border-slate-700/75 max-w-full overflow-x-auto no-scrollbar">
         {(
           [
             ['all', 'All'],
@@ -839,7 +847,7 @@ export const OrdersView: React.FC = () => {
             onClick={() => setFilter(key)}
             className={`min-h-[38px] px-4 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               filter === key
-                ? 'bg-white dark:bg-slate-900/85 text-emerald-800 dark:text-emerald-300 shadow-xs'
+                ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-sky-300 shadow-xs'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -1761,9 +1769,9 @@ export const ProfileView: React.FC = () => {
               <p className="text-xs sm:text-sm text-indigo-100/85 mt-1">
                 {isResellerActive
                   ? userApiKeys.length > 0
-                    ? 'Owner margin removed on all services. Manage your secret API keys or generate new ones anytime.'
+                    ? 'Owner margin removed on servers & SMM. Manage your secret API keys or generate new ones anytime.'
                     : 'All features unlocked & owner margin removed! Open Reseller Portal to click Generate API Key anytime.'
-                  : 'Remove owner margin on Telegram, WhatsApp, All App OTP, SMM & Digital Shop — plus generate Reseller API keys.'}
+                  : 'Remove owner margin on Telegram, WhatsApp, All App OTP & SMM services — plus generate Reseller API keys.'}
               </p>
               {primaryApiKey && (
                 <div className="mt-2 font-mono text-xs text-sky-200">
