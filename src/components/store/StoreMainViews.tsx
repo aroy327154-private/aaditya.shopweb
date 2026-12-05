@@ -98,7 +98,12 @@ export const HomeView: React.FC = () => {
         </motion.div>
       )}
 
-      <div className="flex items-center justify-between gap-4">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        className="flex items-center justify-between gap-4"
+      >
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-slate-100">
@@ -115,62 +120,80 @@ export const HomeView: React.FC = () => {
             {getTierLabel(currentUser?.deposited || 0)} · ID #{currentUser?.id}
           </p>
         </div>
-        <button
+        <motion.button
           type="button"
+          whileHover={{ y: -1.5 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => navigateStore('support')}
-          className="min-h-[44px] px-4 py-2 rounded-xl glass-card hover:bg-slate-50 dark:hover:bg-slate-800/90 text-slate-800 dark:text-slate-200 text-sm font-semibold inline-flex items-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+          className="min-h-[44px] px-4 py-2 rounded-xl glass-card hover:bg-slate-50 dark:hover:bg-slate-800/90 text-slate-800 dark:text-slate-200 text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Headphones className="w-4 h-4 text-slate-900 dark:text-amber-300" />
           Support
-        </button>
-      </div>
+        </motion.button>
+      </motion.div>
 
       {/* Main Page Promo Video Spotlight — Sound OFF by default, toggleable via Sound icon */}
-      <section className="space-y-3">
+      <motion.section
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.26, delay: 0.03, ease: [0.16, 1, 0.3, 1] }}
+        className="space-y-3"
+      >
         <PromoVideoCard />
-      </section>
+      </motion.section>
 
       <div className="grid lg:grid-cols-12 gap-5 items-stretch">
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="lg:col-span-5 glass-hero-shell rounded-3xl bg-slate-950 text-white p-6 sm:p-7 flex flex-col justify-between"
+          transition={{ duration: 0.26, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+          className="lg:col-span-5 glass-hero-shell rounded-3xl bg-slate-950 border border-amber-400/25 text-white p-6 sm:p-7 flex flex-col justify-between"
         >
+          <LiveAmbientBackdrop variant="showcase" className="absolute inset-0 w-full h-full opacity-90" />
           <div className="relative z-10">
             <div className="flex items-center justify-between text-slate-300 text-sm">
               <span className="font-medium inline-flex items-center gap-1.5">
                 <WalletIcon className="w-4 h-4 text-amber-400" />
                 Wallet Balance
               </span>
-              <span className="text-xs font-medium text-amber-300">
+              <span className="text-xs font-semibold text-amber-300">
                 {isResellerActive ? 'Reseller · 0% Margin' : getTierLabel(currentUser?.deposited || 0)}
               </span>
             </div>
-            <div className="font-display text-4xl font-extrabold mt-2.5 tabular-nums tracking-tight text-white">
+            <motion.div
+              key={currentUser?.balance}
+              initial={{ opacity: 0.7, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+              className="font-display text-4xl font-extrabold mt-2.5 tabular-nums tracking-tight text-white"
+            >
               {formatMoney(currentUser?.balance)}
-            </div>
-            <div className="text-xs text-slate-400 mt-2 tabular-nums">
+            </motion.div>
+            <div className="text-xs text-slate-300/80 mt-2 tabular-nums">
               Lifetime deposited: {formatMoney(currentUser?.deposited)}
             </div>
           </div>
 
           <div className="relative z-10 mt-7 flex items-center gap-3">
-            <button
+            <motion.button
               type="button"
+              whileHover={{ y: -1.5 }}
+              whileTap={{ scale: 0.97 }}
               onClick={() => navigateStore('deposit')}
-              className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-slate-100 font-semibold text-sm inline-flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
+              className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-400 text-slate-950 hover:brightness-105 font-bold text-sm inline-flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4 text-slate-950" />
               Add Funds
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileHover={{ y: -1.5 }}
+              whileTap={{ scale: 0.97 }}
               onClick={() => navigateStore('store')}
-              className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm transition-all active:scale-[0.98] cursor-pointer"
+              className="flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm transition-all cursor-pointer"
             >
               Browse Store
-            </button>
+            </motion.button>
           </div>
         </motion.div>
 
@@ -262,88 +285,117 @@ export const HomeView: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-3 gap-3.5">
-        <button
+        <motion.button
           type="button"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => navigateStore('smm')}
-          className="min-h-[60px] glass-card glass-card-interactive rounded-2xl px-4 py-3.5 flex items-center justify-center sm:justify-start gap-3 active:scale-[0.98] cursor-pointer"
+          className="group min-h-[60px] glass-card glass-card-interactive rounded-2xl px-4 py-3.5 flex items-center justify-center sm:justify-start gap-3 cursor-pointer"
         >
-          <span className="w-9 h-9 rounded-xl bg-slate-950 dark:bg-slate-800 text-white flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-slate-950 dark:bg-slate-800 text-amber-300 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-200">
             <TrendingUp className="w-4 h-4" />
           </span>
           <div className="text-left">
             <div className="text-sm font-semibold text-slate-950 dark:text-slate-100">SMM</div>
             <div className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">Social growth</div>
           </div>
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           type="button"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, delay: 0.17, ease: [0.16, 1, 0.3, 1] }}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => navigateStore('redeem')}
-          className="min-h-[60px] glass-card glass-card-interactive rounded-2xl px-4 py-3.5 flex items-center justify-center sm:justify-start gap-3 active:scale-[0.98] cursor-pointer"
+          className="group min-h-[60px] glass-card glass-card-interactive rounded-2xl px-4 py-3.5 flex items-center justify-center sm:justify-start gap-3 cursor-pointer"
         >
-          <span className="w-9 h-9 rounded-xl bg-amber-600 dark:bg-amber-500 text-white flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-amber-600 dark:bg-amber-500 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-200">
             <Gift className="w-4 h-4" />
           </span>
           <div className="text-left">
             <div className="text-sm font-semibold text-slate-950 dark:text-slate-100">Redeem</div>
             <div className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">Gift &amp; promo codes</div>
           </div>
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           type="button"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => navigateStore('orders')}
-          className="min-h-[60px] glass-card glass-card-interactive rounded-2xl px-4 py-3.5 flex items-center justify-center sm:justify-start gap-3 active:scale-[0.98] cursor-pointer"
+          className="group min-h-[60px] glass-card glass-card-interactive rounded-2xl px-4 py-3.5 flex items-center justify-center sm:justify-start gap-3 cursor-pointer"
         >
-          <span className="w-9 h-9 rounded-xl bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-xl bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-200">
             <Package className="w-4 h-4" />
           </span>
           <div className="text-left">
             <div className="text-sm font-semibold text-slate-950 dark:text-slate-100">Orders</div>
             <div className="hidden sm:block text-xs text-slate-500 dark:text-slate-400">{userOrders.length} total</div>
           </div>
-        </button>
+        </motion.button>
       </div>
 
-      {/* Telegram-Premium-Style Live Cinema Reseller Spotlight Banner */}
+      {/* Obsidian & Molten Champagne Gold Live Reseller Spotlight Banner */}
       <motion.section
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-        className="relative cinema-card-shine rounded-3xl overflow-hidden border border-violet-400/35 shadow-[0_18px_46px_-20px_rgba(124,58,237,0.48)] text-white"
+        transition={{ duration: 0.26, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        whileHover={{ y: -2 }}
+        className="group relative cinema-card-shine rounded-3xl overflow-hidden border border-amber-400/35 bg-slate-950 shadow-[0_22px_54px_-22px_rgba(15,23,42,0.55)] text-white"
       >
         <LiveAmbientBackdrop variant="premium" className="absolute inset-0 w-full h-full" />
-        <div className="relative z-10 px-5 py-5 sm:px-6 sm:py-5 bg-gradient-to-r from-[#13082e]/75 via-[#181042]/60 to-[#081d3a]/75 backdrop-blur-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-fuchsia-500 via-violet-500 to-sky-500 flex items-center justify-center shadow-lg shadow-violet-600/40 shrink-0 premium-star-float">
-              <Crown className="w-6 h-6 text-white" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xs font-bold text-fuchsia-200 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                <span>{isResellerActive ? 'Reseller Pass Unlocked' : `Reseller Pass · ${formatMoneyCompact(resellerMonthlyPrice)} / ${resellerDays}d`}</span>
+        <div className="relative z-10 px-5 py-5 sm:px-7 sm:py-6 bg-gradient-to-r from-black/75 via-zinc-950/55 to-black/70 backdrop-blur-[2px] flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="flex items-center gap-4 min-w-0">
+            {/* Circular Double-Ring Gold Crown Crest echoing the Brand Logo */}
+            <motion.div
+              whileHover={{ rotate: 8, scale: 1.06 }}
+              transition={{ type: 'spring', stiffness: 280, damping: 18 }}
+              className="relative w-13 h-13 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-yellow-700 p-[2px] shadow-[0_0_28px_-4px_rgba(251,191,36,0.55)] shrink-0"
+            >
+              <div className="w-full h-full rounded-full bg-slate-950 flex items-center justify-center ring-1 ring-amber-300/40">
+                <Crown className="w-6 h-6 text-amber-300" />
               </div>
-              <h2 className="font-display text-base sm:text-lg font-extrabold text-white mt-0.5 truncate">
+            </motion.div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold tracking-wide text-amber-300 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span>
+                  {isResellerActive
+                    ? 'Reseller Pass Unlocked · VIP Access'
+                    : `Reseller VIP Pass · ${formatMoneyCompact(resellerMonthlyPrice)} / ${resellerDays} Days`}
+                </span>
+              </div>
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-white mt-0.5 tracking-tight truncate">
                 {isResellerActive
-                  ? '0% Owner Margin Active Across Servers & API'
-                  : 'Remove Owner Margin on All Servers + Reseller API'}
+                  ? '0% Owner Margin Active Across Store & API'
+                  : 'Direct Wholesale Rates + Automated Reseller API'}
               </h2>
-              <p className="text-xs text-indigo-100/80 mt-0.5 line-clamp-1">
+              <p className="text-xs sm:text-sm text-slate-300/90 mt-1 line-clamp-1">
                 {isResellerActive
-                  ? 'Wholesale rates unlocked on Telegram, WhatsApp, App OTP & SMM services.'
-                  : 'Buy TG, WhatsApp, 100+ App OTP & SMM services at direct wholesale prices.'}
+                  ? 'Enjoy zero owner margin on Telegram, WhatsApp, 100+ App OTP & SMM orders.'
+                  : 'Remove owner margin across all live servers & connect your own panel via API.'}
               </p>
             </div>
           </div>
-          <button
+          <motion.button
             type="button"
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
             onClick={() => navigateStore('reseller-api')}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-gradient-to-r from-fuchsia-500 via-violet-500 to-sky-500 hover:brightness-110 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shadow-lg shadow-violet-600/35 transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-400 hover:brightness-105 text-slate-950 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_12px_28px_-10px_rgba(251,191,36,0.65)] transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <KeyRound className="w-4 h-4" />
-            <span>{isResellerActive ? 'Reseller Portal & API' : 'Unlock Reseller'}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+            <KeyRound className="w-4 h-4 text-slate-950" />
+            <span>{isResellerActive ? 'Open Reseller Portal' : 'Unlock Reseller'}</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+          </motion.button>
         </div>
       </motion.section>
 
@@ -372,15 +424,18 @@ export const HomeView: React.FC = () => {
               </button>
             </div>
           ) : (
-            recentOrders.map((o) => (
-              <button
+            recentOrders.map((o, idx) => (
+              <motion.button
                 key={o.id}
                 type="button"
+                initial={{ opacity: 0, x: -6 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.2, delay: idx * 0.035, ease: [0.16, 1, 0.3, 1] }}
                 onClick={() => {
                   setSelectedOrderId(o.id);
                   navigateStore('order-result');
                 }}
-                className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-white/75 dark:hover:bg-slate-800/60 text-left transition-colors cursor-pointer"
+                className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-slate-50/90 dark:hover:bg-slate-800/60 text-left transition-colors cursor-pointer"
               >
                 <div className="min-w-0">
                   <div className="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate">
@@ -406,7 +461,7 @@ export const HomeView: React.FC = () => {
                     {o.status}
                   </div>
                 </div>
-              </button>
+              </motion.button>
             ))
           )}
         </div>
@@ -502,12 +557,16 @@ export const StoreView: React.FC = () => {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="glass-hero-shell cinema-card-shine rounded-3xl text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        className="glass-hero-shell cinema-card-shine rounded-3xl border border-amber-400/25 text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
         <LiveAmbientBackdrop variant={isResellerActive ? 'premium' : 'showcase'} className="absolute inset-0 w-full h-full" />
         <div className="relative z-10">
-          <div className="text-xs font-medium text-sky-200/95 flex items-center gap-1.5">
-            {isResellerActive && <Crown className="w-3.5 h-3.5 text-amber-300" />}
+          <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+            {isResellerActive ? (
+              <Crown className="w-3.5 h-3.5 text-amber-300" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+            )}
             <span>
               {isResellerActive
                 ? 'Reseller Wholesale Mode · 0% Owner Margin Active'
@@ -517,20 +576,22 @@ export const StoreView: React.FC = () => {
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white mt-1">
             Live Accounts, OTP &amp; Digital Catalog
           </h1>
-          <p className="text-xs sm:text-sm text-indigo-100/85 mt-1.5 max-w-xl">
+          <p className="text-xs sm:text-sm text-slate-300/90 mt-1.5 max-w-xl">
             {isResellerActive
               ? 'All owner margins have been removed across Telegram, WhatsApp, All App OTP & SMM at direct wholesale rates.'
               : 'Instant server routing across Telegram, WhatsApp, 100+ OTP apps, digital plans, and SMM packages.'}
           </p>
         </div>
-        <button
+        <motion.button
           type="button"
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.97 }}
           onClick={() => openServer(1)}
-          className="relative z-10 min-h-[44px] px-5 py-2.5 rounded-xl bg-white/95 hover:bg-white text-slate-900 font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
+          className="relative z-10 min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-400 hover:brightness-105 text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-all whitespace-nowrap shrink-0 cursor-pointer"
         >
           Browse TG Accounts
           <ArrowRight className="w-4 h-4" />
-        </button>
+        </motion.button>
       </motion.div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -2010,123 +2071,140 @@ export const CountriesView: React.FC = () => {
         </div>
 
         {/* Inline Price Filter Panel (All TG Accounts) */}
-        {showPricePanel && (
-          <div className="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="font-display font-bold text-sm text-slate-950 dark:text-slate-100">
-                  Filter by Price Range (₹)
+        <AnimatePresence initial={false}>
+          {showPricePanel && (
+            <motion.div
+              key="tg-price-panel"
+              initial={{ opacity: 0, y: -8, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="font-display font-bold text-sm text-slate-950 dark:text-slate-100">
+                    Filter by Price Range (₹)
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    Set minimum and/or maximum price across all Telegram accounts
+                  </div>
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">
-                  Set minimum and/or maximum price across all Telegram accounts
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPricePanel(false)}
+                  className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 cursor-pointer"
+                  aria-label="Close price filter"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowPricePanel(false)}
-                className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-500 cursor-pointer"
-                aria-label="Close price filter"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {[
-                { label: 'Under ₹100', min: null, max: 100 },
-                { label: '₹100 – ₹300', min: 100, max: 300 },
-                { label: '₹300 – ₹1000', min: 300, max: 1000 },
-                { label: '₹1000+', min: 1000, max: null },
-              ].map((preset) => {
-                const isSelected =
-                  (serverFilters.minPrice ?? null) === preset.min &&
-                  (serverFilters.maxPrice ?? null) === preset.max;
-                return (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => {
-                      setMinPriceInput(preset.min ? String(preset.min) : '');
-                      setMaxPriceInput(preset.max ? String(preset.max) : '');
-                      setServerFilters((prev) => ({
-                        ...prev,
-                        minPrice: preset.min,
-                        maxPrice: preset.max,
-                      }));
-                    }}
-                    className={`min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                );
-              })}
-            </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: 'Under ₹100', min: null, max: 100 },
+                  { label: '₹100 – ₹300', min: 100, max: 300 },
+                  { label: '₹300 – ₹1000', min: 300, max: 1000 },
+                  { label: '₹1000+', min: 1000, max: null },
+                ].map((preset) => {
+                  const isSelected =
+                    (serverFilters.minPrice ?? null) === preset.min &&
+                    (serverFilters.maxPrice ?? null) === preset.max;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setMinPriceInput(preset.min ? String(preset.min) : '');
+                        setMaxPriceInput(preset.max ? String(preset.max) : '');
+                        setServerFilters((prev) => ({
+                          ...prev,
+                          minPrice: preset.min,
+                          maxPrice: preset.max,
+                        }));
+                      }}
+                      className={`min-h-[34px] px-3 py-1 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-slate-950 dark:bg-amber-400 text-white dark:text-slate-950'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
 
-            <div className="flex flex-wrap items-end gap-2.5">
-              <label className="space-y-1">
-                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                  Minimum Price (₹)
-                </span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={minPriceInput}
-                  onChange={(e) => setMinPriceInput(e.target.value.replace(/[^0-9]/g, ''))}
-                  placeholder="e.g. 50"
-                  className="w-32 min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums focus:border-slate-950 dark:focus:border-amber-400 focus:outline-none"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                  Maximum Price (₹)
-                </span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={maxPriceInput}
-                  onChange={(e) => setMaxPriceInput(e.target.value.replace(/[^0-9]/g, ''))}
-                  placeholder="e.g. 500"
-                  className="w-32 min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums focus:border-slate-950 dark:focus:border-amber-400 focus:outline-none"
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  const pMin = Number(minPriceInput);
-                  const pMax = Number(maxPriceInput);
-                  let minP = Number.isFinite(pMin) && pMin > 0 ? Math.floor(pMin) : null;
-                  let maxP = Number.isFinite(pMax) && pMax > 0 ? Math.floor(pMax) : null;
-                  if (minP && maxP && minP > maxP) [minP, maxP] = [maxP, minP];
-                  setServerFilters((prev) => ({ ...prev, minPrice: minP, maxPrice: maxP }));
-                }}
-                className="min-h-[42px] px-4 py-2 rounded-xl btn-premium text-xs font-semibold cursor-pointer"
-              >
-                Apply Price
-              </button>
-              {(serverFilters.minPrice || serverFilters.maxPrice || minPriceInput || maxPriceInput) && (
+              <div className="flex flex-wrap items-end gap-2.5">
+                <label className="space-y-1">
+                  <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    Minimum Price (₹)
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={minPriceInput}
+                    onChange={(e) => setMinPriceInput(e.target.value.replace(/[^0-9]/g, ''))}
+                    placeholder="e.g. 50"
+                    className="w-32 min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums focus:border-slate-950 dark:focus:border-amber-400 focus:outline-none"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    Maximum Price (₹)
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={maxPriceInput}
+                    onChange={(e) => setMaxPriceInput(e.target.value.replace(/[^0-9]/g, ''))}
+                    placeholder="e.g. 500"
+                    className="w-32 min-h-[42px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono tabular-nums focus:border-slate-950 dark:focus:border-amber-400 focus:outline-none"
+                  />
+                </label>
                 <button
                   type="button"
                   onClick={() => {
-                    setMinPriceInput('');
-                    setMaxPriceInput('');
-                    setServerFilters((prev) => ({ ...prev, minPrice: null, maxPrice: null }));
+                    const pMin = Number(minPriceInput);
+                    const pMax = Number(maxPriceInput);
+                    let minP = Number.isFinite(pMin) && pMin > 0 ? Math.floor(pMin) : null;
+                    let maxP = Number.isFinite(pMax) && pMax > 0 ? Math.floor(pMax) : null;
+                    if (minP && maxP && minP > maxP) [minP, maxP] = [maxP, minP];
+                    setServerFilters((prev) => ({ ...prev, minPrice: minP, maxPrice: maxP }));
                   }}
-                  className="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer"
+                  className="min-h-[42px] px-4 py-2 rounded-xl btn-premium text-xs font-semibold cursor-pointer"
                 >
-                  Clear
+                  Apply Price
                 </button>
-              )}
-            </div>
-          </div>
-        )}
+                {(serverFilters.minPrice || serverFilters.maxPrice || minPriceInput || maxPriceInput) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMinPriceInput('');
+                      setMaxPriceInput('');
+                      setServerFilters((prev) => ({ ...prev, minPrice: null, maxPrice: null }));
+                    }}
+                    className="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Inline Set Minimum / Maximum Days Panel (Premium Accounts) */}
-        {showDaysPanel && (activeCat === 'premium' || serverFilters.premium === 'premium') && (
-          <div className="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5 border-amber-200/80 dark:border-amber-500/30">
+        <AnimatePresence initial={false}>
+          {showDaysPanel && (activeCat === 'premium' || serverFilters.premium === 'premium') && (
+            <motion.div
+              key="tg-days-panel"
+              initial={{ opacity: 0, y: -8, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.99 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5 border-amber-200/80 dark:border-amber-500/30"
+            >
             <div className="flex items-center justify-between gap-2">
               <div>
                 <div className="font-display font-bold text-sm text-slate-950 dark:text-slate-100 inline-flex items-center gap-1.5">
@@ -2239,8 +2317,9 @@ export const CountriesView: React.FC = () => {
                 </button>
               )}
             </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <ServerFiltersDrawer
           open={showFilters}
@@ -2472,7 +2551,7 @@ export const CountriesView: React.FC = () => {
         ) : (
           <div className="space-y-5">
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredTgAccounts.map((acct) => {
+              {filteredTgAccounts.map((acct, idx) => {
                 const spamTone =
                   acct.spamStatus === 'Spam Free'
                     ? 'text-emerald-700 dark:text-emerald-400'
@@ -2487,11 +2566,16 @@ export const CountriesView: React.FC = () => {
                 if (typeof acct.channelsCount === 'number') detailBits.push(`${acct.channelsCount} channels`);
 
                 return (
-                  <button
+                  <motion.button
                     key={`${acct.source}-${acct.id}`}
                     type="button"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, delay: Math.min(idx * 0.025, 0.22), ease: [0.16, 1, 0.3, 1] }}
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.98 }}
                     onClick={() => openAccountForBuy(acct)}
-                    className="group glass-card glass-card-interactive rounded-2xl p-5 text-left flex flex-col justify-between gap-4 active:scale-[0.98] cursor-pointer"
+                    className="group glass-card glass-card-interactive rounded-2xl p-5 text-left flex flex-col justify-between gap-4 cursor-pointer"
                   >
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-3">
@@ -2557,7 +2641,7 @@ export const CountriesView: React.FC = () => {
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
                     </div>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -3888,33 +3972,33 @@ export const DigitalShopView: React.FC = () => {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="glass-hero-shell cinema-card-shine rounded-3xl text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        className="glass-hero-shell cinema-card-shine rounded-3xl border border-amber-400/25 text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
         <LiveAmbientBackdrop variant="prism" className="absolute inset-0 w-full h-full" />
         <div className="relative z-10 flex items-center gap-3.5">
           <button
             type="button"
             onClick={() => navigateStore('store')}
-            className="w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 backdrop-blur-md flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            className="w-11 h-11 rounded-xl bg-black/50 hover:bg-black/70 border border-amber-300/30 backdrop-blur-md flex items-center justify-center shrink-0 cursor-pointer transition-colors"
             aria-label="Back to store"
           >
-            <ArrowLeft className="w-5 h-5 text-white" />
+            <ArrowLeft className="w-5 h-5 text-amber-200" />
           </button>
           <div>
-            <div className="text-xs font-semibold text-sky-200 flex items-center gap-1.5">
+            <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
               <span>Instant Digital Delivery</span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-0.5">
               Digital Shop
             </h1>
-            <p className="text-xs sm:text-sm text-indigo-100/85">
+            <p className="text-xs sm:text-sm text-zinc-300/90">
               Tap any product to view HD photos, complete details, and buy instantly
             </p>
           </div>
         </div>
         {activeProducts.length > 0 && (
-          <span className="relative z-10 text-xs font-mono font-semibold text-white/85 shrink-0 tabular-nums">
+          <span className="relative z-10 text-xs font-mono font-semibold text-amber-200/90 shrink-0 tabular-nums">
             {activeProducts.length} item{activeProducts.length === 1 ? '' : 's'}
           </span>
         )}
@@ -4041,20 +4125,20 @@ export const SmmServicesView: React.FC = () => {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="glass-hero-shell cinema-card-shine rounded-3xl text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        className="glass-hero-shell cinema-card-shine rounded-3xl border border-amber-400/25 text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       >
         <LiveAmbientBackdrop variant={smmDiscountPct > 0 ? 'premium' : 'cyber'} className="absolute inset-0 w-full h-full" />
         <div className="relative z-10 flex items-center gap-3.5">
           <button
             type="button"
             onClick={() => navigateStore('store')}
-            className="w-11 h-11 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 backdrop-blur-md flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            className="w-11 h-11 rounded-xl bg-black/50 hover:bg-black/70 border border-amber-300/30 backdrop-blur-md flex items-center justify-center shrink-0 cursor-pointer transition-colors"
             aria-label="Back to store"
           >
-            <ArrowLeft className="w-5 h-5 text-white" />
+            <ArrowLeft className="w-5 h-5 text-amber-200" />
           </button>
           <div>
-            <div className="text-xs font-semibold text-sky-200 flex items-center gap-1.5">
+            <div className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
               {smmDiscountPct > 0 ? (
                 <>
                   <Crown className="w-3.5 h-3.5 text-amber-300" />
@@ -4062,16 +4146,16 @@ export const SmmServicesView: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <Zap className="w-3.5 h-3.5 text-cyan-300" />
+                  <Zap className="w-3.5 h-3.5 text-emerald-300" />
                   <span>Automated Social Growth</span>
                 </>
               )}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5">SMM Services</h1>
-            <p className="text-xs sm:text-sm text-indigo-100/85">Boost Telegram, Instagram, YouTube &amp; more at wholesale rates</p>
+            <p className="text-xs sm:text-sm text-zinc-300/90">Boost Telegram, Instagram, YouTube &amp; more at wholesale rates</p>
           </div>
         </div>
-        <span className="relative z-10 text-xs font-mono font-semibold text-white/85 shrink-0 tabular-nums">
+        <span className="relative z-10 text-xs font-mono font-semibold text-amber-200/90 shrink-0 tabular-nums">
           {services.length} services
         </span>
       </motion.div>

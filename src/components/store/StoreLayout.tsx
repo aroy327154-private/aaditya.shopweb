@@ -5,7 +5,7 @@ import { useStore } from '../../store/StoreContext';
 import { StorePage } from '../../types';
 import { LiveAmbientBackdrop } from './LiveAmbientBackdrop';
 import { SnowfallOverlay } from './SnowfallOverlay';
-import { BRAND_LOGO_SRC } from './PromoVideoCard';
+import { BrandLogo } from './BrandLogo';
 
 interface StoreLayoutProps {
   children: React.ReactNode;
@@ -83,21 +83,14 @@ export const StoreLayout: React.FC<StoreLayoutProps> = ({ children }) => {
 
       <header className="sticky top-0 z-30 glass-header">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 md:gap-8">
-          {/* Zone 1: Custom Brand Logo on the side (high-contrast obsidian badge for white & gold mark) */}
+          {/* Zone 1: Custom Transparent ATS · AadityaTg.Store Brand Logo */}
           <button
             type="button"
             onClick={() => navigateStore('home')}
-            aria-label="AadityaTG Store Home"
-            className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group"
+            aria-label="AadityaTg.Store Home"
+            className="inline-flex items-center bg-transparent whitespace-nowrap shrink-0 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 rounded-lg"
           >
-            <span className="h-10 sm:h-11 px-2.5 rounded-xl bg-slate-950 ring-1 ring-amber-400/45 shadow-sm flex items-center justify-center overflow-hidden group-hover:scale-[1.03] transition-transform duration-200">
-              <img
-                src={BRAND_LOGO_SRC}
-                alt="AadityaTG Store"
-                referrerPolicy="no-referrer"
-                className="h-8 sm:h-9 w-auto object-contain"
-              />
-            </span>
+            <BrandLogo />
           </button>
 
           {/* Zone 2: Clean Desktop Navigation Links */}

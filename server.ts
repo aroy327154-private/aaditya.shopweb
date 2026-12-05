@@ -1377,6 +1377,12 @@ app.post('/api/orders/buy', async (req, res) => {
           error: `Account price updated to ₹${quote.sellingPriceInr}. Please refresh and try again.`,
         });
       }
+      // Severe downward mismatch protection: never silently undercharge due to an unexpected upstream price drop/glitch
+      if (hasClientCap && clientDisplayedPrice >= 15 && quote.sellingPriceInr < Math.floor(clientDisplayedPrice * 0.72)) {
+        return res.status(409).json({
+          error: 'Account price changed on the live server. Please refresh the list and try again.',
+        });
+      }
 
       const finalChargeInr = quote.sellingPriceInr;
       if (user.balance < finalChargeInr) {
@@ -1449,6 +1455,12 @@ app.post('/api/orders/buy', async (req, res) => {
       if (hasClientCap && quote.sellingPriceInr > clientDisplayedPrice + 2) {
         return res.status(409).json({
           error: `Live price updated to ₹${quote.sellingPriceInr}. Please refresh and try again.`,
+        });
+      }
+      // Severe downward mismatch protection: abort if live quote anomalously drops >28% below displayed price
+      if (hasClientCap && clientDisplayedPrice >= 15 && quote.sellingPriceInr < Math.floor(clientDisplayedPrice * 0.72)) {
+        return res.status(409).json({
+          error: 'Live price updated on the server. Please refresh and try again.',
         });
       }
 
@@ -3940,7 +3952,7 @@ app.post('/api/admin/smm/services/bulk', async (req, res) => {
 
   const mk = Math.max(0, Number(markup) || 0);
   let remoteMap = new Map<number, { name: string; rate: number; min: number; max: number; category: string }>();
-  let smmCurrency: 'USD' | 'RUB' | 'INR' | 'EUR' | 'GBP' = 'USD';
+  let smmCurrency: Awaited<ReturnType<typeof resolveSmmPanelCurrency>> = 'USD';
 
   if (db.smm.url && db.smm.key) {
     try {

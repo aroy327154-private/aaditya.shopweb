@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../store/StoreContext';
 import { AdminPage } from '../../types';
-import { BRAND_LOGO_SRC } from '../store/PromoVideoCard';
+import { BrandLogo } from '../store/BrandLogo';
 
 interface NavGroup {
   label: string;
@@ -91,17 +91,12 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-gradient-to-b from-[#040d0b] via-[#071914] to-[#050d0c] text-slate-200 border-r border-emerald-500/15">
       <div className="h-16 px-5 flex items-center justify-between border-b border-white/10 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-9 px-2 rounded-xl bg-black/90 ring-1 ring-amber-400/40 flex items-center justify-center shrink-0 overflow-hidden">
-            <img
-              src={BRAND_LOGO_SRC}
-              alt="AadityaTG Store"
-              referrerPolicy="no-referrer"
-              className="h-7 w-auto object-contain"
-            />
+        <div className="flex flex-col justify-center min-w-0">
+          <div className="group">
+            <BrandLogo inverted size="sm" />
           </div>
-          <div className="min-w-0">
-            <div className="text-[11px] text-amber-300/85 font-semibold truncate">Admin · {adminSession}</div>
+          <div className="text-[11px] text-amber-300/80 font-medium truncate pl-11 -mt-1">
+            Admin · {adminSession}
           </div>
         </div>
         <button

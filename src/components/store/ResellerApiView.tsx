@@ -418,24 +418,24 @@ export const ResellerApiView: React.FC = () => {
         </div>
       </div>
 
-      {/* Telegram-Premium-Style Live Prismatic Cinema Hero Banner */}
+      {/* Obsidian & Molten Champagne Gold Live Reseller Hero Banner */}
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-        className="relative rounded-3xl overflow-hidden border border-violet-400/35 dark:border-violet-400/35 shadow-[0_24px_60px_-20px_rgba(88,28,135,0.45)] text-white"
+        className="relative rounded-3xl overflow-hidden border border-amber-400/35 bg-slate-950 shadow-[0_24px_60px_-20px_rgba(15,23,42,0.55)] text-white"
       >
         <LiveAmbientBackdrop variant="premium" className="absolute inset-0 w-full h-full" />
-        <div className="relative z-10 px-6 py-7 sm:px-8 sm:py-9 bg-gradient-to-br from-[#0f0726]/65 via-[#180c3b]/45 to-[#081d38]/65 backdrop-blur-xs">
+        <div className="relative z-10 px-6 py-7 sm:px-8 sm:py-9 bg-gradient-to-br from-black/72 via-zinc-950/55 to-black/72 backdrop-blur-[2px]">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex flex-col sm:flex-row sm:items-center gap-5 max-w-2xl">
               <ResellerStarEmblem size="lg" />
               <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-fuchsia-200/90">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-amber-300">
                   <Crown className="w-3.5 h-3.5 text-amber-300" />
-                  <span>{isResellerUnlocked ? 'Reseller Unlocked' : 'Reseller Pass · Zero Margin'}</span>
+                  <span>{isResellerUnlocked ? 'Reseller Unlocked' : 'Reseller VIP Pass · Zero Margin'}</span>
                   <span aria-hidden="true">·</span>
-                  <span>
+                  <span className="text-slate-300">
                     {isResellerUnlocked
                       ? resellerExpires
                         ? `${resellerDaysLeft} days left (until ${resellerExpires})`
@@ -448,17 +448,17 @@ export const ResellerApiView: React.FC = () => {
                   {isResellerUnlocked ? (
                     <>
                       All Features Unlocked &amp;{' '}
-                      <span className="premium-gradient-text">0% Owner Margin</span>
+                      <span className="text-amber-300">0% Owner Margin</span>
                     </>
                   ) : (
                     <>
                       Unlock Wholesale Pricing &amp;{' '}
-                      <span className="premium-gradient-text">Reseller API Access</span>
+                      <span className="text-amber-300">Reseller API Access</span>
                     </>
                   )}
                 </h1>
 
-                <p className="text-sm sm:text-[15px] text-indigo-100/85 leading-relaxed">
+                <p className="text-sm sm:text-[15px] text-slate-300/90 leading-relaxed">
                   {isResellerUnlocked
                     ? 'Owner margin has been completely removed across your storefront & API. Enjoy direct wholesale provider rates on every order with instant automatic wallet sync.'
                     : 'Activate Reseller Pass to remove owner margin on Telegram, WhatsApp, All App OTP & SMM services — plus generate your own Reseller API keys anytime.'}
@@ -469,17 +469,17 @@ export const ResellerApiView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowCelebration(true)}
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/14 hover:bg-white/22 border border-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/14 hover:bg-white/22 border border-amber-300/30 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-fuchsia-300" />
+                      <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                       View Unlocked Perks
                     </button>
                     <button
                       type="button"
                       onClick={() => navigateStore('store')}
-                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-400 hover:brightness-105 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 transition-all cursor-pointer"
                     >
-                      <ShoppingBag className="w-3.5 h-3.5 text-violet-700" />
+                      <ShoppingBag className="w-3.5 h-3.5 text-slate-950" />
                       Shop at 0% Margin
                     </button>
                   </div>
@@ -487,8 +487,8 @@ export const ResellerApiView: React.FC = () => {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-slate-950/55 border border-white/18 backdrop-blur-md p-4 sm:p-5 min-w-[250px] shrink-0 space-y-3">
-              <div className="flex items-center justify-between text-xs font-semibold text-indigo-200/85">
+            <div className="rounded-2xl bg-black/60 border border-amber-400/25 backdrop-blur-md p-4 sm:p-5 min-w-[250px] shrink-0 space-y-3">
+              <div className="flex items-center justify-between text-xs font-semibold text-amber-200/90">
                 <span>{isResellerUnlocked ? 'Active Reseller Plan' : 'Monthly Reseller Pass'}</span>
                 <span className="font-mono text-emerald-300">0% Margin</span>
               </div>

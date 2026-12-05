@@ -4,7 +4,8 @@ import { ArrowLeft, ArrowRight, Lock, Mail, MessageSquare, Moon, Send, ShieldChe
 import { useStore } from '../../store/StoreContext';
 import { LiveAmbientBackdrop } from './LiveAmbientBackdrop';
 import { SnowfallOverlay } from './SnowfallOverlay';
-import { BRAND_LOGO_SRC, PromoVideoCard } from './PromoVideoCard';
+import { PromoVideoCard } from './PromoVideoCard';
+import { BrandLogo } from './BrandLogo';
 
 const SERVICE_HIGHLIGHTS = [
   {
@@ -115,17 +116,10 @@ export const StoreAuth: React.FC = () => {
           <button
             type="button"
             onClick={() => navigateStore('landing')}
-            aria-label="AadityaTG Store"
-            className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group"
+            aria-label="AadityaTg.Store"
+            className="inline-flex items-center bg-transparent whitespace-nowrap shrink-0 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 rounded-lg"
           >
-            <span className="h-10 sm:h-11 px-2.5 rounded-xl bg-slate-950 ring-1 ring-amber-400/45 shadow-sm flex items-center justify-center overflow-hidden group-hover:scale-[1.03] transition-transform duration-200">
-              <img
-                src={BRAND_LOGO_SRC}
-                alt="AadityaTG Store"
-                referrerPolicy="no-referrer"
-                className="h-8 sm:h-9 w-auto object-contain"
-              />
-            </span>
+            <BrandLogo />
           </button>
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">

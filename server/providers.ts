@@ -1241,7 +1241,20 @@ function formatOriginLabel(rawOrigin: unknown, resaleOrigin?: unknown): string {
 // ============================================================
 // LIVE FX MARKET FLOOR & ZERO-LOSS CURRENCY ENGINE
 // ============================================================
-type ExtendedCurrency = 'USD' | 'RUB' | 'INR' | 'EUR' | 'GBP';
+type ExtendedCurrency =
+  | 'USD'
+  | 'RUB'
+  | 'INR'
+  | 'EUR'
+  | 'GBP'
+  | 'UAH'
+  | 'TRY'
+  | 'CNY'
+  | 'BYN'
+  | 'KZT'
+  | 'BRL'
+  | 'JPY'
+  | 'PLN';
 
 interface LiveFxSnapshot {
   ts: number;
@@ -1249,15 +1262,31 @@ interface LiveFxSnapshot {
   eurToInr: number;
   gbpToInr: number;
   rubToInr: number;
+  uahToInr: number;
+  tryToInr: number;
+  cnyToInr: number;
+  bynToInr: number;
+  kztToInr: number;
+  brlToInr: number;
+  jpyToInr: number;
+  plnToInr: number;
 }
 
 // Conservative baseline FX floors (never undercharge even if external FX API is unreachable)
 let liveFxCache: LiveFxSnapshot = {
   ts: 0,
-  usdToInr: 88,
-  eurToInr: 100,
-  gbpToInr: 118,
+  usdToInr: 90,
+  eurToInr: 104,
+  gbpToInr: 122,
   rubToInr: 1.25,
+  uahToInr: 2.35,
+  tryToInr: 2.6,
+  cnyToInr: 14.2,
+  bynToInr: 32.0,
+  kztToInr: 0.24,
+  brlToInr: 18.0,
+  jpyToInr: 0.68,
+  plnToInr: 25.0,
 };
 let liveFxInFlight: Promise<void> | null = null;
 const LIVE_FX_TTL_MS = 30 * 60 * 1000;
@@ -1277,26 +1306,29 @@ export function refreshLiveFxRatesIfStale(): void {
       const rates = data?.rates;
       if (!rates) return;
       const inr = Number(rates.INR);
-      const eur = Number(rates.EUR);
-      const gbp = Number(rates.GBP);
-      const rub = Number(rates.RUB);
+      const derive = (code: string, minVal: number, maxVal: number, buffer: number, fallback: number) => {
+        const v = Number(rates[code]);
+        if (Number.isFinite(v) && v >= minVal && v <= maxVal) {
+          return Number(((inr / v) * buffer).toFixed(4));
+        }
+        return fallback;
+      };
       if (Number.isFinite(inr) && inr >= 70 && inr <= 200) {
-        // Apply +3% FX spread / payment-gateway safety buffer on live market rates
+        // Apply +3%–6% FX spread / payment-gateway safety buffer on live market rates
         liveFxCache = {
           ts: Date.now(),
           usdToInr: Number((inr * 1.03).toFixed(4)),
-          eurToInr:
-            Number.isFinite(eur) && eur > 0.3 && eur < 2
-              ? Number(((inr / eur) * 1.04).toFixed(4))
-              : Number((inr * 1.16).toFixed(4)),
-          gbpToInr:
-            Number.isFinite(gbp) && gbp > 0.3 && gbp < 2
-              ? Number(((inr / gbp) * 1.04).toFixed(4))
-              : Number((inr * 1.35).toFixed(4)),
-          rubToInr:
-            Number.isFinite(rub) && rub >= 25 && rub <= 300
-              ? Number(Math.max(1.25, (inr / rub) * 1.06).toFixed(4))
-              : Math.max(1.25, Number((inr / 72).toFixed(4))),
+          eurToInr: derive('EUR', 0.3, 2, 1.04, Number((inr * 1.16).toFixed(4))),
+          gbpToInr: derive('GBP', 0.3, 2, 1.04, Number((inr * 1.35).toFixed(4))),
+          rubToInr: Math.max(1.25, derive('RUB', 25, 300, 1.06, Number((inr / 72).toFixed(4)))),
+          uahToInr: Math.max(2.15, derive('UAH', 10, 150, 1.05, 2.35)),
+          tryToInr: Math.max(2.0, derive('TRY', 10, 150, 1.05, 2.6)),
+          cnyToInr: Math.max(12.8, derive('CNY', 3, 20, 1.05, 14.2)),
+          bynToInr: Math.max(28.0, derive('BYN', 1, 15, 1.05, 32.0)),
+          kztToInr: Math.max(0.2, derive('KZT', 150, 1500, 1.06, 0.24)),
+          brlToInr: Math.max(16.0, derive('BRL', 2, 15, 1.05, 18.0)),
+          jpyToInr: Math.max(0.6, derive('JPY', 60, 300, 1.05, 0.68)),
+          plnToInr: Math.max(22.0, derive('PLN', 1.5, 10, 1.05, 25.0)),
         };
       }
     } catch {
@@ -1313,7 +1345,7 @@ refreshLiveFxRatesIfStale();
 export function getSafeUsdtRate(usdtRate: number): number {
   refreshLiveFxRatesIfStale();
   const n = Number(usdtRate);
-  const marketFloor = Math.max(88, liveFxCache.usdToInr);
+  const marketFloor = Math.max(90, liveFxCache.usdToInr);
   if (!Number.isFinite(n) || n < 70) return Math.max(92, marketFloor);
   // Always use the higher of Admin's USDT rate or live market USD->INR + 3% buffer
   return Math.max(n, marketFloor);
@@ -1332,42 +1364,139 @@ export function convertCurrencyToInr(
 ): number {
   const safeUsdt = getSafeUsdtRate(usdtRate);
   if (!Number.isFinite(amount) || amount <= 0) return 0;
-  if (currency === 'INR') return amount;
-  if (currency === 'GBP') {
-    const gbpRate = Math.max(safeUsdt * 1.32, liveFxCache.gbpToInr);
-    return amount * gbpRate;
+  switch (currency) {
+    case 'INR':
+      return amount;
+    case 'GBP':
+      return amount * Math.max(safeUsdt * 1.32, liveFxCache.gbpToInr);
+    case 'EUR':
+      return amount * Math.max(safeUsdt * 1.15, liveFxCache.eurToInr);
+    case 'RUB':
+      return amount * Math.max(1.25, safeUsdt / 72, liveFxCache.rubToInr);
+    case 'UAH':
+      return amount * Math.max(2.15, liveFxCache.uahToInr);
+    case 'TRY':
+      return amount * Math.max(2.0, liveFxCache.tryToInr);
+    case 'CNY':
+      return amount * Math.max(12.8, liveFxCache.cnyToInr);
+    case 'BYN':
+      return amount * Math.max(28.0, liveFxCache.bynToInr);
+    case 'KZT':
+      return amount * Math.max(0.2, liveFxCache.kztToInr);
+    case 'BRL':
+      return amount * Math.max(16.0, liveFxCache.brlToInr);
+    case 'JPY':
+      return amount * Math.max(0.6, liveFxCache.jpyToInr);
+    case 'PLN':
+      return amount * Math.max(22.0, liveFxCache.plnToInr);
+    case 'USD':
+    default:
+      return amount * safeUsdt;
   }
-  if (currency === 'EUR') {
-    const eurRate = Math.max(safeUsdt * 1.15, liveFxCache.eurToInr);
-    return amount * eurRate;
+}
+
+function parseCurrencyCode(raw: string): ExtendedCurrency | null {
+  const c = raw.trim().toLowerCase();
+  if (!c) return null;
+  if (c === 'usd' || c === 'usdt' || c === '$') return 'USD';
+  if (c === 'eur' || c === '€') return 'EUR';
+  if (c === 'gbp' || c === '£') return 'GBP';
+  if (c === 'rub' || c === 'rur' || c === '₽') return 'RUB';
+  if (c === 'inr' || c === '₹') return 'INR';
+  if (c === 'uah' || c === '₴') return 'UAH';
+  if (c === 'try' || c === '₺') return 'TRY';
+  if (c === 'cny' || c === 'rmb') return 'CNY';
+  if (c === 'byn') return 'BYN';
+  if (c === 'kzt' || c === '₸') return 'KZT';
+  if (c === 'brl' || c === 'r$') return 'BRL';
+  if (c === 'jpy') return 'JPY';
+  if (c === 'pln' || c === 'zł') return 'PLN';
+  return null;
+}
+
+function parsePriceLabelInfo(label: string): { amount: number; currency: ExtendedCurrency } | null {
+  const s = label.trim();
+  if (!s) return null;
+  let currency: ExtendedCurrency | null = null;
+  if (/£|\bgbp\b/i.test(s)) currency = 'GBP';
+  else if (/€|\beur\b/i.test(s)) currency = 'EUR';
+  else if (/r\$|\bbrl\b/i.test(s)) currency = 'BRL';
+  else if (/\$|\busd\b/i.test(s)) currency = 'USD';
+  else if (/₽|\brub\b/i.test(s)) currency = 'RUB';
+  else if (/₹|\binr\b/i.test(s)) currency = 'INR';
+  else if (/₴|\buah\b/i.test(s)) currency = 'UAH';
+  else if (/₺|\btry\b/i.test(s)) currency = 'TRY';
+  else if (/\bcny\b|\brmb\b/i.test(s)) currency = 'CNY';
+  else if (/\bbyn\b/i.test(s)) currency = 'BYN';
+  else if (/₸|\bkzt\b/i.test(s)) currency = 'KZT';
+  else if (/¥|\bjpy\b/i.test(s)) currency = 'JPY';
+  else if (/zł|\bpln\b/i.test(s)) currency = 'PLN';
+  if (!currency) return null;
+
+  const numMatch = s.replace(/\s+/g, '').replace(/,/g, '.').match(/(\d+(?:\.\d+)?)/);
+  const amount = numMatch ? Number(numMatch[1]) : NaN;
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  return { amount, currency };
+}
+
+const lztAccountCurrencyCache = new Map<string, { ts: number; currency: ExtendedCurrency | null }>();
+const LZT_ACCOUNT_CURR_TTL_MS = 10 * 60 * 1000;
+
+async function resolveLolzteamAccountCurrency(
+  cleanUrl: string,
+  token: string,
+): Promise<ExtendedCurrency | null> {
+  const cacheKey = `${cleanUrl}|${token.slice(-8)}`;
+  const cached = lztAccountCurrencyCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < LZT_ACCOUNT_CURR_TTL_MS) {
+    return cached.currency;
   }
-  if (currency === 'RUB') {
-    // Conservative RUB -> INR rate so RUB strengthening or gateway spread never causes a loss
-    const rubToInr = Math.max(1.25, safeUsdt / 72, liveFxCache.rubToInr);
-    return amount * rubToInr;
+  try {
+    const res = await fetch(`${cleanUrl}/me`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+        'User-Agent': 'AadityaTgStoreBot/2.0 (LZT-Market)',
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (res.ok) {
+      const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      const userObj = (data.user && typeof data.user === 'object' ? data.user : data) as Record<string, unknown>;
+      const rawCurr = String(userObj.currency || userObj.market_currency || '').trim();
+      const parsed = parseCurrencyCode(rawCurr);
+      lztAccountCurrencyCache.set(cacheKey, { ts: Date.now(), currency: parsed });
+      return parsed;
+    }
+  } catch {
+    // Optional enrichment — computeLolzteamPricing still enforces safe floors
   }
-  return amount * safeUsdt;
+  lztAccountCurrencyCache.set(cacheKey, { ts: Date.now(), currency: null });
+  return null;
 }
 
 export interface ComputedLolzteamPrice {
   rawPrice: number;
   detectedCurrency: ExtendedCurrency;
+  buyCurrency: string;
   providerCostInr: number;
   sellingPriceInr: number;
 }
 
 /**
  * Zero-loss Lolzteam pricing engine:
- * We always request ?currency=usd from LZT Market.
- * - Cross-checks rub_price AND priceWithSellerFee so marketplace fees never cause loss.
- * - Guards against accidental RUB/INR admin dropdown misconfiguration when rub_price or '$' proves USD/EUR/GBP.
- * - Defaults safely to USD if uncertain (never divides a USD price by 90!).
+ * - Cross-checks item.price, item.priceWithSellerFee, item.rub_price, item.price_currency,
+ *   formatted label amounts, and the token account's /me billing currency.
+ * - Supports all LZT Market currencies (USD, EUR, GBP, RUB, UAH, TRY, CNY, BYN, KZT, BRL, JPY, PLN, INR).
+ * - Always takes the HIGHEST verified cost floor across all price signals so a currency or
+ *   endpoint mismatch can NEVER sell an account below live cost.
  */
 export function computeLolzteamPricing(
   item: Record<string, unknown>,
   marginPct: number,
   usdtRate: number,
   serverCurrency: ServerProviderCurrency = 'auto',
+  accountCurrency: ExtendedCurrency | null = null,
 ): ComputedLolzteamPrice {
   const safeUsdt = getSafeUsdtRate(usdtRate);
   const safeMargin = getSafeMarginPct(marginPct);
@@ -1380,76 +1509,128 @@ export function computeLolzteamPricing(
   const rubPrice = Number(item.rub_price ?? 0);
 
   if (!Number.isFinite(rawPrice) || rawPrice <= 0) {
-    return { rawPrice: 0, detectedCurrency: 'USD', providerCostInr: 0, sellingPriceInr: 0 };
+    return {
+      rawPrice: 0,
+      detectedCurrency: 'USD',
+      buyCurrency: 'usd',
+      providerCostInr: 0,
+      sellingPriceInr: 0,
+    };
   }
 
   const labelStr = String(
     item.priceWithSellerFeeLabel || item.price_label || item.formatted_price || '',
   ).trim();
-  const currStr = String(item.price_currency || item.currency || '').toLowerCase();
+  const parsedLabel = parsePriceLabelInfo(labelStr);
+  const explicitCurr = parseCurrencyCode(String(item.price_currency || item.currency || ''));
 
   let detectedCurrency: ExtendedCurrency = 'USD';
-  let providerCostInr = 0;
+  let priceInr = 0;
+  const rubInr =
+    Number.isFinite(rubPrice) && rubPrice > 0 ? convertCurrencyToInr(rubPrice, 'RUB', safeUsdt) : 0;
+  const labelInr = parsedLabel
+    ? convertCurrencyToInr(parsedLabel.amount, parsedLabel.currency, safeUsdt)
+    : 0;
 
-  // 1. Mathematical proof when rub_price is present (immune even to admin RUB/INR misconfiguration!)
+  // 1. Mathematical proof when rub_price is present (immune to wrong dropdown or mixed currency labels)
   if (Number.isFinite(rubPrice) && rubPrice > 0) {
     const ratio = rubPrice / rawPrice;
     if (ratio >= 35) {
-      // rawPrice is mathematically proven to be USD/EUR/GBP while rubPrice is RUB
-      if (/£|\bgbp\b/i.test(labelStr) || currStr === 'gbp') {
+      // rawPrice is mathematically proven to be USD / EUR / GBP while rubPrice is RUB
+      if (explicitCurr === 'GBP' || parsedLabel?.currency === 'GBP') {
         detectedCurrency = 'GBP';
-      } else if (/€|\beur\b/i.test(labelStr) || currStr === 'eur' || serverCurrency === 'EUR') {
+      } else if (explicitCurr === 'EUR' || parsedLabel?.currency === 'EUR' || serverCurrency === 'EUR') {
         detectedCurrency = 'EUR';
       } else {
         detectedCurrency = 'USD';
       }
-      const fxInr = convertCurrencyToInr(rawPrice, detectedCurrency, safeUsdt);
-      const rubInr = convertCurrencyToInr(rubPrice, 'RUB', safeUsdt);
-      providerCostInr = Math.max(fxInr, rubInr);
-    } else if (serverCurrency === 'EUR' || /€|\beur\b/i.test(labelStr)) {
-      detectedCurrency = 'EUR';
-      providerCostInr = Math.max(
-        convertCurrencyToInr(rawPrice, 'EUR', safeUsdt),
-        convertCurrencyToInr(rubPrice, 'RUB', safeUsdt),
-      );
+      priceInr = convertCurrencyToInr(rawPrice, detectedCurrency, safeUsdt);
+    } else if (ratio >= 1.3 && ratio < 35) {
+      // rawPrice is in an intermediate currency (e.g. UAH, TRY, CNY, BYN, BRL, PLN, EUR)
+      if (explicitCurr && explicitCurr !== 'RUB' && explicitCurr !== 'INR') {
+        detectedCurrency = explicitCurr;
+      } else if (parsedLabel && parsedLabel.currency !== 'RUB' && parsedLabel.currency !== 'INR') {
+        detectedCurrency = parsedLabel.currency;
+      } else if (accountCurrency && accountCurrency !== 'RUB' && accountCurrency !== 'INR') {
+        detectedCurrency = accountCurrency;
+      } else if (serverCurrency === 'EUR') {
+        detectedCurrency = 'EUR';
+      } else {
+        detectedCurrency = 'RUB';
+      }
+      priceInr = convertCurrencyToInr(rawPrice, detectedCurrency, safeUsdt);
+    } else if (ratio > 0 && ratio < 0.75) {
+      // rawPrice is larger than rubPrice -> cheaper unit like KZT or JPY
+      detectedCurrency =
+        explicitCurr === 'KZT' || explicitCurr === 'JPY'
+          ? explicitCurr
+          : parsedLabel?.currency === 'KZT' || parsedLabel?.currency === 'JPY'
+            ? parsedLabel.currency
+            : 'RUB';
+      priceInr = convertCurrencyToInr(rawPrice, detectedCurrency, safeUsdt);
     } else {
-      // rawPrice itself is in RUB (ratio ~ 1)
+      // ratio ~ 1 -> rawPrice itself is in RUB
       detectedCurrency = 'RUB';
-      providerCostInr = convertCurrencyToInr(Math.max(rawPrice, rubPrice), 'RUB', safeUsdt);
+      priceInr = convertCurrencyToInr(Math.max(rawPrice, rubPrice), 'RUB', safeUsdt);
     }
   } else {
-    // 2. No rub_price field — inspect explicit currency symbols first so '$'/'€'/'£' can NEVER be undercut by RUB/INR
-    const labelIsGbp = /£|\bgbp\b/i.test(labelStr);
-    const labelIsEur = /€|\beur\b/i.test(labelStr);
-    const labelIsUsd = /\$|\busd\b/i.test(labelStr);
-    const labelIsRub = /₽|\brub\b/i.test(labelStr);
-    const labelIsInr = /₹|\binr\b/i.test(labelStr);
-
-    if (labelIsGbp || currStr === 'gbp') {
-      detectedCurrency = 'GBP';
-    } else if (labelIsEur || currStr === 'eur' || serverCurrency === 'EUR') {
-      detectedCurrency = 'EUR';
-    } else if (labelIsUsd || serverCurrency === 'USD') {
-      detectedCurrency = 'USD';
-    } else if (labelIsRub) {
-      detectedCurrency = 'RUB';
-    } else if (labelIsInr || (currStr === 'inr' && serverCurrency === 'INR')) {
-      detectedCurrency = 'INR';
+    // 2. No rub_price field — check explicit currency code FIRST, then label, then accountCurrency, then serverCurrency
+    if (explicitCurr) {
+      detectedCurrency = explicitCurr;
+    } else if (parsedLabel) {
+      // Only trust label currency if its numeric value matches rawPrice (prevents "$0.65" rawPrice being labeled "50 ₽")
+      const labelRatio = parsedLabel.amount / rawPrice;
+      if (labelRatio >= 0.7 && labelRatio <= 1.45) {
+        detectedCurrency = parsedLabel.currency;
+      } else {
+        detectedCurrency = 'USD';
+      }
+    } else if (accountCurrency) {
+      detectedCurrency = accountCurrency;
+    } else if (serverCurrency === 'EUR' || serverCurrency === 'USD') {
+      detectedCurrency = serverCurrency;
     } else {
-      // Since we ALWAYS request ?currency=usd from LZT Market, NEVER treat an unlabeled rawPrice as RUB/INR
-      // even if admin accidentally toggled serverCurrency to RUB/INR!
+      // Since we request ?currency=usd, default unlabeled rawPrice safely to USD
       detectedCurrency = 'USD';
     }
-    providerCostInr = convertCurrencyToInr(rawPrice, detectedCurrency, safeUsdt);
+
+    // Mathematical impossibility guard: a Telegram account CANNOT cost < 4 RUB/INR/UAH/TRY/KZT/JPY (~₹4).
+    // If rawPrice < 4 and rub_price is missing, rawPrice is mathematically USD/EUR/GBP!
+    const lowUnitCurrencies: ExtendedCurrency[] = ['RUB', 'INR', 'UAH', 'TRY', 'KZT', 'JPY'];
+    if (rawPrice < 4 && lowUnitCurrencies.includes(detectedCurrency)) {
+      detectedCurrency = serverCurrency === 'EUR' ? 'EUR' : 'USD';
+    }
+
+    priceInr = convertCurrencyToInr(rawPrice, detectedCurrency, safeUsdt);
   }
+
+  // Always take the highest verified cost signal across rawPrice, rub_price, and label amount
+  const providerCostInr = Math.max(priceInr, rubInr, labelInr);
 
   const minBreakEvenInr = Math.ceil(providerCostInr);
   const withMarginInr = Math.ceil(providerCostInr * (1 + safeMargin / 100));
   const sellingPriceInr = Math.max(10, minBreakEvenInr, withMarginInr);
 
+  const lztSupportedBuyCurrencies = new Set([
+    'rub',
+    'usd',
+    'eur',
+    'gbp',
+    'uah',
+    'try',
+    'cny',
+    'byn',
+    'kzt',
+    'brl',
+    'jpy',
+  ]);
+  const buyCurrLower = detectedCurrency.toLowerCase();
+  const buyCurrency = lztSupportedBuyCurrencies.has(buyCurrLower) ? buyCurrLower : 'usd';
+
   return {
     rawPrice: baseRawPrice,
     detectedCurrency,
+    buyCurrency,
     providerCostInr: Number(providerCostInr.toFixed(2)),
     sellingPriceInr,
   };
@@ -1460,8 +1641,9 @@ function computeInrPrice(
   marginPct: number,
   usdtRate: number,
   serverCurrency: ServerProviderCurrency = 'auto',
+  accountCurrency: ExtendedCurrency | null = null,
 ): number {
-  return computeLolzteamPricing(item, marginPct, usdtRate, serverCurrency).sellingPriceInr;
+  return computeLolzteamPricing(item, marginPct, usdtRate, serverCurrency, accountCurrency).sellingPriceInr;
 }
 
 function mapLolzteamItemToAccount(
@@ -1473,6 +1655,7 @@ function mapLolzteamItemToAccount(
   originTrusted?: string,
   fallbackCountryMeta?: { code: string; iso: string; name: string; flag: string },
   serverCurrency: ServerProviderCurrency = 'auto',
+  accountCurrency: ExtendedCurrency | null = null,
 ): ProviderTgAccount {
   const extractedMeta = extractItemCountryMeta(item);
   const meta =
@@ -1531,7 +1714,7 @@ function mapLolzteamItemToAccount(
     countryIso: meta.iso || undefined,
     countryName: meta.name,
     flag: meta.flag,
-    price: computeInrPrice(item, marginPct, usdtRate, serverCurrency),
+    price: computeInrPrice(item, marginPct, usdtRate, serverCurrency, accountCurrency),
     origin: formattedOrigin,
     resaleOrigin: resaleRaw ? formatOriginLabel(resaleRaw) : undefined,
     spamStatus,
@@ -1932,6 +2115,8 @@ export async function fetchLolzteamAccountsPage(
   const accounts: ProviderTgAccount[] = [];
   const seenIds = new Set<string>();
 
+  const accountCurrency = await resolveLolzteamAccountCurrency(cleanUrl, token);
+
   const collectBatchItems = (srcBatch: LolzteamBatchResult) => {
     for (const item of srcBatch.items) {
       const id = String(item.item_id ?? item.account_id ?? item.id ?? '');
@@ -1954,6 +2139,7 @@ export async function fetchLolzteamAccountsPage(
         originTrusted,
         targetMeta,
         serverCurrency,
+        accountCurrency,
       );
       if (userMinInr !== null && mapped.price < userMinInr) continue;
       if (userMaxInr !== null && mapped.price > userMaxInr) continue;
@@ -2107,11 +2293,13 @@ export async function fetchLolzteamCountries(
     { code: string; iso: string; name: string; flag: string; minPriceInr: number; count: number }
   >();
 
+  const accountCurrency = await resolveLolzteamAccountCurrency(cleanUrl, token);
+
   for (const item of allRaw) {
     if (!itemMatchesLolzteamFilters(item, filters, usedFallback)) continue;
     const meta = extractItemCountryMeta(item);
     const groupKey = meta.iso || meta.code;
-    const finalPrice = computeInrPrice(item, marginPct, usdtRate, serverCurrency);
+    const finalPrice = computeInrPrice(item, marginPct, usdtRate, serverCurrency, accountCurrency);
     if (finalPrice <= 0) continue;
     const prev = grouped.get(groupKey);
     if (!prev) {
@@ -2172,6 +2360,7 @@ export async function fetchLolzteamCountryAccounts(
 export interface VerifiedLolzteamQuote {
   itemId: string;
   rawPrice: number;
+  buyCurrency: string;
   providerCostInr: number;
   sellingPriceInr: number;
   match: Record<string, unknown>;
@@ -2192,28 +2381,35 @@ export async function resolveLolzteamBuyQuote(
   serverCurrency: ServerProviderCurrency = 'auto',
 ): Promise<VerifiedLolzteamQuote> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
+  const accountCurrency = await resolveLolzteamAccountCurrency(cleanUrl, token);
   let itemId = preferredItemId ? String(preferredItemId).trim() : '';
   let match: Record<string, unknown> | undefined;
 
   if (!itemId) {
-    const targetMeta = resolveCountryMeta({ code: countryCode });
-    const targetIso2 = targetMeta.iso ? targetMeta.iso.toUpperCase() : undefined;
+    const cleanCountry = String(countryCode || '').trim();
+    const wantsSpecificCountry = Boolean(cleanCountry && cleanCountry.toUpperCase() !== 'ALL');
+    const targetMeta = wantsSpecificCountry ? resolveCountryMeta({ code: cleanCountry }) : undefined;
+    const targetIso2 = targetMeta?.iso ? targetMeta.iso.toUpperCase() : undefined;
     const batch = await fetchLolzteamSingleBatch(cleanUrl, token, filters, targetIso2, true, { page: 1 });
     const eligibleItems = batch.items.filter((i) => itemMatchesLolzteamFilters(i, filters, false));
     if (!eligibleItems.length) {
       throw new Error('No Telegram accounts available right now for the selected filters');
     }
-    const targetKey = (targetMeta.iso || targetMeta.code).toUpperCase();
-    const countryMatches = eligibleItems.filter((i) => {
-      const m = extractItemCountryMeta(i);
-      return (m.iso || m.code).toUpperCase() === targetKey;
-    });
-    const pool = countryMatches.length > 0 ? countryMatches : eligibleItems;
-    // Pick cheapest verified item so user gets best valid price
+    const targetKey = targetMeta ? (targetMeta.iso || targetMeta.code).toUpperCase() : '';
+    const pool = wantsSpecificCountry
+      ? eligibleItems.filter((i) => {
+          const m = extractItemCountryMeta(i);
+          return (m.iso || m.code).toUpperCase() === targetKey;
+        })
+      : eligibleItems;
+    if (!pool.length) {
+      throw new Error('Selected country is out of stock for these filters. Please refresh and try again.');
+    }
+    // Pick cheapest verified item for the requested country
     let bestItem: Record<string, unknown> | undefined;
     let bestPrice = Infinity;
     for (const candidate of pool) {
-      const p = computeLolzteamPricing(candidate, marginPct, usdtRate, serverCurrency);
+      const p = computeLolzteamPricing(candidate, marginPct, usdtRate, serverCurrency, accountCurrency);
       if (p.rawPrice > 0 && p.sellingPriceInr > 0 && p.sellingPriceInr < bestPrice) {
         bestPrice = p.sellingPriceInr;
         bestItem = candidate;
@@ -2236,7 +2432,7 @@ export async function resolveLolzteamBuyQuote(
     match = infoRes.data.item as Record<string, unknown>;
   }
 
-  const pricing = computeLolzteamPricing(match, marginPct, usdtRate, serverCurrency);
+  const pricing = computeLolzteamPricing(match, marginPct, usdtRate, serverCurrency, accountCurrency);
   if (
     !itemId ||
     !Number.isFinite(pricing.rawPrice) ||
@@ -2251,6 +2447,7 @@ export async function resolveLolzteamBuyQuote(
   return {
     itemId,
     rawPrice: pricing.rawPrice,
+    buyCurrency: pricing.buyCurrency,
     providerCostInr: pricing.providerCostInr,
     sellingPriceInr: pricing.sellingPriceInr,
     match,
@@ -2263,21 +2460,22 @@ export async function buyLolzteamTelegram(
   quote: VerifiedLolzteamQuote,
 ): Promise<{ itemId: string; phone: string; credentials: string }> {
   const cleanUrl = normalizeBaseUrl(baseUrl);
-  const { itemId, rawPrice, match } = quote;
+  const { itemId, rawPrice, buyCurrency, match } = quote;
 
   if (!Number.isFinite(rawPrice) || rawPrice <= 0) {
     throw new Error('Unable to verify live price for this account. Please refresh and try again.');
   }
 
-  // Always pass exact verified live price AND currency=usd so provider rejects if seller raised price
+  // Always pass exact verified live price AND its exact matching currency so provider rejects any price mismatch
   const buyPayload: Record<string, unknown> = {
     price: rawPrice,
   };
+  const safeBuyCurrency = /^[a-z]{3}$/.test(buyCurrency || '') ? buyCurrency : 'usd';
 
   const buyCall = await callLolzteamJson(
     cleanUrl,
     token,
-    `/${encodeURIComponent(itemId)}/fast-buy?currency=usd`,
+    `/${encodeURIComponent(itemId)}/fast-buy?currency=${encodeURIComponent(safeBuyCurrency)}`,
     {
       method: 'POST',
       payload: buyPayload,
@@ -2476,6 +2674,7 @@ export function clearProviderCurrencyCaches(): void {
   tigerCurrencyCache.clear();
   lztCountriesCache.clear();
   lztBatchCache.clear();
+  lztAccountCurrencyCache.clear();
   smmCurrencyCache.clear();
   smmServicesCache.clear();
 }
@@ -2525,6 +2724,8 @@ function inferCatalogCurrencyFromPrices(
   return allowRubInference ? 'USD' : null;
 }
 
+const KNOWN_RUB_SMS_HOSTS = /(tiger-sms|sms-activate|vak-sms|5sim|grizzlysms|sms-man|smshub|cheapsms)/i;
+
 async function resolveTigerServerCurrency(
   cleanUrl: string,
   apiKey: string,
@@ -2540,6 +2741,7 @@ async function resolveTigerServerCurrency(
   if (configured === 'USD' || configured === 'EUR') return configured;
   if (configured === 'RUB' || configured === 'INR') {
     if (sampleProvenUsd) return 'USD';
+    const isKnownRubHost = KNOWN_RUB_SMS_HOSTS.test(cleanUrl);
     const cacheKey = `${cleanUrl}|${apiKey.slice(-8)}|cfg:${configured}`;
     const cached = tigerCurrencyCache.get(cacheKey);
     if (cached && Date.now() - cached.ts < TIGER_CURRENCY_CACHE_TTL_MS) {
@@ -2556,17 +2758,24 @@ async function resolveTigerServerCurrency(
           Record<string, { cost?: number | string; price?: number | string; count?: number | string }>
         >;
         if (fullJson && typeof fullJson === 'object' && !Array.isArray(fullJson)) {
-          if (inferCatalogCurrencyFromPrices(fullJson, false) === 'USD') {
+          const fullInferred = inferCatalogCurrencyFromPrices(fullJson, true);
+          if (fullInferred === 'USD') {
             tigerCurrencyCache.set(cacheKey, { ts: Date.now(), currency: 'USD' });
             return 'USD';
+          }
+          if (configured === 'INR' && (isKnownRubHost || fullInferred === 'RUB')) {
+            tigerCurrencyCache.set(cacheKey, { ts: Date.now(), currency: 'RUB' });
+            return 'RUB';
           }
         }
       }
     } catch {
-      // Keep configured if check fails and sample didn't prove USD
+      // If check fails on a known RUB host with accidental INR, fail safe to RUB
+      if (configured === 'INR' && isKnownRubHost) return 'RUB';
     }
-    tigerCurrencyCache.set(cacheKey, { ts: Date.now(), currency: configured });
-    return configured;
+    const safeConfigured = configured === 'INR' && isKnownRubHost ? 'RUB' : configured;
+    tigerCurrencyCache.set(cacheKey, { ts: Date.now(), currency: safeConfigured });
+    return safeConfigured;
   }
 
   const cacheKey = `${cleanUrl}|${apiKey.slice(-8)}`;

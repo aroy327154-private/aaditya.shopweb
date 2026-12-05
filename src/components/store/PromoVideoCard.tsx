@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 
 export const PROMO_VIDEO_SRC = '/assets/aistudio/AadityaTG_Store_promo__1__8c2ec9c4.mp4';
-export const BRAND_LOGO_SRC = '/assets/aistudio/AadityaTG_Store_logo_transparent_6c421597.png';
 
 interface PromoVideoCardProps {
   className?: string;
