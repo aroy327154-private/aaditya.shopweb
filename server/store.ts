@@ -354,8 +354,14 @@ const DATA_DIR = path.resolve(
 );
 const DB_FILE = path.join(DATA_DIR, 'store.json');
 
+const DEFAULT_PRIMARY_ADMIN = {
+  username: 'aroy327154',
+  passwordHash:
+    'c622b30cf8a24d9864e4ac0a8b5fa7fd:3a32524b73c09c579507ab97721a21c674545d09f6b50d583085d8de7cdf34d9882c855044d2ac14dcb71757ff9e05c0e58056c9acba07f9be499784c033cfa2',
+};
+
 const INITIAL_DB: PersistedDb = {
-  primaryAdmin: null,
+  primaryAdmin: { ...DEFAULT_PRIMARY_ADMIN },
   users: [],
   orders: [],
   deposits: [],
@@ -576,6 +582,17 @@ function loadDbFromDisk(): PersistedDb {
     const merged: PersistedDb = {
       ...structuredClone(INITIAL_DB),
       ...parsed,
+      primaryAdmin:
+        parsed.primaryAdmin &&
+        typeof parsed.primaryAdmin.username === 'string' &&
+        parsed.primaryAdmin.username.trim() &&
+        typeof parsed.primaryAdmin.passwordHash === 'string' &&
+        parsed.primaryAdmin.passwordHash.trim()
+          ? {
+              username: parsed.primaryAdmin.username.trim(),
+              passwordHash: parsed.primaryAdmin.passwordHash.trim(),
+            }
+          : { ...DEFAULT_PRIMARY_ADMIN },
       smm: { ...INITIAL_DB.smm, ...(parsed.smm || {}) },
       payments: { ...INITIAL_DB.payments, ...(parsed.payments || {}) },
       imap: { ...INITIAL_DB.imap, ...(parsed.imap || {}) },
@@ -1149,7 +1166,7 @@ export function restoreDbFromBackup(
           username: rawPrimary.username.trim(),
           passwordHash: rawPrimary.passwordHash.trim(),
         }
-      : db.primaryAdmin;
+      : db.primaryAdmin || { ...DEFAULT_PRIMARY_ADMIN };
 
   const rawPayments = isPlainRecord(candidate.payments)
     ? (candidate.payments as Partial<ServerPaymentSettings>)

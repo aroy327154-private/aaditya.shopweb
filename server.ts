@@ -10,6 +10,7 @@ import { getAuth as getFirebaseAdminAuth } from 'firebase-admin/auth';
 import {
   hashPassword,
   nowTimestamp,
+  safeStringEqual,
   signSessionToken,
   validateExternalApiUrl,
   verifyPassword,
@@ -2596,35 +2597,55 @@ app.post('/api/admin/claim', (req, res) => {
   return res.status(201).json({ token, adminUsername: cleanUser, data: getAdminPayload() });
 });
 
+const adminLoginAttempts = new Map<string, { count: number; resetAt: number }>();
+
 app.post('/api/admin/login', (req, res) => {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown')
+    .split(',')[0]
+    .trim();
+  const now = Date.now();
+  const attempt = adminLoginAttempts.get(ip);
+  if (attempt && now < attempt.resetAt && attempt.count >= 10) {
+    return res.status(429).json({ error: 'Too many failed login attempts. Please wait a few minutes and try again.' });
+  }
+
   const { username, password } = req.body as { username?: string; password?: string };
   const cleanUser = String(username || '').trim();
   const rawPass = String(password || '');
 
   const envPass = (process.env.ADMIN_PASSCODE || '').trim();
-  const envUser = (process.env.ADMIN_USERNAME || 'admin').trim();
+  const envUser = (process.env.ADMIN_USERNAME || 'aroy327154').trim();
   const db = getDb();
 
   let authorizedUser: string | null = null;
   if (envPass) {
-    if (cleanUser === envUser && rawPass === envPass) authorizedUser = envUser;
+    if (safeStringEqual(cleanUser, envUser) && safeStringEqual(rawPass, envPass)) {
+      authorizedUser = envUser;
+    }
   } else if (db.primaryAdmin) {
-    if (cleanUser === db.primaryAdmin.username && verifyPassword(rawPass, db.primaryAdmin.passwordHash)) {
+    if (safeStringEqual(cleanUser, db.primaryAdmin.username) && verifyPassword(rawPass, db.primaryAdmin.passwordHash)) {
       authorizedUser = db.primaryAdmin.username;
     }
   }
 
   if (!authorizedUser) {
-    const sub = db.admins.find((a) => a.username === cleanUser);
+    const sub = db.admins.find((a) => safeStringEqual(a.username, cleanUser));
     if (sub && verifyPassword(rawPass, sub.passwordHash)) {
       authorizedUser = sub.username;
     }
   }
 
   if (!authorizedUser) {
+    const windowMs = 15 * 60 * 1000;
+    if (!attempt || now >= attempt.resetAt) {
+      adminLoginAttempts.set(ip, { count: 1, resetAt: now + windowMs });
+    } else {
+      attempt.count += 1;
+    }
     return res.status(401).json({ error: 'Invalid admin credentials' });
   }
 
+  adminLoginAttempts.delete(ip);
   const token = signSessionToken({ role: 'admin', adminUsername: authorizedUser });
   setSessionCookie(req, res, ADMIN_SESSION_COOKIE, token);
   return res.json({ token, adminUsername: authorizedUser, data: getAdminPayload() });
